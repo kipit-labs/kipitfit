@@ -11,7 +11,7 @@ import { Section } from "@kipit-labs/kipitidy/section";
 import { Segmented, SegmentedItem } from "@kipit-labs/kipitidy/segmented";
 
 import { currentLanguage, isLanguage, setLanguage } from "@/i18n";
-import { api, type User } from "@/lib/api";
+import { api, type AuthState, type User } from "@/lib/api";
 import { authQuery, useMe } from "@/lib/auth";
 import { errorMessage } from "@/lib/errors";
 
@@ -46,7 +46,7 @@ function Profile({ me }: { me: User }) {
     meta: { error: t("me.saveFailed") },
     mutationFn: api.updateMe,
     onSuccess: (user) => {
-      qc.setQueryData(authQuery.queryKey, { setupRequired: false, user });
+      qc.setQueryData(authQuery.queryKey, (old?: AuthState) => ({ registrationOpen: false, ...old, setupRequired: false, user }));
       if (isLanguage(user.language)) setLanguage(user.language);
     },
   });

@@ -25,7 +25,9 @@ type Service struct {
 	hasher          domain.PasswordHasher
 	configuredToken string
 	appURL          string
-	log             *slog.Logger
+	// registration lets anyone sign up once the admin exists.
+	registration bool
+	log          *slog.Logger
 	// dummyHash keeps login timing the same whether or not the user exists.
 	dummyHash func() string
 
@@ -34,9 +36,10 @@ type Service struct {
 }
 
 // NewService builds the service. setupToken replaces the random token the
-// first admin needs when set; appURL starts invite links.
-func NewService(users domain.UserRepository, hasher domain.PasswordHasher, setupToken, appURL string, log *slog.Logger) *Service {
-	return &Service{users: users, hasher: hasher, configuredToken: setupToken, appURL: appURL, log: log,
+// first admin needs when set; appURL starts invite links; registration lets
+// anyone sign up, else only invites do.
+func NewService(users domain.UserRepository, hasher domain.PasswordHasher, setupToken, appURL string, registration bool, log *slog.Logger) *Service {
+	return &Service{users: users, hasher: hasher, configuredToken: setupToken, appURL: appURL, registration: registration, log: log,
 		dummyHash: sync.OnceValue(func() string {
 			hash, _ := hasher.Hash("kipitfit-dummy-password")
 			return hash
@@ -52,8 +55,10 @@ const (
 )
 
 type AuthState struct {
-	SetupRequired bool         `json:"setupRequired"`
-	User          *domain.User `json:"user,omitempty"`
+	SetupRequired bool `json:"setupRequired"`
+	// RegistrationOpen is whether the sign-up form takes new accounts.
+	RegistrationOpen bool         `json:"registrationOpen"`
+	User             *domain.User `json:"user,omitempty"`
 }
 
 // InitAuth creates the one-time token required to create the first admin,
@@ -85,12 +90,12 @@ func (s *Service) AuthState(ctx context.Context, sessionToken string) (AuthState
 	}
 	u, err := s.Authenticate(ctx, sessionToken)
 	if errors.Is(err, domain.ErrUnauthorized) {
-		return AuthState{}, nil
+		return AuthState{RegistrationOpen: s.registration}, nil
 	}
 	if err != nil {
 		return AuthState{}, err
 	}
-	return AuthState{User: &u}, nil
+	return AuthState{RegistrationOpen: s.registration, User: &u}, nil
 }
 
 // Setup creates the first admin account and returns a session token.
@@ -119,6 +124,42 @@ func (s *Service) Setup(ctx context.Context, setupToken, email, name, password s
 		return domain.User{}, "", err
 	}
 	s.setupToken = ""
+	token, err := s.newSession(ctx, u.ID)
+	return u, token, err
+}
+
+// Register creates an account for anyone when registration is on, once the
+// admin exists (the first account needs the setup token), and returns it with
+// a session token. There is no mail yet, so the email isn't verified.
+func (s *Service) Register(ctx context.Context, email, name, password string) (domain.User, string, error) {
+	if !s.registration {
+		return domain.User{}, "", ErrRegistrationClosed
+	}
+	if n, err := s.users.CountUsers(ctx); err != nil {
+		return domain.User{}, "", err
+	} else if n == 0 {
+		return domain.User{}, "", ErrRegistrationClosed
+	}
+	email, err := normalizeEmail(email)
+	if err != nil {
+		return domain.User{}, "", err
+	}
+	if _, err := s.users.GetUserByEmail(ctx, email); err == nil {
+		return domain.User{}, "", ErrEmailTaken
+	} else if !errors.Is(err, domain.ErrNotFound) {
+		return domain.User{}, "", err
+	}
+	u, err := s.newUser(email, name, password)
+	if err != nil {
+		return domain.User{}, "", err
+	}
+	u, err = s.users.CreateUser(ctx, u)
+	if errors.Is(err, domain.ErrConflict) { // signed up twice at once
+		return domain.User{}, "", ErrEmailTaken
+	}
+	if err != nil {
+		return domain.User{}, "", err
+	}
 	token, err := s.newSession(ctx, u.ID)
 	return u, token, err
 }

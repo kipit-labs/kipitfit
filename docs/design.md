@@ -13,7 +13,7 @@ embedded.
 | Languages | English + French from day one |
 | UI | `@kipit-labs/kipitidy` |
 | Deploy | homelab k3s, ArgoCD |
-| Sign-up | invite-only |
+| Sign-up | invite-only, or open when the hoster enables registration (as kipitrek) |
 | Units | kg and lb |
 
 ## Screens
@@ -82,7 +82,9 @@ failure, **PR** personal record. Bottom tabs: Feed, Workout, Progress, Me.
 
 ### Account and data
 - Email + password, passkeys, sessions list (from kipitiny's auth).
-- Invite-only: the first account is admin, then admins invite by link (emailed when SMTP is set, else copied).
+- Invite-only by default: the first account is admin (it needs the setup token), then admins invite by link (emailed
+  when SMTP is set, else copied). `KIPITFIT_REGISTRATION_ENABLED=true` opens a sign-up page to anyone, as kipitrek's
+  `REGISTRATION_ENABLED`; with no mail yet the account signs in at once.
 - English and French, picked per account; emails go out in it.
 - Import Hevy and Strong CSV with an exercise-matching step.
 - Export everything as CSV (Hevy columns) and JSON.

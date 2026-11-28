@@ -20,6 +20,9 @@ type Config struct {
 	// SetupToken, if set, replaces the random token printed on first start
 	// that is required to create the admin account.
 	SetupToken string
+	// RegistrationEnabled lets anyone create an account once the admin
+	// exists. Off, only the admin's invites let people in.
+	RegistrationEnabled bool
 	// AppURL is the public URL, used in invite links.
 	AppURL string
 	// CookieSecure marks the session cookie Secure and turns on HSTS: set it
@@ -41,14 +44,15 @@ func Load() (Config, error) {
 	addr := env("KIPITFIT_ADDR", ":8080")
 	_, port, _ := net.SplitHostPort(addr)
 	c := Config{
-		Addr:           addr,
-		DataDir:        env("KIPITFIT_DATA_DIR", "/data"),
-		LogLevel:       env("KIPITFIT_LOG_LEVEL", "info"),
-		SetupToken:     env("KIPITFIT_SETUP_TOKEN", ""),
-		AppURL:         strings.TrimRight(env("KIPITFIT_APP_URL", "http://localhost:"+port), "/"),
-		CookieSecure:   env("KIPITFIT_COOKIE_SECURE", "false") == "true",
-		RealIPHeader:   strings.TrimSpace(env("KIPITFIT_REAL_IP_HEADER", "")),
-		TrustedProxies: prefixes(env("KIPITFIT_TRUSTED_PROXIES", "")),
+		Addr:                addr,
+		DataDir:             env("KIPITFIT_DATA_DIR", "/data"),
+		LogLevel:            env("KIPITFIT_LOG_LEVEL", "info"),
+		SetupToken:          env("KIPITFIT_SETUP_TOKEN", ""),
+		RegistrationEnabled: env("KIPITFIT_REGISTRATION_ENABLED", "false") == "true",
+		AppURL:              strings.TrimRight(env("KIPITFIT_APP_URL", "http://localhost:"+port), "/"),
+		CookieSecure:        env("KIPITFIT_COOKIE_SECURE", "false") == "true",
+		RealIPHeader:        strings.TrimSpace(env("KIPITFIT_REAL_IP_HEADER", "")),
+		TrustedProxies:      prefixes(env("KIPITFIT_TRUSTED_PROXIES", "")),
 
 		S3Endpoint:        strings.TrimRight(env("KIPITFIT_S3_ENDPOINT", ""), "/"),
 		S3Bucket:          env("KIPITFIT_S3_BUCKET", "kipitfit"),

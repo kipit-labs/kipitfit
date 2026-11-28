@@ -17,7 +17,7 @@ const pw = "correct horse"
 func newService(t *testing.T) (*Service, *fakeUsers) {
 	t.Helper()
 	users := newFakeUsers()
-	c := NewService(users, fakeHasher{}, "setup", "https://fit.example", slog.New(slog.NewTextHandler(io.Discard, nil)))
+	c := NewService(users, fakeHasher{}, "setup", "https://fit.example", false, slog.New(slog.NewTextHandler(io.Discard, nil)))
 	if err := c.InitAuth(context.Background()); err != nil {
 		t.Fatal(err)
 	}
@@ -146,5 +146,47 @@ func TestUpdateMe(t *testing.T) {
 	u, err := c.UpdateMe(ctx, admin, Profile{Language: &fr, Unit: &lb})
 	if err != nil || u.Language != "fr" || u.Unit != lb || u.Name != "Admin" {
 		t.Fatalf("UpdateMe = %+v, %v", u, err)
+	}
+}
+
+// With registration on, anyone signs up once the admin exists; with it off,
+// only invites let people in.
+func TestRegister(t *testing.T) {
+	ctx := context.Background()
+	c, _ := newService(t)
+	c.registration = true
+	if _, _, err := c.Register(ctx, "early@example.com", "Early", pw); !errors.Is(err, ErrRegistrationClosed) {
+		t.Fatalf("before setup: err = %v", err)
+	}
+	if st, _ := c.AuthState(ctx, ""); st.RegistrationOpen {
+		t.Fatalf("open before setup: %+v", st)
+	}
+	admin := newAdmin(t, c)
+	if st, _ := c.AuthState(ctx, ""); !st.RegistrationOpen {
+		t.Fatalf("closed with registration on: %+v", st)
+	}
+	if _, _, err := c.Register(ctx, "Admin@example.com", "Again", pw); !errors.Is(err, ErrEmailTaken) {
+		t.Fatalf("taken email: err = %v", err)
+	}
+	if _, _, err := c.Register(ctx, "new@example.com", "New", "short"); !errors.Is(err, errPasswordShort) {
+		t.Fatalf("short password: err = %v", err)
+	}
+	u, token, err := c.Register(ctx, " New@Example.com", "New", pw)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if u.Email != "new@example.com" || u.IsAdmin || u.ID == admin.ID {
+		t.Fatalf("registered = %+v", u)
+	}
+	if got, err := c.Authenticate(ctx, token); err != nil || got.ID != u.ID {
+		t.Fatalf("Authenticate = %+v, %v", got, err)
+	}
+
+	c.registration = false
+	if _, _, err := c.Register(ctx, "late@example.com", "Late", pw); !errors.Is(err, ErrRegistrationClosed) {
+		t.Fatalf("registration off: err = %v", err)
+	}
+	if st, _ := c.AuthState(ctx, ""); st.RegistrationOpen {
+		t.Fatalf("open with registration off: %+v", st)
 	}
 }

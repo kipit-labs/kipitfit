@@ -116,7 +116,7 @@ func serve() error {
 // app behind the real-IP and security-header middleware. m is nil when media
 // is off. It returns the library too, for the pack import.
 func wire(ctx context.Context, cfg config.Config, st *sqlite.Store, m domain.MediaStore, log *slog.Logger) (http.Handler, *librarysvc.Service, error) {
-	authSvc := auth.NewService(st, security.NewBcryptHasher(0), cfg.SetupToken, cfg.AppURL, log)
+	authSvc := auth.NewService(st, security.NewBcryptHasher(0), cfg.SetupToken, cfg.AppURL, cfg.RegistrationEnabled, log)
 	if err := authSvc.InitAuth(ctx); err != nil {
 		return nil, nil, err
 	}

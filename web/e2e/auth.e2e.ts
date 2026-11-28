@@ -34,6 +34,30 @@ test("an invite link works once", async ({ page, baseURL }) => {
   await expect(tab(page, "Workout")).toHaveCount(0);
 });
 
+test("anyone signs up when registration is on", async ({ page }) => {
+  const email = `e2e-${crypto.randomUUID()}@e2e.test`;
+  await page.goto("/");
+  await page.getByRole("link", { name: "Create one" }).click();
+  await expect(page.getByRole("heading", { name: "Create your account" })).toBeVisible();
+  await page.getByLabel("Name").fill("Zoé");
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Password").fill(PASSWORD);
+  await page.getByRole("button", { name: "Create account" }).click();
+  await expect(tab(page, "Workout")).toBeVisible();
+  await expect(page).toHaveURL(/\/workout$/);
+
+  // The same email again is refused.
+  await page.context().clearCookies();
+  await page.goto("/register");
+  await page.getByLabel("Name").fill("Eve");
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Password").fill(PASSWORD);
+  await page.getByRole("button", { name: "Create account" }).click();
+  await expect(page.getByRole("alert")).toHaveText("An account already uses this email.");
+  await page.getByRole("link", { name: "Sign in" }).click();
+  await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
+});
+
 test("the profile keeps its weight unit", async ({ page, account: _ }) => {
   await tab(page, "Me").click();
   await page.getByRole("radio", { name: "lb" }).click();

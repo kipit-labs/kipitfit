@@ -21,6 +21,7 @@ var publicRoutes = map[string]bool{
 	"POST /api/auth/login":     true,
 	"POST /api/auth/logout":    true,
 	"POST /api/invites/accept": true, // the invite token is the credential
+	"POST /api/auth/register":  true,
 }
 
 // protect refuses cross-origin mutations and requires a session on every
@@ -130,6 +131,17 @@ func (a *API) login(w http.ResponseWriter, r *http.Request) {
 	a.limited(w, r, &b, func() (any, string, error) {
 		return a.auth.Login(r.Context(), b.Email, b.Password)
 	}, http.StatusOK)
+}
+
+func (a *API) register(w http.ResponseWriter, r *http.Request) {
+	var b struct {
+		Email    string `json:"email"`
+		Name     string `json:"name"`
+		Password string `json:"password"`
+	}
+	a.limited(w, r, &b, func() (any, string, error) {
+		return a.auth.Register(r.Context(), b.Email, b.Name, b.Password)
+	}, http.StatusCreated)
 }
 
 func (a *API) acceptInvite(w http.ResponseWriter, r *http.Request) {

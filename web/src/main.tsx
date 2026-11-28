@@ -64,8 +64,9 @@ const router = createBrowserRouter([
       { path: "workouts/:id", element: <WorkoutDetail /> },
       { path: "progress", element: <Progress /> },
       { path: "me", element: <Me /> },
-      // App renders the invite page itself.
+      // App renders the invite and sign-up pages itself.
       { path: "invite", element: null },
+      { path: "register", element: null },
       { path: "*", element: <Navigate to="/" replace /> },
     ],
   },
