@@ -1,6 +1,6 @@
 ---
 name: release
-description: Cut a kipitfit release — bump `VERSION` in a `chore(release): X.Y.Z` PR and merge it (the release workflow tags and publishes the image). Deploying is not set up yet. Use when the user says "release", "cut a release", "deploy", or invokes /release [version|major|minor|patch].
+description: Cut a kipitfit release — bump `VERSION` in a `chore(release): X.Y.Z` PR and merge it (the release workflow tags and publishes the image), then deploy it to the homelab. Use when the user says "release", "cut a release", "deploy", or invokes /release [version|major|minor|patch].
 argument-hint: "[patch|minor|major|X.Y.Z]"
 disable-model-invocation: true
 ---
@@ -27,14 +27,15 @@ tag. Tags are bare semver, no `v` prefix.
 
 3. **Confirm with the user**: last tag → new version and the commit subjects included. Wait for a yes.
 
-4. **Release PR, auto-merged:**
+4. **Release PR, merged once green** (the repo doesn't allow auto-merge):
    ```sh
    git switch -c chore/release-X.Y.Z
    printf 'X.Y.Z\n' > VERSION
    git commit -am "chore(release): X.Y.Z"
    git push -u origin chore/release-X.Y.Z
    gh pr create --title "chore(release): X.Y.Z" --body "Release X.Y.Z."
-   gh pr merge --rebase --auto
+   gh pr checks --watch            # all green, else stop and show the failure
+   gh pr merge --rebase --delete-branch
    ```
    No AI attribution on the commit or the PR. Never push a tag by hand: the workflow makes it.
 
@@ -43,12 +44,21 @@ tag. Tags are bare semver, no `v` prefix.
    --exit-status`; on failure stop and show `gh run view <id> --log-failed`). Check the image is pullable:
    `docker manifest inspect ghcr.io/kipit-labs/kipitfit:X.Y.Z`.
 
-6. **Deploy: not set up yet.** kipitfit will run on the homelab k3s cluster, deployed by ArgoCD from
-   `~/work/homelab/ops` (origin `git.mathieuhoyer.fr/homelab/ops`), like kipitrek — but **the ops manifests for
-   kipitfit don't exist yet** (namespace, Deployment, Service, Ingress, longhorn PVC, ProtonPassSecret, ArgoCD
-   Application, Velero `daily-backup` entry; see docs/design.md "Build order"). Stop after step 5 and tell the user.
-   Once they exist, the deploy pins `ghcr.io/kipit-labs/kipitfit:X.Y.Z@<digest>` (from `docker buildx imagetools
-   inspect ... --format '{{.Manifest.Digest}}'`, never `latest`) in the kipitfit Deployment and pushes the ops repo;
-   update this step then.
+6. **Deploy.** Prod runs on the homelab k3s cluster: ArgoCD auto-syncs `main` of `~/work/homelab/ops` (origin
+   `git.mathieuhoyer.fr/homelab/ops`), so the push is the deploy. Pin the tag only now that the image exists:
+   ```sh
+   cd ~/work/homelab/ops
+   git status --porcelain            # must be empty, else stop
+   git checkout main && git pull --ff-only
+   docker buildx imagetools inspect ghcr.io/kipit-labs/kipitfit:X.Y.Z --format '{{.Manifest.Digest}}'
+   ```
+   In `clusters/homelab/infrastructure/kipitfit/deployment.yaml`, set the image to
+   `ghcr.io/kipit-labs/kipitfit:X.Y.Z@<digest>` (exact version and digest, never `latest`); `git diff` shows only that
+   line. Then `git commit -am "chore(kipitfit): bump image to X.Y.Z" && git push origin main`. ArgoCD can take a while
+   to notice: `ssh mat@morpheus 'sudo -n kubectl -n argocd annotate application kipitfit
+   argocd.argoproj.io/refresh=hard --overwrite'`. Check the rollout there:
+   `sudo -n kubectl -n kipitfit rollout status deploy/kipitfit`, then `curl -s -o /dev/null -w '%{http_code}'
+   https://kipitfit.mathieuhoyer.fr/api/health` answers 204.
+   To roll back, pin the previous version's tag and digest the same way (the git log of that file has it).
 
-7. **Report**: version, GitHub release URL, image tag, and that deploying is still manual / not set up.
+7. **Report**: version, GitHub release URL, image tag, ops commit and the rollout and health check results.
