@@ -70,6 +70,32 @@ func TestFriendsAPI(t *testing.T) {
 		t.Errorf("friend deletes: %d %s", w.Code, w.Body)
 	}
 
+	// Kudos and comments from the friend.
+	if w := do(a, "PUT", "/api/workouts/"+id+"/kudos", "", friend, ""); w.Code != http.StatusNoContent {
+		t.Errorf("kudos: %d %s", w.Code, w.Body)
+	}
+	if w := do(a, "POST", "/api/workouts/"+id+"/comments", `{"body":" "}`, friend, ""); w.Code != http.StatusBadRequest || code(t, w) != "comment_empty" {
+		t.Errorf("blank comment: %d %s", w.Code, w.Body)
+	}
+	w = do(a, "POST", "/api/workouts/"+id+"/comments", `{"body":"Strong!"}`, friend, "")
+	var comment struct{ ID string }
+	_ = json.Unmarshal(w.Body.Bytes(), &comment)
+	if w.Code != http.StatusCreated || !strings.Contains(w.Body.String(), `"author":{"id":"`+them.ID+`","name":"Friend"},"body":"Strong!"`) {
+		t.Errorf("comment: %d %s", w.Code, w.Body)
+	}
+	if w := do(a, "GET", "/api/workouts/"+id, "", admin, ""); !strings.Contains(w.Body.String(), `"kudos":1,"comments":1,"kudoed":false`) {
+		t.Errorf("counts: %d %s", w.Code, w.Body)
+	}
+	if w := do(a, "GET", "/api/workouts/"+id+"/comments", "", admin, ""); w.Code != http.StatusOK || !strings.Contains(w.Body.String(), "Strong!") {
+		t.Errorf("comments: %d %s", w.Code, w.Body)
+	}
+	if w := do(a, "DELETE", "/api/workouts/"+id+"/comments/"+comment.ID, "", admin, ""); w.Code != http.StatusNoContent {
+		t.Errorf("owner deletes the comment: %d %s", w.Code, w.Body)
+	}
+	if w := do(a, "DELETE", "/api/workouts/"+id+"/kudos", "", friend, ""); w.Code != http.StatusNoContent {
+		t.Errorf("take kudos back: %d %s", w.Code, w.Body)
+	}
+
 	// Private: the friend no longer sees it.
 	if w := do(a, "PATCH", "/api/me", `{"visibility":"everyone"}`, admin, ""); code(t, w) != "visibility_invalid" {
 		t.Errorf("bad visibility: %d %s", w.Code, w.Body)

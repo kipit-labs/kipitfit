@@ -27,12 +27,13 @@ type Store struct {
 }
 
 var (
-	_ domain.UserRepository       = (*Store)(nil)
-	_ domain.ExerciseRepository   = (*Store)(nil)
-	_ domain.LibraryRepository    = (*Store)(nil)
-	_ domain.RoutineRepository    = (*Store)(nil)
-	_ domain.WorkoutRepository    = (*Store)(nil)
-	_ domain.FriendshipRepository = (*Store)(nil)
+	_ domain.UserRepository        = (*Store)(nil)
+	_ domain.ExerciseRepository    = (*Store)(nil)
+	_ domain.LibraryRepository     = (*Store)(nil)
+	_ domain.RoutineRepository     = (*Store)(nil)
+	_ domain.WorkoutRepository     = (*Store)(nil)
+	_ domain.FriendshipRepository  = (*Store)(nil)
+	_ domain.InteractionRepository = (*Store)(nil)
 )
 
 // Open opens (or creates) the database at path and applies pending migrations.

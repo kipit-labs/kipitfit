@@ -218,8 +218,8 @@ simplest for a reorderable editor; `PUT /api/routines/order` reorders folders an
 | GET | `/api/stats?from=` | built: each workout since `from` (at most 400 days back) in figures — times, volume, sets, working sets per primary muscle; the phone buckets them into its own weeks and days, so time zones stay on the phone |
 | GET POST DELETE | `/api/measurements` | body measurements |
 | GET | `/api/feed?after=` | built: friends' visible workouts, 20 a page |
-| PUT DELETE | `/api/friends/{id}` · `/api/workouts/{id}/kudos` | request/accept, unfriend; kudos |
-| GET POST DELETE | `/api/workouts/{id}/comments` | |
+| PUT DELETE | `/api/friends/{id}` · `/api/workouts/{id}/kudos` | built: request/accept, unfriend; kudos |
+| GET POST DELETE | `/api/workouts/{id}/comments` | built: a comment goes away by its author or the workout's owner |
 | POST | `/api/import` (multipart) → `/api/import/{id}/confirm` | parse and propose exercise matches; then write |
 | GET | `/api/export.csv` · `/api/export.json` | all your data |
 | POST | `/api/push/subscribe` · `/api/push/rest` | Web Push; schedule a "rest over" push at a time |

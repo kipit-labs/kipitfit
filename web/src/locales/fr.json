@@ -370,7 +370,9 @@
     "stats_from_invalid": "La période demandée doit commencer dans les {{days}} derniers jours.",
     "registration_closed": "L'inscription se fait sur invitation. Demandez un lien d'invitation à un administrateur.",
     "self_friend": "Vous ne pouvez pas vous ajouter vous-même.",
-    "visibility_invalid": "Choisissez qui peut la voir : vous seul, vos amis ou tout le monde."
+    "visibility_invalid": "Choisissez qui peut la voir : vous seul, vos amis ou tout le monde.",
+    "comment_empty": "Écrivez d'abord un commentaire.",
+    "comment_too_long": "Un commentaire fait au plus {{max}} caractères."
   },
   "records": {
     "pr": "Record",
@@ -471,5 +473,20 @@
     "emptyTitle": "Aucune séance à afficher",
     "hidden_private": "{{name}} garde ses séances privées.",
     "hidden_friends": "{{name}} ne partage ses séances qu'avec ses amis."
+  },
+  "interactions": {
+    "kudos_one": "{{count}} kudos",
+    "kudos_many": "{{count}} kudos",
+    "kudos_other": "{{count}} kudos",
+    "kudosFailed": "Impossible de mettre à jour vos kudos.",
+    "commentCount_one": "{{count}} commentaire",
+    "commentCount_many": "{{count}} commentaires",
+    "commentCount_other": "{{count}} commentaires",
+    "comments": "Commentaires",
+    "none": "Pas encore de commentaires.",
+    "add": "Ajouter un commentaire",
+    "post": "Publier",
+    "delete": "Supprimer le commentaire",
+    "deleteFailed": "Impossible de supprimer le commentaire."
   }
 }

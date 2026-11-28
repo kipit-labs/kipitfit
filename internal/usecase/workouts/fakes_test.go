@@ -3,6 +3,7 @@ package workouts
 import (
 	"cmp"
 	"context"
+	"fmt"
 	"slices"
 	"time"
 
@@ -67,6 +68,77 @@ func (f fakeFriends) GetFriendship(_ context.Context, a, b string) (domain.Frien
 		return domain.Friendship{}, domain.ErrNotFound
 	}
 	return domain.Friendship{RequesterID: a, AddresseeID: b, Accepted: true}, nil
+}
+
+// fakeInteractions keeps kudos and comments in memory, comments in order.
+type fakeInteractions struct {
+	users    fakeUsers
+	kudos    map[[2]string]bool // workout, user
+	comments []domain.Comment
+}
+
+func (f *fakeInteractions) Interactions(_ context.Context, viewerID string, workoutIDs []string) (map[string]domain.Interactions, error) {
+	out := map[string]domain.Interactions{}
+	for k := range f.kudos {
+		if slices.Contains(workoutIDs, k[0]) {
+			i := out[k[0]]
+			i.Kudos++
+			i.Kudoed = i.Kudoed || k[1] == viewerID
+			out[k[0]] = i
+		}
+	}
+	for _, c := range f.comments {
+		if slices.Contains(workoutIDs, c.WorkoutID) {
+			i := out[c.WorkoutID]
+			i.Comments++
+			out[c.WorkoutID] = i
+		}
+	}
+	return out, nil
+}
+
+func (f *fakeInteractions) AddKudos(_ context.Context, workoutID, userID string) error {
+	f.kudos[[2]string{workoutID, userID}] = true
+	return nil
+}
+
+func (f *fakeInteractions) RemoveKudos(_ context.Context, workoutID, userID string) error {
+	delete(f.kudos, [2]string{workoutID, userID})
+	return nil
+}
+
+func (f *fakeInteractions) ListComments(_ context.Context, workoutID string) ([]domain.Comment, error) {
+	out := []domain.Comment{}
+	for _, c := range f.comments {
+		if c.WorkoutID == workoutID {
+			out = append(out, c)
+		}
+	}
+	return out, nil
+}
+
+func (f *fakeInteractions) CreateComment(_ context.Context, c domain.Comment) (domain.Comment, error) {
+	c.ID, c.CreatedAt, c.Author = fmt.Sprint("c", len(f.comments)), time.Now(), f.users.byID[c.UserID].Person()
+	f.comments = append(f.comments, c)
+	return c, nil
+}
+
+func (f *fakeInteractions) GetComment(_ context.Context, workoutID, id string) (domain.Comment, error) {
+	for _, c := range f.comments {
+		if c.ID == id && c.WorkoutID == workoutID {
+			return c, nil
+		}
+	}
+	return domain.Comment{}, domain.ErrNotFound
+}
+
+func (f *fakeInteractions) DeleteComment(_ context.Context, id string) error {
+	n := len(f.comments)
+	f.comments = slices.DeleteFunc(f.comments, func(c domain.Comment) bool { return c.ID == id })
+	if len(f.comments) == n {
+		return domain.ErrNotFound
+	}
+	return nil
 }
 
 // fakeWorkouts keeps workouts in memory like the SQLite store: scoped to
@@ -229,6 +301,7 @@ func newEnv() env {
 	rec := records.NewService(repo, ex)
 	soc := social.NewService(users, friends)
 	routines := fakeRoutines{byID: map[string]domain.Routine{"push": {ID: "push", UserID: me.ID, Name: "Push"}}}
-	return env{Service: NewService(repo, routines, ex, rec, soc), routines: routines, store: exs, records: rec, me: me,
+	inter := &fakeInteractions{users: users, kudos: map[[2]string]bool{}}
+	return env{Service: NewService(repo, routines, inter, ex, rec, soc), routines: routines, store: exs, records: rec, me: me,
 		friend: friend, stranger: stranger, byKind: byKind}
 }

@@ -32,15 +32,18 @@ var (
 // Service keeps each user's finished workouts and shows them to whoever
 // their visibility lets see them.
 type Service struct {
-	repo      domain.WorkoutRepository
-	routines  domain.RoutineRepository
-	exercises *exercises.Service
-	records   *records.Service
-	social    *social.Service
+	repo         domain.WorkoutRepository
+	routines     domain.RoutineRepository
+	interactions domain.InteractionRepository
+	exercises    *exercises.Service
+	records      *records.Service
+	social       *social.Service
 }
 
-func NewService(repo domain.WorkoutRepository, routines domain.RoutineRepository, ex *exercises.Service, rec *records.Service, soc *social.Service) *Service {
-	return &Service{repo: repo, routines: routines, exercises: ex, records: rec, social: soc}
+func NewService(repo domain.WorkoutRepository, routines domain.RoutineRepository, inter domain.InteractionRepository,
+	ex *exercises.Service, rec *records.Service, soc *social.Service,
+) *Service {
+	return &Service{repo: repo, routines: routines, interactions: inter, exercises: ex, records: rec, social: soc}
 }
 
 var ulidRE = regexp.MustCompile(`^[0-9A-HJKMNP-TV-Z]{26}$`)
@@ -63,7 +66,7 @@ func (s *Service) PutWorkout(ctx context.Context, me domain.User, id string, w d
 	if w.Visibility != "" && !w.Visibility.Valid() {
 		return records.WorkoutView{}, domain.ErrVisibility
 	}
-	w.Owner = nil
+	w.Owner, w.Interactions = nil, domain.Interactions{}
 	if w.StartedAt.IsZero() || w.EndedAt.Before(w.StartedAt) || w.EndedAt.Sub(w.StartedAt).Hours() > maxWorkoutHours {
 		return records.WorkoutView{}, ErrWorkoutTimes
 	}
@@ -219,16 +222,9 @@ func paged(ws []domain.Workout) ([]domain.Workout, Workouts) {
 // GetWorkout returns a workout me owns, or one of someone else's that its
 // visibility lets me see; any other is not found.
 func (s *Service) GetWorkout(ctx context.Context, me domain.User, id string) (records.WorkoutView, error) {
-	w, err := s.repo.FindWorkout(ctx, id)
+	w, owner, err := s.visibleWorkout(ctx, me, id)
 	if err != nil {
 		return records.WorkoutView{}, err
-	}
-	owner, visible, err := s.social.Visible(ctx, me.ID, w.UserID)
-	if err != nil {
-		return records.WorkoutView{}, err
-	}
-	if !slices.Contains(visible, cmp.Or(w.Visibility, owner.Visibility)) {
-		return records.WorkoutView{}, domain.ErrNotFound
 	}
 	vs, err := s.views(ctx, me, owner, []domain.Workout{w})
 	if err != nil {
@@ -237,12 +233,37 @@ func (s *Service) GetWorkout(ctx context.Context, me domain.User, id string) (re
 	return vs[0], nil
 }
 
+// visibleWorkout returns a workout and its owner, when me may see it.
+func (s *Service) visibleWorkout(ctx context.Context, me domain.User, id string) (domain.Workout, domain.User, error) {
+	w, err := s.repo.FindWorkout(ctx, id)
+	if err != nil {
+		return domain.Workout{}, domain.User{}, err
+	}
+	owner, visible, err := s.social.Visible(ctx, me.ID, w.UserID)
+	if err != nil {
+		return domain.Workout{}, domain.User{}, err
+	}
+	if !slices.Contains(visible, cmp.Or(w.Visibility, owner.Visibility)) {
+		return domain.Workout{}, domain.User{}, domain.ErrNotFound
+	}
+	return w, owner, nil
+}
+
 // views adds to owner's workouts the records they beat in owner's history,
-// and the owner when it isn't me.
+// the kudos and comments on them, and the owner when it isn't me.
 func (s *Service) views(ctx context.Context, me, owner domain.User, ws []domain.Workout) ([]records.WorkoutView, error) {
-	if owner.ID != me.ID {
-		p := owner.Person()
-		for i := range ws {
+	ids := make([]string, len(ws))
+	for i, w := range ws {
+		ids[i] = w.ID
+	}
+	inter, err := s.interactions.Interactions(ctx, me.ID, ids)
+	if err != nil {
+		return nil, err
+	}
+	p := owner.Person()
+	for i := range ws {
+		ws[i].Interactions = inter[ws[i].ID]
+		if owner.ID != me.ID {
 			ws[i].Owner = &p
 		}
 	}

@@ -11,6 +11,7 @@ import { useMe } from "@/lib/auth";
 import { errorMessage } from "@/lib/errors";
 import { formatWhen } from "@/lib/units";
 
+import { InteractionBar } from "@/features/friends/Interactions";
 import { PersonAvatar } from "@/features/friends/People";
 import { Facts } from "@/features/history/History";
 import { PageTitle } from "@/features/layout/Layout";
@@ -72,34 +73,37 @@ function FeedCard({ workout: w, unit }: { workout: LoggedWorkout; unit: Unit }) 
   const { t } = useTranslation();
   const more = w.exercises.length - shownExercises;
   return (
-    <Link to={`/workouts/${w.id}`} className="block rounded-xl border bg-card p-4 transition-colors hover:bg-muted">
-      {w.owner && (
-        <div className="mb-3 flex items-center gap-2">
-          <PersonAvatar person={w.owner} size="sm" />
-          <span className="min-w-0 flex-1">
-            <span className="block truncate text-sm font-medium">{w.owner.name || t("friends.noName")}</span>
-            <span className="block text-xs text-muted-foreground">{formatWhen(w.startedAt)}</span>
-          </span>
-        </div>
-      )}
-      <div className="flex items-start justify-between gap-2">
-        <p className="min-w-0 truncate font-medium">{w.title}</p>
-        {w.records.length > 0 && (
-          <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-record px-2 py-0.5 text-xs font-medium text-record-foreground">
-            <Trophy className="size-3" aria-hidden />
-            {t("history.records", { count: w.records.length })}
-          </span>
+    <article className="overflow-hidden rounded-xl border bg-card">
+      <Link to={`/workouts/${w.id}`} className="block p-4 transition-colors hover:bg-muted">
+        {w.owner && (
+          <div className="mb-3 flex items-center gap-2">
+            <PersonAvatar person={w.owner} size="sm" />
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-sm font-medium">{w.owner.name || t("friends.noName")}</span>
+              <span className="block text-xs text-muted-foreground">{formatWhen(w.startedAt)}</span>
+            </span>
+          </div>
         )}
-      </div>
-      <Facts workout={w} unit={unit} />
-      <ul className="mt-2 space-y-0.5 text-sm text-muted-foreground">
-        {w.exercises.slice(0, shownExercises).map((e, i) => (
-          <li key={i} className="truncate">
-            {t("history.exerciseSets", { count: e.sets.length, name: e.exercise?.name ?? "" })}
-          </li>
-        ))}
-        {more > 0 && <li>{t("feed.moreExercises", { count: more })}</li>}
-      </ul>
-    </Link>
+        <div className="flex items-start justify-between gap-2">
+          <p className="min-w-0 truncate font-medium">{w.title}</p>
+          {w.records.length > 0 && (
+            <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-record px-2 py-0.5 text-xs font-medium text-record-foreground">
+              <Trophy className="size-3" aria-hidden />
+              {t("history.records", { count: w.records.length })}
+            </span>
+          )}
+        </div>
+        <Facts workout={w} unit={unit} />
+        <ul className="mt-2 space-y-0.5 text-sm text-muted-foreground">
+          {w.exercises.slice(0, shownExercises).map((e, i) => (
+            <li key={i} className="truncate">
+              {t("history.exerciseSets", { count: e.sets.length, name: e.exercise?.name ?? "" })}
+            </li>
+          ))}
+          {more > 0 && <li>{t("feed.moreExercises", { count: more })}</li>}
+        </ul>
+      </Link>
+      <InteractionBar workout={w} />
+    </article>
   );
 }

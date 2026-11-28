@@ -23,7 +23,9 @@ type Workout struct {
 	// Visibility is who sees it; "" follows the owner's.
 	Visibility Visibility `json:"visibility"`
 	// Owner is set when the viewer isn't the owner.
-	Owner     *Person           `json:"owner,omitempty"`
+	Owner *Person `json:"owner,omitempty"`
+	// Interactions are the kudos and comments on it, as the viewer sees them.
+	Interactions
 	CreatedAt time.Time         `json:"-"`
 	UpdatedAt time.Time         `json:"-"`
 	Exercises []WorkoutExercise `json:"exercises,omitempty"`
