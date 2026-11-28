@@ -35,9 +35,13 @@ test("friends see each other's workouts once a request is accepted", async ({ pa
   await page.getByRole("list", { name: "Requests" }).getByRole("button", { name: "Accept" }).click();
   await expect(page.getByRole("list", { name: "1 friend" })).toContainText("Bo");
 
-  // Now Bo sees her workout, read-only.
+  // Now Bo sees her workout on her profile, and in his feed, read-only.
   await bo.reload();
-  await bo.getByRole("link", { name: /^Ana's squats/ }).click();
+  await expect(bo.getByRole("link", { name: /^Ana's squats/ })).toBeVisible();
+  await tab(bo, "Feed").click();
+  const card = bo.getByRole("link", { name: /^Ana .*Ana's squats/ });
+  await expect(card).toContainText("Barbell Squat · 1 set");
+  await card.click();
   await expect(bo.getByRole("heading", { name: "Ana's squats", level: 1 })).toBeVisible();
   await expect(bo.getByRole("main").getByRole("link", { name: "Ana", exact: true })).toBeVisible();
   await expect(bo.getByRole("listitem").filter({ hasText: "100 kg × 5" })).toBeVisible();

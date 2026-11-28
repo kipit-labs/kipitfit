@@ -60,6 +60,12 @@ func TestFriendsAPI(t *testing.T) {
 	if w := do(a, "GET", "/api/users/"+me.ID+"/workouts", "", friend, ""); !strings.Contains(w.Body.String(), `"id":"`+id+`"`) {
 		t.Errorf("friend's history: %d %s", w.Code, w.Body)
 	}
+	if w := do(a, "GET", "/api/feed", "", friend, ""); w.Code != http.StatusOK || !strings.Contains(w.Body.String(), `"id":"`+id+`"`) {
+		t.Errorf("friend's feed: %d %s", w.Code, w.Body)
+	}
+	if w := do(a, "GET", "/api/feed", "", admin, ""); w.Body.String() != `{"workouts":[]}`+"\n" {
+		t.Errorf("my own workout in my feed: %s", w.Body)
+	}
 	if w := do(a, "DELETE", "/api/workouts/"+id, "", friend, ""); w.Code != http.StatusNotFound {
 		t.Errorf("friend deletes: %d %s", w.Code, w.Body)
 	}

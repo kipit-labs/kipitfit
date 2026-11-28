@@ -19,7 +19,7 @@ import { Me } from "./features/me/Me";
 import { Friends } from "./features/friends/Friends";
 import { Profile } from "./features/friends/Profile";
 import { Live } from "./features/live/Live";
-import { Feed } from "./features/feed/Placeholders";
+import { Feed } from "./features/feed/Feed";
 import { Progress } from "./features/progress/Progress";
 import { RoutineEditor } from "./features/routines/RoutineEditor";
 import { Workout } from "./features/workout/Workout";

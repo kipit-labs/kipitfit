@@ -11,7 +11,7 @@ import { api, type Person, type Relation } from "@/lib/api";
 
 export function PersonAvatar({ person, size }: { person: Person; size?: "sm" | "default" | "lg" }) {
   return (
-    <Avatar size={size}>
+    <Avatar size={size} aria-hidden>
       <AvatarFallback>{(person.name.trim()[0] ?? "?").toUpperCase()}</AvatarFallback>
     </Avatar>
   );

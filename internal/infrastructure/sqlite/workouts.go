@@ -89,6 +89,22 @@ func (s *Store) ListWorkouts(ctx context.Context, userID string, visible []domai
 	return workouts(rows), nil
 }
 
+func (s *Store) ListFeed(ctx context.Context, userID, after string, limit int) ([]domain.Workout, error) {
+	var rows []workoutRow
+	q := withExercises(s.db.NewSelect().Model(&rows)).
+		Where(`w.user_id IN (SELECT CASE WHEN f.user_a = ? THEN f.user_b ELSE f.user_a END FROM friendships AS f
+			WHERE ? IN (f.user_a, f.user_b) AND f.accepted_at IS NOT NULL)`, userID, userID).
+		Where(visibleAs+" IN (?)", bun.List([]domain.Visibility{domain.VisibilityFriends, domain.VisibilityPublic})).
+		OrderExpr("w.started_at DESC, w.id DESC").Limit(limit)
+	if after != "" {
+		q = q.Where("(w.started_at, w.id) < (SELECT a.started_at, a.id FROM workouts AS a WHERE a.id = ?)", after)
+	}
+	if err := q.Scan(ctx); err != nil {
+		return nil, mapErr(err)
+	}
+	return workouts(rows), nil
+}
+
 func (s *Store) WorkoutsSince(ctx context.Context, userID string, from time.Time) ([]domain.Workout, error) {
 	var rows []workoutRow
 	err := withExercises(s.db.NewSelect().Model(&rows)).Where("w.user_id = ? AND w.started_at >= ?", userID, from.UTC()).

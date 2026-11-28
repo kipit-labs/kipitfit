@@ -169,13 +169,51 @@ func (s *Service) UserWorkouts(ctx context.Context, me domain.User, userID, afte
 	if err != nil {
 		return Workouts{}, err
 	}
-	page := Workouts{}
-	if len(ws) > workoutsPage {
-		ws = ws[:workoutsPage]
-		page.Next = ws[workoutsPage-1].ID
-	}
+	ws, page := paged(ws)
 	page.Workouts, err = s.views(ctx, me, owner, ws)
 	return page, err
+}
+
+// Feed is a page of me's friends' workouts that they share, newest first.
+func (s *Service) Feed(ctx context.Context, me domain.User, after string) (Workouts, error) {
+	ws, err := s.repo.ListFeed(ctx, me.ID, after, workoutsPage+1)
+	if err != nil {
+		return Workouts{}, err
+	}
+	ws, page := paged(ws)
+	page.Workouts = make([]records.WorkoutView, len(ws))
+	// Each owner's records come from their own history.
+	byOwner := map[string][]int{}
+	for i, w := range ws {
+		byOwner[w.UserID] = append(byOwner[w.UserID], i)
+	}
+	for ownerID, at := range byOwner {
+		owner, _, err := s.social.Visible(ctx, me.ID, ownerID)
+		if err != nil {
+			return Workouts{}, err
+		}
+		theirs := make([]domain.Workout, len(at))
+		for j, i := range at {
+			theirs[j] = ws[i]
+		}
+		vs, err := s.views(ctx, me, owner, theirs)
+		if err != nil {
+			return Workouts{}, err
+		}
+		for j, i := range at {
+			page.Workouts[i] = vs[j]
+		}
+	}
+	return page, nil
+}
+
+// paged cuts a list fetched one past the page, setting the next page's cursor.
+func paged(ws []domain.Workout) ([]domain.Workout, Workouts) {
+	if len(ws) <= workoutsPage {
+		return ws, Workouts{}
+	}
+	ws = ws[:workoutsPage]
+	return ws, Workouts{Next: ws[workoutsPage-1].ID}
 }
 
 // GetWorkout returns a workout me owns, or one of someone else's that its

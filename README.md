@@ -159,6 +159,7 @@ Errors answer `{"error": "...", "code": "...", "params": {...}}`; the app shows 
 | GET | `/api/workouts?after=` | session | `{workouts, next?}`: 20 workouts with their exercises, sets and `records`, newest first; pass `next` as `after` for the next page. |
 | GET | `/api/workouts/{id}` | session | One workout with its exercises, sets and `records`. Someone else's when its visibility (its own, else its owner's) lets you see it, with its `owner` `{id, name}`; else 404. |
 | DELETE | `/api/workouts/{id}` | session | Deletes a workout; records are worked out from what's left. |
+| GET | `/api/feed?after=` | session | Like `/api/workouts`: your friends' workouts they share with friends or everyone, newest first, each with its `owner` and the `records` it beat in its owner's history. Never yours. |
 | GET | `/api/friends` | session | `{friends, incoming, outgoing}`: people (`{id, name}`, never an email), by name. |
 | PUT | `/api/friends/{id}` | session | Sends a friend request, or accepts theirs: `{relation}`, `outgoing` or `friends`. `self_friend` for yourself. |
 | DELETE | `/api/friends/{id}` | session | Unfriends, cancels a request or declines one. |

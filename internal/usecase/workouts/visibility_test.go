@@ -85,3 +85,49 @@ func TestOthersSeeVisibleWorkouts(t *testing.T) {
 		t.Errorf("friend deletes: %v", err)
 	}
 }
+
+// The feed shows my friend's shared workouts, newest first, with their owner
+// and the records they beat in the owner's history.
+func TestFeed(t *testing.T) {
+	ctx := context.Background()
+	c := newEnv()
+	lift := c.byKind[domain.KindWeightReps]
+	start := time.Date(2026, 11, 20, 18, 0, 0, 0, time.UTC)
+	put := func(u domain.User, v domain.Visibility, i int) string {
+		t.Helper()
+		at := start.Add(time.Duration(i) * time.Hour)
+		id := ids.New()
+		_, err := c.PutWorkout(ctx, u, id, domain.Workout{Title: "W", Visibility: v, StartedAt: at, EndedAt: at.Add(time.Minute),
+			Exercises: []domain.WorkoutExercise{{ExerciseID: lift.ID, Sets: []domain.WorkoutSet{{Type: domain.SetNormal, WeightG: ptr(50000 + i*1000), Reps: ptr(5)}}}}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return id
+	}
+	put(c.friend, "", 0)
+	put(c.friend, domain.VisibilityPrivate, 1)
+	put(c.me, domain.VisibilityPublic, 2)
+	put(c.stranger, domain.VisibilityPublic, 3)
+	shared := []string{}
+	for i := range workoutsPage + 1 {
+		shared = append(shared, put(c.friend, domain.VisibilityPublic, 10+i))
+	}
+	page, err := c.Feed(ctx, c.me, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(page.Workouts) != workoutsPage || page.Next == "" || page.Workouts[0].ID != shared[workoutsPage] {
+		t.Fatalf("first page: %d workouts, next %q", len(page.Workouts), page.Next)
+	}
+	w := page.Workouts[0]
+	if w.Owner == nil || *w.Owner != c.friend.Person() || len(w.Records) == 0 {
+		t.Errorf("newest = %+v", w)
+	}
+	page, _ = c.Feed(ctx, c.me, page.Next)
+	if len(page.Workouts) != 2 || page.Next != "" || page.Workouts[1].Records == nil {
+		t.Fatalf("last page = %+v", page)
+	}
+	if page, _ := c.Feed(ctx, c.stranger, ""); len(page.Workouts) != 0 {
+		t.Errorf("the stranger has no friends: %+v", page.Workouts)
+	}
+}
