@@ -9,8 +9,9 @@ import (
 type access int
 
 const (
-	public access = iota
-	member        // any signed-in user
+	public   access = iota
+	optional        // anyone; a session, when there is one, shows more
+	member          // any signed-in user
 	admin
 )
 
@@ -44,20 +45,21 @@ var routeAccess = map[string]access{
 	"PATCH /api/folders/{id}":                        member,
 	"DELETE /api/folders/{id}":                       member,
 	"GET /api/workouts":                              member,
-	"GET /api/workouts/{id}":                         member,
+	"GET /api/workouts/{id}":                         optional,
 	"PUT /api/workouts/{id}":                         member,
 	"DELETE /api/workouts/{id}":                      member,
 	"PUT /api/workouts/{id}/kudos":                   member,
 	"DELETE /api/workouts/{id}/kudos":                member,
-	"GET /api/workouts/{id}/comments":                member,
+	"GET /api/workouts/{id}/comments":                optional,
+	"GET /api/workouts/{id}/card.png":                optional,
 	"POST /api/workouts/{id}/comments":               member,
 	"DELETE /api/workouts/{id}/comments/{commentId}": member,
 	"GET /api/feed":                                  member,
 	"GET /api/friends":                               member,
 	"PUT /api/friends/{id}":                          member,
 	"DELETE /api/friends/{id}":                       member,
-	"GET /api/users/{id}":                            member,
-	"GET /api/users/{id}/workouts":                   member,
+	"GET /api/users/{id}":                            optional,
+	"GET /api/users/{id}/workouts":                   optional,
 	"GET /api/stats":                                 member,
 	"GET /api/previous":                              member,
 	"GET /api/bests":                                 member,
@@ -69,7 +71,7 @@ func path(pattern string) string {
 	return strings.NewReplacer("{id}", "01JDZ0000000000000000000ZZ", "{commentId}", "01JDZ0000000000000000000ZY", "{key...}", "packs/test/1/x.webp").Replace(pattern)
 }
 
-// Signed out, only public routes answer; members are refused admin routes.
+// Signed out, only public and optional routes answer; members are refused admin routes.
 func TestRoutesRefuseWhoMayNotCallThem(t *testing.T) {
 	app := newTestApp(t, nil)
 	adm := app.setUp(t)
@@ -82,14 +84,15 @@ func TestRoutesRefuseWhoMayNotCallThem(t *testing.T) {
 		}
 		t.Run(route, func(t *testing.T) {
 			r := anon.do(method, path(pattern), "{}", nil)
-			if who == public && r.code() == "signed_out" || who != public && (r.status != http.StatusUnauthorized || r.code() != "signed_out") {
+			signedOut := r.status == http.StatusUnauthorized && r.code() == "signed_out"
+			if signedOut != (who == member || who == admin) {
 				t.Errorf("signed out: %d %s", r.status, r)
 			}
 			r = mem.do(method, path(pattern), "{}", nil)
 			if refused := r.status == http.StatusForbidden && r.code() == "admin_only"; refused != (who == admin) {
 				t.Errorf("member: %d %s", r.status, r)
 			}
-			if who != public && r.status == http.StatusUnauthorized {
+			if who != public && who != optional && r.status == http.StatusUnauthorized {
 				t.Errorf("member signed out: %s", r)
 			}
 		})

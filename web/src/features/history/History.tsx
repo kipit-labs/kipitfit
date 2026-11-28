@@ -10,7 +10,7 @@ import { Loading } from "@kipit-labs/kipitidy/loading";
 import { Section } from "@kipit-labs/kipitidy/section";
 
 import { api, type LoggedWorkout, type Unit } from "@/lib/api";
-import { useMe } from "@/lib/auth";
+import { useMe, useSignedIn } from "@/lib/auth";
 import { errorMessage } from "@/lib/errors";
 import { setLabels, setText } from "@/lib/sets";
 import { formatDuration, formatWeight, formatWhen as when } from "@/lib/units";
@@ -127,6 +127,7 @@ export function WorkoutDetail() {
   const { t } = useTranslation();
   const { id = "" } = useParams();
   const { unit } = useMe();
+  const signedIn = useSignedIn();
   const qc = useQueryClient();
   const navigate = useNavigate();
   const [begin, startDialog] = useStartWorkout();
@@ -147,12 +148,12 @@ export function WorkoutDetail() {
   if (w.isError)
     return (
       <>
-        <Back to="/history" label={t("history.title")} />
+        {signedIn && <Back to="/history" label={t("history.title")} />}
         <EmptyState icon={SearchX} title={errorMessage(w.error)} />
       </>
     );
   const d = w.data;
-  // Someone else's workout is read-only; their custom exercises aren't ours to open.
+  // Someone else's workout is read-only; their custom exercises aren't ours to open, nor any for a guest.
   const owner = d.owner;
   const letters = { normal: "", warmup: t("sets.letters.warmup"), drop: t("sets.letters.drop"), failure: t("sets.letters.failure") };
   return (
@@ -220,7 +221,7 @@ export function WorkoutDetail() {
         return (
           <Section key={i}>
             {e.exercise &&
-              (owner && e.exercise.custom ? (
+              (owner && (e.exercise.custom || !signedIn) ? (
                 <div className="flex items-center gap-3">
                   <ExerciseThumb exercise={e.exercise} />
                   <span className="min-w-0 flex-1 truncate font-medium">{e.exercise.name}</span>

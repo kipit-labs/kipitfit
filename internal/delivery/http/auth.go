@@ -2,6 +2,7 @@ package http
 
 import (
 	"context"
+	"errors"
 	"net"
 	"net/http"
 	"net/url"
@@ -24,19 +25,34 @@ var publicRoutes = map[string]bool{
 	"POST /api/auth/register":  true,
 }
 
+// optionalRoutes read the session when there is one: signed out, they show
+// what anyone may see (a public workout and its comments, a profile).
+var optionalRoutes = map[string]bool{
+	"GET /api/workouts/{id}":          true,
+	"GET /api/workouts/{id}/comments": true,
+	"GET /api/workouts/{id}/card.png": true,
+	"GET /api/users/{id}":             true,
+	"GET /api/users/{id}/workouts":    true,
+}
+
 // protect refuses cross-origin mutations and requires a session on every
-// route but publicRoutes.
+// route but publicRoutes and optionalRoutes.
 func (a *API) protect(mux *http.ServeMux) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if !sameOrigin(r) {
 			writeError(w, http.StatusForbidden, "cross_origin", "cross-origin request refused", nil)
 			return
 		}
-		if _, pattern := mux.Handler(r); publicRoutes[pattern] {
+		_, pattern := mux.Handler(r)
+		if publicRoutes[pattern] {
 			mux.ServeHTTP(w, r)
 			return
 		}
 		u, err := a.auth.Authenticate(r.Context(), sessionToken(r))
+		if errors.Is(err, auth.ErrSignedOut) && optionalRoutes[pattern] {
+			mux.ServeHTTP(w, r) // a zero user: someone signed out
+			return
+		}
 		if err != nil {
 			a.fail(w, err)
 			return

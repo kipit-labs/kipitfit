@@ -70,6 +70,13 @@ func (f fakeFriends) GetFriendship(_ context.Context, a, b string) (domain.Frien
 	return domain.Friendship{RequesterID: a, AddresseeID: b, Accepted: true}, nil
 }
 
+// fakeCards "renders" a card as its title.
+type fakeCards struct{}
+
+func (fakeCards) RenderCard(c domain.WorkoutCard) ([]byte, error) {
+	return []byte("png:" + c.Title), nil
+}
+
 // fakeInteractions keeps kudos and comments in memory, comments in order.
 type fakeInteractions struct {
 	users    fakeUsers
@@ -278,6 +285,7 @@ type env struct {
 	routines fakeRoutines
 	store    fakeExercises
 	records  *records.Service
+	users    fakeUsers
 	me       domain.User
 	friend   domain.User
 	stranger domain.User
@@ -302,6 +310,6 @@ func newEnv() env {
 	soc := social.NewService(users, friends)
 	routines := fakeRoutines{byID: map[string]domain.Routine{"push": {ID: "push", UserID: me.ID, Name: "Push"}}}
 	inter := &fakeInteractions{users: users, kudos: map[[2]string]bool{}}
-	return env{Service: NewService(repo, routines, inter, ex, rec, soc), routines: routines, store: exs, records: rec, me: me,
+	return env{Service: NewService(repo, routines, inter, fakeCards{}, ex, rec, soc), routines: routines, users: users, store: exs, records: rec, me: me,
 		friend: friend, stranger: stranger, byKind: byKind}
 }

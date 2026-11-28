@@ -10,6 +10,10 @@ import { authQuery } from "@/lib/auth";
 
 import { AcceptInvite, Login, Register, Setup } from "./features/auth/Auth";
 import { Layout } from "./features/layout/Layout";
+import { PublicLayout } from "./features/layout/PublicLayout";
+
+/** Pages a shared link opens without an account: a public workout, a public profile. */
+const publicPage = /^\/(workouts|users)\/[^/]+$/;
 
 /** Shows the sign-in screen the auth state calls for, else the app. */
 export function App() {
@@ -36,6 +40,7 @@ export function App() {
   if (!user) {
     if (pathname === "/invite") return <AcceptInvite />;
     if (pathname === "/register" && registrationOpen) return <Register />;
+    if (publicPage.test(pathname) && !setupRequired) return <PublicLayout />;
     return setupRequired ? <Setup /> : <Login />;
   }
   if (pathname === "/invite" || pathname === "/register") return <Navigate to="/" replace />;

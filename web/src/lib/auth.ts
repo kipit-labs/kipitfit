@@ -4,7 +4,15 @@ import { api, type User } from "./api";
 
 export const authQuery = { queryKey: ["auth"], queryFn: api.authState, staleTime: Infinity } as const;
 
-/** The signed-in user; only inside the signed-in shell. */
+/** Who reads a public page while signed out: no id, the default unit. */
+const guest: User = { id: "", email: "", name: "", isAdmin: false, language: "", unit: "kg", visibility: "friends", createdAt: "" };
+
+/** The signed-in user, or a guest with no id on the public pages. */
 export function useMe(): User {
-  return useQuery(authQuery).data!.user!;
+  return useQuery(authQuery).data?.user ?? guest;
+}
+
+/** Whether someone is signed in: false on the public pages. */
+export function useSignedIn(): boolean {
+  return !!useQuery(authQuery).data?.user;
 }
