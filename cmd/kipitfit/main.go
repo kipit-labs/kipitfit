@@ -16,6 +16,7 @@ import (
 	"github.com/kipit-labs/kipitfit/internal/domain"
 	"github.com/kipit-labs/kipitfit/internal/infrastructure/exercisedb"
 	"github.com/kipit-labs/kipitfit/internal/infrastructure/media"
+	"github.com/kipit-labs/kipitfit/internal/infrastructure/ogimage"
 	"github.com/kipit-labs/kipitfit/internal/infrastructure/security"
 	"github.com/kipit-labs/kipitfit/internal/infrastructure/sqlite"
 	"github.com/kipit-labs/kipitfit/internal/usecase/auth"
@@ -129,15 +130,17 @@ func wire(ctx context.Context, cfg config.Config, st *sqlite.Store, m domain.Med
 	rec := records.NewService(st, ex)
 	soc := social.NewService(st, st)
 	mux := http.NewServeMux()
-	mux.Handle("/api/", httpdelivery.New(httpdelivery.Services{
+	api := httpdelivery.New(httpdelivery.Services{
 		Auth:      authSvc,
 		Exercises: ex,
 		Library:   lib,
 		Records:   rec,
 		Routines:  routines.NewService(st, ex),
 		Social:    soc,
-		Workouts:  workouts.NewService(st, st, st, ex, rec, soc),
-	}, cfg, log))
+		Workouts:  workouts.NewService(st, st, st, ogimage.Renderer{}, ex, rec, soc),
+	}, cfg, log)
+	mux.Handle("/api/", api)
+	mux.Handle("GET /workouts/{id}", api.WorkoutPage(web.Index()))
 	mux.Handle("/", web.Handler())
 	return httpdelivery.RealIP(cfg.RealIPHeader, cfg.TrustedProxies)(httpdelivery.SecureHeaders(mux, cfg.CookieSecure)), lib, nil
 }

@@ -17,6 +17,7 @@ import (
 	"github.com/kipit-labs/kipitfit/internal/domain"
 	"github.com/kipit-labs/kipitfit/internal/infrastructure/exercisedb"
 	"github.com/kipit-labs/kipitfit/internal/infrastructure/media"
+	"github.com/kipit-labs/kipitfit/internal/infrastructure/ogimage"
 	"github.com/kipit-labs/kipitfit/internal/infrastructure/security"
 	"github.com/kipit-labs/kipitfit/internal/infrastructure/sqlite"
 	"github.com/kipit-labs/kipitfit/internal/usecase/auth"
@@ -53,7 +54,7 @@ func newAPIMedia(t *testing.T) (*API, *media.Memory) {
 	rec := records.NewService(st, ex)
 	soc := social.NewService(st, st)
 	return New(Services{Auth: authSvc, Exercises: ex, Records: rec, Library: library.NewService(st, st, exercisedb.Dataset{}, m, log),
-		Routines: routines.NewService(st, ex), Social: soc, Workouts: workouts.NewService(st, st, st, ex, rec, soc)}, cfg, log), m
+		Routines: routines.NewService(st, ex), Social: soc, Workouts: workouts.NewService(st, st, st, ogimage.Renderer{}, ex, rec, soc)}, cfg, log), m
 }
 
 // do sends a request as from http://example.com (httptest's host).

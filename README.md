@@ -70,7 +70,7 @@ Environment variables, all optional:
 | `KIPITFIT_ADDR` | `:8080` | Listen address for the app and API. |
 | `KIPITFIT_DATA_DIR` | `/data` | Holds `kipitfit.db`. Local disk only, never NFS/SMB. |
 | `KIPITFIT_LOG_LEVEL` | `info` | `debug`, `info`, `warn` or `error`. |
-| `KIPITFIT_APP_URL` | `http://localhost:<port>` | Public URL, used in invite links. |
+| `KIPITFIT_APP_URL` | `http://localhost:<port>` | Public URL, used in invite links and link previews. |
 | `KIPITFIT_COOKIE_SECURE` | `false` | `true` behind HTTPS: Secure session cookie and HSTS. |
 | `KIPITFIT_REGISTRATION_ENABLED` | `false` | `true` lets anyone create an account once the admin exists; invites work either way. No email check yet (no mail). |
 | `KIPITFIT_SETUP_TOKEN` | random | Token required to create the first admin, instead of the one printed in the logs. |
@@ -125,6 +125,9 @@ Adding a feature usually means: an entity or port in `domain`, a service in `use
 
 JSON over HTTP with a session cookie (`kipitfit_session`, 30 days). Mutations from another origin are refused.
 Errors answer `{"error": "...", "code": "...", "params": {...}}`; the app shows `errors.<code>` from its catalogs.
+`optional` routes answer signed-out callers too, as someone who sees only `public` workouts: a shared link opens
+without an account. The page `/workouts/{id}` of a `public` workout carries Open Graph and Twitter tags (title,
+summary, `card.png`, URLs from `KIPITFIT_APP_URL`), so chat apps show a preview.
 
 | Method | Path | Auth | Does |
 |---|---|---|---|
@@ -157,17 +160,18 @@ Errors answer `{"error": "...", "code": "...", "params": {...}}`; the app shows 
 | DELETE | `/api/folders/{id}` | session | Deletes a folder; its routines stay, in no folder. |
 | PUT | `/api/workouts/{id}` | session | `{title, notes?, visibility?, routineId?, startedAt, endedAt, exercises: [{exerciseId, superset?, notes?, sets: [{type, weightG?, reps?, rpe?, durationS?, distanceM?}]}]}` under the ULID the phone made at start: creates the workout, or replaces it, so a retried finish saves once. Values follow the exercise kind; `rpe` 6–10 by 0.5. Returns it with `volumeG` (weight × reps of the non-warm-up sets) and the `records` it beat (`{exerciseId, kind, value, previous, exercise, set, …}`; `set` −1 for a workout total). `visibility` `""` (the default) follows your profile's. Another user's id is a 404. |
 | GET | `/api/workouts?after=` | session | `{workouts, next?}`: 20 workouts with their exercises, sets and `records`, newest first; pass `next` as `after` for the next page. |
-| GET | `/api/workouts/{id}` | session | One workout with its exercises, sets and `records`. Someone else's when its visibility (its own, else its owner's) lets you see it, with its `owner` `{id, name}`; else 404. |
+| GET | `/api/workouts/{id}` | optional | One workout with its exercises, sets and `records`. Someone else's when its visibility (its own, else its owner's) lets you see it, with its `owner` `{id, name}`; else 404. Signed out, only `public` ones. |
+| GET | `/api/workouts/{id}/card.png` | optional | A `public` workout's 1200×630 link preview, in its owner's language and unit; else 404. Cached 5 minutes. |
 | DELETE | `/api/workouts/{id}` | session | Deletes a workout; records are worked out from what's left. |
 | PUT DELETE | `/api/workouts/{id}/kudos` | session | Gives or takes back your kudos on a workout you may see (yours too); 204 either way. Workouts carry `kudos`, `comments` (counts) and `kudoed`. |
-| GET POST | `/api/workouts/{id}/comments` | session | The comments on a workout you may see, oldest first: `{id, author: {id, name}, body, createdAt}`; `POST {body}` adds one (1–1000 characters; `comment_empty`, `comment_too_long`). |
+| GET POST | `/api/workouts/{id}/comments` | optional (`GET`) | The comments on a workout you may see, oldest first: `{id, author: {id, name}, body, createdAt}`; `POST {body}` adds one (1–1000 characters; `comment_empty`, `comment_too_long`). |
 | DELETE | `/api/workouts/{id}/comments/{commentId}` | session | Its author or the workout's owner deletes a comment; anyone else gets 404. |
 | GET | `/api/feed?after=` | session | Like `/api/workouts`: your friends' workouts they share with friends or everyone, newest first, each with its `owner` and the `records` it beat in its owner's history. Never yours. |
 | GET | `/api/friends` | session | `{friends, incoming, outgoing}`: people (`{id, name}`, never an email), by name. |
 | PUT | `/api/friends/{id}` | session | Sends a friend request, or accepts theirs: `{relation}`, `outgoing` or `friends`. `self_friend` for yourself. |
 | DELETE | `/api/friends/{id}` | session | Unfriends, cancels a request or declines one. |
-| GET | `/api/users/{id}` | session | `{user, visibility, relation, canView}`: a user as you see them; `relation` `none`, `self`, `friends`, `outgoing` or `incoming`. |
-| GET | `/api/users/{id}/workouts?after=` | session | Like `/api/workouts`, the user's workouts you may see: all yours, a friend's `friends` and `public` ones, anyone else's `public` ones. |
+| GET | `/api/users/{id}` | optional | `{user, visibility, relation, canView}`: a user as you see them; `relation` `none`, `self`, `friends`, `outgoing` or `incoming`. |
+| GET | `/api/users/{id}/workouts?after=` | optional | Like `/api/workouts`, the user's workouts you may see: all yours, a friend's `friends` and `public` ones, anyone else's `public` ones. |
 | GET | `/api/previous?exercise=a,b,c` | session | `{exerciseId: sets}`: each exercise's sets in your latest workout that has it (at most 50 exercises). |
 | GET | `/api/bests?exercise=a,b,c` | session | `{exerciseId: {kind: value}}`: your current bests, for spotting records while logging (at most 50 exercises; never-done ones left out). |
 | GET | `/api/stats?from=<RFC 3339>` | session | each workout since `from` (≤ 400 days back), oldest first: `{id, startedAt, endedAt, volumeG, sets, muscles: {muscle: working sets}}` |

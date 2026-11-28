@@ -473,6 +473,7 @@
     "add": "Add a comment",
     "post": "Post",
     "delete": "Delete comment",
-    "deleteFailed": "Couldn't delete the comment."
+    "deleteFailed": "Couldn't delete the comment.",
+    "signIn": "Sign in to give kudos and comment"
   }
 }

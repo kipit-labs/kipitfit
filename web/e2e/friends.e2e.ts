@@ -91,3 +91,40 @@ test("a workout can be kept private, and the profile's choice is remembered", as
   await finish.getByRole("button", { name: "Save workout" }).click();
   expect((await saved).request().postDataJSON().visibility).toBe("private");
 });
+
+test("anyone with the link sees a public workout, signed out", async ({ page, account: _, guest }) => {
+  await tab(page, "Me").click();
+  await page.getByRole("radio", { name: "Everyone" }).click();
+  await expect(page.getByText("Anyone with a link to your profile or a workout sees it.")).toBeVisible();
+  await tab(page, "Workout").click();
+  await page.getByRole("button", { name: "Start empty workout" }).click();
+  await addExercise(page, "Barbell Squat", "Quadriceps");
+  await page.getByLabel("Weight, set 1").fill("80");
+  await page.getByLabel("Reps, set 1").fill("3");
+  await page.getByRole("button", { name: "Set 1 done" }).click();
+  await page.getByRole("button", { name: "Finish" }).click();
+  const finish = page.getByRole("dialog", { name: "Finish workout" });
+  await finish.getByLabel("Title").fill("Open squats");
+  await finish.getByRole("button", { name: "Save workout" }).click();
+  await expect(page.getByText("Workout saved")).toBeVisible();
+  await page.getByRole("link", { name: /^History/ }).click();
+  await page.getByRole("link", { name: /^Open squats/ }).click();
+  await expect(page.getByRole("heading", { name: "Open squats", level: 1 })).toBeVisible();
+
+  // The link, opened signed out: the workout read-only, its preview tags for chat apps.
+  await guest.goto(new URL(page.url()).pathname);
+  await expect(guest.getByRole("heading", { name: "Open squats", level: 1 })).toBeVisible();
+  await expect(guest.getByRole("listitem").filter({ hasText: "80 kg × 3" })).toBeVisible();
+  await expect(guest.locator('meta[property="og:title"]')).toHaveAttribute("content", "Open squats");
+  await expect(guest.getByRole("button", { name: "0 kudos" })).toBeDisabled();
+  await expect(guest.getByLabel("Add a comment")).toHaveCount(0);
+  await expect(guest.getByRole("navigation")).toHaveCount(0);
+
+  // Her profile shows it too, without friend buttons; signing in is one tap away.
+  await guest.getByRole("main").getByRole("link", { name: "Ana", exact: true }).click();
+  await expect(guest.getByRole("heading", { name: "Ana", level: 1 })).toBeVisible();
+  await expect(guest.getByRole("link", { name: /^Open squats/ })).toBeVisible();
+  await expect(guest.getByRole("button", { name: "Add friend" })).toHaveCount(0);
+  await guest.getByRole("link", { name: "Sign in", exact: true }).click();
+  await expect(guest.getByRole("button", { name: "Sign in" })).toBeVisible();
+});

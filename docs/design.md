@@ -305,8 +305,11 @@ One PR stack per phase.
    (the pack replaces the library), pictures in the list, picker, live workout and exercise page. *Built; the homelab
    bucket waits for the cluster RustFS.*
 5. **History, records, progress** — workout history and edit, records with live detection, exercise charts, weekly
-   stats, calendar, sets per muscle.
+   stats, calendar, sets per muscle. *Done.*
 6. **Friends and feed** — friend requests, visibility, feed, kudos, comments, public workout link with OG card.
+   *Built: friends by profile link or ID (kipitrek's flow), open sign-up when the hoster sets
+   `KIPITFIT_REGISTRATION_ENABLED`, a feed of friends only, a public workout opening signed out with a server-drawn
+   PNG card. The card's date is UTC: the server doesn't know the owner's time zone.*
 7. **Import, measurements, tools** — Hevy and Strong CSV import with matching, export, body measurements, plate
    calculator, warm-up ramp, e1RM calculator.
 8. **PWA polish** — Web Push for rest timer, kudos and comments; wake lock; offline app shell; install prompt.

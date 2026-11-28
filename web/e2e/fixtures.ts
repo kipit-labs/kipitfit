@@ -1,4 +1,4 @@
-import { test as base, expect, request, type APIRequestContext, type BrowserContext, type Page } from "@playwright/test";
+import { test as base, expect, request, type APIRequestContext, type Browser, type BrowserContext, type Page } from "@playwright/test";
 
 export { expect };
 
@@ -35,6 +35,8 @@ type Fixtures = {
   account: Account;
   /** A second fresh account, Bo, signed in on its own page in its own browser context. */
   friend: Page;
+  /** A signed-out page in its own browser context, as someone opening a shared link. */
+  guest: Page;
   /** Whether the project runs at phone size. */
   phone: boolean;
 };
@@ -54,19 +56,30 @@ export const test = base.extend<Fixtures & { errors: string[] }>({
     await use(page);
   },
   friend: async ({ browser, baseURL, errors, isMobile }, use) => {
-    const context = await browser.newContext({ baseURL, isMobile, viewport: isMobile ? { width: 390, height: 844 } : undefined });
-    await offline(context);
-    const page = await context.newPage();
-    watch(page, errors);
+    const page = await newPage(browser, baseURL, errors, isMobile);
     await join(page, baseURL, "Bo");
     await use(page);
-    await context.close();
+    await page.context().close();
+  },
+  guest: async ({ browser, baseURL, errors, isMobile }, use) => {
+    const page = await newPage(browser, baseURL, errors, isMobile);
+    await use(page);
+    await page.context().close();
   },
   phone: async ({ isMobile }, use) => use(isMobile),
   account: async ({ page, baseURL }, use) => {
     await use(await join(page, baseURL, "Ana"));
   },
 });
+
+/** A page in a browser context of its own, the size of the project's. */
+async function newPage(browser: Browser, baseURL: string | undefined, errors: string[], isMobile: boolean): Promise<Page> {
+  const context = await browser.newContext({ baseURL, isMobile, viewport: isMobile ? { width: 390, height: 844 } : undefined });
+  await offline(context);
+  const page = await context.newPage();
+  watch(page, errors);
+  return page;
+}
 
 // Tests stay offline: kipitfit calls no outside service, and nothing may start to.
 async function offline(context: BrowserContext) {

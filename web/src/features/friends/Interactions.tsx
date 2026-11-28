@@ -10,7 +10,7 @@ import { Section } from "@kipit-labs/kipitidy/section";
 import { cn } from "cn";
 
 import { api, type LoggedWorkout } from "@/lib/api";
-import { useMe } from "@/lib/auth";
+import { useMe, useSignedIn } from "@/lib/auth";
 import { errorMessage } from "@/lib/errors";
 import { formatWhen } from "@/lib/units";
 
@@ -29,6 +29,7 @@ function useRefresh(id: string) {
 /** Kudos on a workout: the count, pressed when the viewer gave some. */
 export function KudosButton({ workout: w }: { workout: LoggedWorkout }) {
   const { t } = useTranslation();
+  const signedIn = useSignedIn();
   const refresh = useRefresh(w.id);
   const toggle = useMutation({
     meta: { error: t("interactions.kudosFailed") },
@@ -42,6 +43,7 @@ export function KudosButton({ workout: w }: { workout: LoggedWorkout }) {
       aria-pressed={w.kudoed}
       aria-label={t("interactions.kudos", { count: w.kudos })}
       loading={toggle.isPending}
+      disabled={!signedIn}
       onClick={() => toggle.mutate()}
       className={cn(w.kudoed && "text-primary")}
     >
@@ -71,6 +73,7 @@ export function InteractionBar({ workout: w }: { workout: LoggedWorkout }) {
 export function Comments({ workout: w }: { workout: LoggedWorkout }) {
   const { t } = useTranslation();
   const me = useMe();
+  const signedIn = useSignedIn();
   const refresh = useRefresh(w.id);
   const [body, setBody] = useState("");
   const comments = useQuery({ queryKey: ["workouts", w.id, "comments"], queryFn: () => api.comments(w.id) });
@@ -132,23 +135,29 @@ export function Comments({ workout: w }: { workout: LoggedWorkout }) {
           ))}
         </ul>
       )}
-      <form
-        className="space-y-2"
-        onSubmit={(e) => {
-          e.preventDefault();
-          post.mutate();
-        }}
-      >
-        <FloatingTextarea label={t("interactions.add")} maxLength={1000} value={body} onChange={(e) => setBody(e.target.value)} />
-        {post.error && (
-          <p role="alert" className="text-sm text-destructive">
-            {errorMessage(post.error)}
-          </p>
-        )}
-        <Button type="submit" size="sm" loading={post.isPending} disabled={!body.trim()}>
-          {t("interactions.post")}
-        </Button>
-      </form>
+      {signedIn ? (
+        <form
+          className="space-y-2"
+          onSubmit={(e) => {
+            e.preventDefault();
+            post.mutate();
+          }}
+        >
+          <FloatingTextarea label={t("interactions.add")} maxLength={1000} value={body} onChange={(e) => setBody(e.target.value)} />
+          {post.error && (
+            <p role="alert" className="text-sm text-destructive">
+              {errorMessage(post.error)}
+            </p>
+          )}
+          <Button type="submit" size="sm" loading={post.isPending} disabled={!body.trim()}>
+            {t("interactions.post")}
+          </Button>
+        </form>
+      ) : (
+        <Link to="/" className="block text-sm font-medium underline underline-offset-4">
+          {t("interactions.signIn")}
+        </Link>
+      )}
     </Section>
   );
 }

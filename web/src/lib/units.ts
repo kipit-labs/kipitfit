@@ -53,11 +53,11 @@ export function parseDuration(text: string): number | null | undefined {
   return parts.reduce((s, p) => s * 60 + p, 0);
 }
 
-/** Seconds as m:ss, or h:mm:ss from an hour. */
 /** When a workout started, e.g. "Fri, Nov 20, 2026, 6:00 PM", in the UI language. */
 export const formatWhen = (iso: string) =>
   new Date(iso).toLocaleString(uiLanguage(), { weekday: "short", day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" });
 
+/** Seconds as m:ss, or h:mm:ss from an hour. */
 export function formatDuration(s: number): string {
   const h = Math.floor(s / 3600);
   const m = Math.floor((s % 3600) / 60);

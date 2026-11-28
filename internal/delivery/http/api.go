@@ -86,6 +86,7 @@ func New(s Services, cfg config.Config, log *slog.Logger) *API {
 	mux.HandleFunc("DELETE /api/workouts/{id}", a.deleteWorkout)
 	mux.HandleFunc("PUT /api/workouts/{id}/kudos", a.giveKudos)
 	mux.HandleFunc("DELETE /api/workouts/{id}/kudos", a.takeKudos)
+	mux.HandleFunc("GET /api/workouts/{id}/card.png", a.cardPNG)
 	mux.HandleFunc("GET /api/workouts/{id}/comments", a.comments)
 	mux.HandleFunc("POST /api/workouts/{id}/comments", a.postComment)
 	mux.HandleFunc("DELETE /api/workouts/{id}/comments/{commentId}", a.deleteComment)

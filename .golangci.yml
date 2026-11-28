@@ -50,6 +50,9 @@ linters:
               desc: handlers never touch SQL
             - pkg: modernc.org/sqlite
               desc: handlers never touch SQL
+    misspell:
+      # French words the workout card spells right.
+      ignore-rules: [exercices]
     revive:
       enable-default-rules: true
       rules:

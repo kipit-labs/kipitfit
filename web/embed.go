@@ -35,3 +35,12 @@ func Handler() http.Handler {
 		files.ServeHTTP(w, r2)
 	})
 }
+
+// Index is the app's index.html, for pages the server dresses with meta tags.
+func Index() []byte {
+	b, err := distFS.ReadFile("dist/index.html")
+	if err != nil {
+		panic(err)
+	}
+	return b
+}

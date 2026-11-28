@@ -1,7 +1,9 @@
 package main
 
 import (
+	"bytes"
 	"net/http"
+	"strings"
 	"testing"
 	"time"
 
@@ -128,4 +130,75 @@ func TestJourneyFriends(t *testing.T) {
 	if len(feed.Workouts) != 0 {
 		t.Errorf("Bo's feed after unfriending: %+v", feed.Workouts)
 	}
+}
+
+// A public workout opens for anyone with its link, signed out too, with a
+// link preview (Open Graph tags and a PNG card); nothing else of the owner's
+// does, and signed out nobody can act on it.
+func TestJourneyPublicLink(t *testing.T) {
+	app := newTestApp(t, nil)
+	admin := app.setUp(t)
+	ana := app.join(t, admin, "ana@kipitfit.test", "Ana")
+	var anaMe user
+	ana.do("GET", "/api/me", nil, &anaMe)
+	squat := libraryExercise(t, ana, "Barbell Squat")
+	at := time.Date(2026, 11, 20, 18, 0, 0, 0, time.UTC)
+	public, friends := ids.New(), ids.New()
+	want(t, "public workout", ana.do("PUT", "/api/workouts/"+public, map[string]any{
+		"title": "Heavy <legs>", "visibility": "public", "startedAt": at, "endedAt": at.Add(65 * time.Minute),
+		"exercises": []map[string]any{{"exerciseId": squat.ID, "sets": []map[string]any{set(100000, 5), set(100000, 5)}}},
+	}, nil), http.StatusOK)
+	finish(t, ana, friends, "", squat.ID, at.Add(time.Hour*48), set(80000, 5))
+	want(t, "comment", ana.do("POST", "/api/workouts/"+public+"/comments", map[string]string{"body": "PB day"}, nil), http.StatusCreated)
+
+	anon := app.client(t)
+	var w sharedWorkout
+	want(t, "signed out, public", anon.do("GET", "/api/workouts/"+public, nil, &w), http.StatusOK)
+	if w.Owner == nil || w.Owner.Name != "Ana" || w.Comments != 1 {
+		t.Errorf("public workout = %+v", w)
+	}
+	want(t, "signed out, friends only", anon.do("GET", "/api/workouts/"+friends, nil, nil), http.StatusNotFound)
+	var cs []comment
+	want(t, "signed out, comments", anon.do("GET", "/api/workouts/"+public+"/comments", nil, &cs), http.StatusOK)
+	if len(cs) != 1 {
+		t.Errorf("comments = %+v", cs)
+	}
+	var p profile
+	want(t, "signed out, profile", anon.do("GET", "/api/users/"+anaMe.ID, nil, &p), http.StatusOK)
+	if p.Relation != "none" || p.CanView {
+		t.Errorf("profile = %+v", p)
+	}
+	var page struct{ Workouts []sharedWorkout }
+	anon.do("GET", "/api/users/"+anaMe.ID+"/workouts", nil, &page)
+	if len(page.Workouts) != 1 || page.Workouts[0].ID != public {
+		t.Errorf("signed out sees %+v", page.Workouts)
+	}
+	want(t, "signed out, kudos", anon.do("PUT", "/api/workouts/"+public+"/kudos", nil, nil), http.StatusUnauthorized, "signed_out")
+	want(t, "signed out, comment", anon.do("POST", "/api/workouts/"+public+"/comments", map[string]string{"body": "hi"}, nil), http.StatusUnauthorized, "signed_out")
+	want(t, "signed out, feed", anon.do("GET", "/api/feed", nil, nil), http.StatusUnauthorized, "signed_out")
+
+	// The link preview, what chat apps show.
+	r := anon.do("GET", "/workouts/"+public, nil, nil)
+	html := r.String()
+	for _, tag := range []string{
+		`<meta property="og:title" content="Heavy &lt;legs&gt;" />`,
+		`<meta property="og:url" content="http://kipitfit.test/workouts/` + public + `" />`,
+		`<meta property="og:image" content="http://kipitfit.test/api/workouts/` + public + `/card.png" />`,
+		`Ana · Fri, Nov 20, 2026 · 1:05:00 · 1,000 kg · 2 sets`,
+	} {
+		if !strings.Contains(html, tag) {
+			t.Errorf("page lacks %s:\n%s", tag, html)
+		}
+	}
+	if r.status != http.StatusOK || strings.Contains(html, "<legs>") {
+		t.Errorf("page: %d %s", r.status, html)
+	}
+	if html := anon.do("GET", "/workouts/"+friends, nil, nil).String(); strings.Contains(html, "og:title") {
+		t.Errorf("a friends-only workout's page has a preview: %s", html)
+	}
+	card := anon.do("GET", "/api/workouts/"+public+"/card.png", nil, nil)
+	if card.status != http.StatusOK || card.header.Get("Content-Type") != "image/png" || !bytes.HasPrefix(card.body, []byte("\x89PNG")) {
+		t.Errorf("card: %d %s", card.status, card.header)
+	}
+	want(t, "friends-only card", anon.do("GET", "/api/workouts/"+friends+"/card.png", nil, nil), http.StatusNotFound)
 }

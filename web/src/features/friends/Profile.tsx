@@ -7,7 +7,7 @@ import { EmptyState } from "@kipit-labs/kipitidy/empty-state";
 import { Loading } from "@kipit-labs/kipitidy/loading";
 
 import { api, type Profile as ProfileData } from "@/lib/api";
-import { useMe } from "@/lib/auth";
+import { useMe, useSignedIn } from "@/lib/auth";
 import { errorMessage } from "@/lib/errors";
 
 import { Back, WorkoutCard } from "@/features/history/History";
@@ -18,30 +18,33 @@ import { FriendActions, PersonAvatar } from "@/features/friends/People";
 export function Profile() {
   const { t } = useTranslation();
   const { id = "" } = useParams();
+  const signedIn = useSignedIn();
   const profile = useQuery({ queryKey: ["users", id], queryFn: () => api.profile(id) });
   if (profile.isPending) return <Loading className="py-12" />;
   if (profile.isError)
     return (
       <>
-        <Back to="/friends" label={t("friends.title")} />
+        {signedIn && <Back to="/friends" label={t("friends.title")} />}
         <EmptyState icon={SearchX} title={errorMessage(profile.error)} />
       </>
     );
   const p = profile.data;
   return (
     <>
-      <Back to="/friends" label={t("friends.title")} />
+      {signedIn && <Back to="/friends" label={t("friends.title")} />}
       <div className="mb-6 flex items-center gap-3">
         <PersonAvatar person={p.user} size="lg" />
         <PageTitle className="mb-0 min-w-0 flex-1 truncate">{p.user.name || t("friends.noName")}</PageTitle>
       </div>
-      <div className="mb-6">
-        {p.relation === "self" ? (
-          <p className="text-sm text-muted-foreground">{t("friends.you")}</p>
-        ) : (
-          <FriendActions person={p.user} relation={p.relation} size="default" />
-        )}
-      </div>
+      {signedIn && (
+        <div className="mb-6">
+          {p.relation === "self" ? (
+            <p className="text-sm text-muted-foreground">{t("friends.you")}</p>
+          ) : (
+            <FriendActions person={p.user} relation={p.relation} size="default" />
+          )}
+        </div>
+      )}
       <Workouts profile={p} />
     </>
   );

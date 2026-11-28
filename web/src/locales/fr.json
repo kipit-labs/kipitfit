@@ -487,6 +487,7 @@
     "add": "Ajouter un commentaire",
     "post": "Publier",
     "delete": "Supprimer le commentaire",
-    "deleteFailed": "Impossible de supprimer le commentaire."
+    "deleteFailed": "Impossible de supprimer le commentaire.",
+    "signIn": "Connectez-vous pour réagir et commenter"
   }
 }
