@@ -7,12 +7,14 @@ import { FloatingTextarea } from "@kipit-labs/kipitidy/floating-textarea";
 import { Segmented, SegmentedItem } from "@kipit-labs/kipitidy/segmented";
 import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from "@kipit-labs/kipitidy/sheet";
 
-import type { Unit } from "@/lib/api";
+import type { Unit, Visibility } from "@/lib/api";
+import { useMe } from "@/lib/auth";
 import { formatDuration, formatWeight } from "@/lib/units";
 import { doneSets, elapsedS, recordsOf, toWorkout, updatedRoutine, volumeOf, type Live, type RoutineUpdate } from "@/features/live/model";
 import { finish } from "@/features/live/store";
 
 import { RecordBadge } from "@/features/progress/RecordBadge";
+import { VisibilityPicker } from "@/features/friends/Visibility";
 
 /** Ends the live workout: summary, title, notes, what to do with the routine, then save. */
 export function FinishSheet({
@@ -49,6 +51,8 @@ function Form({ live, title: initial, unit }: { live: Live; title: string; unit:
   const [endedAt] = useState(() => live.edit?.endedAt ?? Date.now());
   const [title, setTitle] = useState(initial);
   const [notes, setNotes] = useState(live.edit?.notes ?? "");
+  const profile = useMe().visibility;
+  const [visibility, setVisibility] = useState<Visibility>(live.edit?.visibility || profile);
   const [update, setUpdate] = useState<RoutineUpdate>("keep");
   const sets = doneSets(live);
   const records = live.exercises.flatMap((e, i) => recordsOf(live, i).map((r) => ({ key: `${e.key}-${r.kind}`, name: e.exercise.name, r })));
@@ -58,7 +62,8 @@ function Form({ live, title: initial, unit }: { live: Live; title: string; unit:
       {
         id: live.id,
         userId: live.userId,
-        workout: toWorkout(live, title.trim() || initial, notes, endedAt),
+        // The profile's choice is stored as "follow the profile", so changing it later moves this workout too.
+        workout: toWorkout(live, title.trim() || initial, notes, visibility === profile ? "" : visibility, endedAt),
         routine: body && live.routine ? { id: live.routine.id, body } : undefined,
       },
       live.userId,
@@ -93,6 +98,7 @@ function Form({ live, title: initial, unit }: { live: Live; title: string; unit:
       )}
       <FloatingInput label={t("live.title")} required maxLength={100} value={title} onChange={(e) => setTitle(e.target.value)} />
       <FloatingTextarea label={t("routines.notes")} maxLength={1000} value={notes} onChange={(e) => setNotes(e.target.value)} />
+      <VisibilityPicker legend={t("visibility.legend")} of="workout" value={visibility} onChange={setVisibility} />
       {live.routine && (
         <fieldset className="space-y-2">
           <legend className="mb-2 text-sm font-medium">{t("live.updateRoutine", { name: live.routine.name })}</legend>

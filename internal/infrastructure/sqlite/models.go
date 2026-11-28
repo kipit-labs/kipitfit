@@ -20,17 +20,18 @@ type userRow struct {
 	IsAdmin      bool
 	Language     string
 	Unit         domain.Unit
+	Visibility   domain.Visibility
 	CreatedAt    time.Time
 }
 
 func newUserRow(u domain.User) userRow {
 	return userRow{ID: u.ID, Email: u.Email, Name: u.Name, PasswordHash: u.PasswordHash, IsAdmin: u.IsAdmin,
-		Language: u.Language, Unit: u.Unit, CreatedAt: u.CreatedAt}
+		Language: u.Language, Unit: u.Unit, Visibility: u.Visibility, CreatedAt: u.CreatedAt}
 }
 
 func (r userRow) domain() domain.User {
 	return domain.User{ID: r.ID, Email: r.Email, Name: r.Name, PasswordHash: r.PasswordHash, IsAdmin: r.IsAdmin,
-		Language: r.Language, Unit: r.Unit, CreatedAt: r.CreatedAt}
+		Language: r.Language, Unit: r.Unit, Visibility: r.Visibility, CreatedAt: r.CreatedAt}
 }
 
 type sessionRow struct {
@@ -193,17 +194,18 @@ func (r routineRow) domain() domain.Routine {
 type workoutRow struct {
 	bun.BaseModel `bun:"table:workouts,alias:w"`
 
-	ID        string `bun:"id,pk"`
-	UserID    string
-	RoutineID string `bun:"routine_id,nullzero"`
-	Title     string
-	Notes     string
-	StartedAt time.Time
-	EndedAt   time.Time
-	VolumeG   int `bun:"volume_g"`
-	CreatedAt time.Time
-	UpdatedAt time.Time
-	Exercises []workoutExerciseRow `bun:"rel:has-many,join:id=workout_id"`
+	ID         string `bun:"id,pk"`
+	UserID     string
+	RoutineID  string `bun:"routine_id,nullzero"`
+	Title      string
+	Notes      string
+	StartedAt  time.Time
+	EndedAt    time.Time
+	VolumeG    int               `bun:"volume_g"`
+	Visibility domain.Visibility `bun:"visibility,nullzero"`
+	CreatedAt  time.Time
+	UpdatedAt  time.Time
+	Exercises  []workoutExerciseRow `bun:"rel:has-many,join:id=workout_id"`
 }
 
 type workoutExerciseRow struct {
@@ -234,7 +236,7 @@ type workoutSetRow struct {
 
 func newWorkoutRow(w domain.Workout) workoutRow {
 	return workoutRow{ID: w.ID, UserID: w.UserID, RoutineID: w.RoutineID, Title: w.Title, Notes: w.Notes,
-		StartedAt: w.StartedAt, EndedAt: w.EndedAt, VolumeG: w.VolumeG, CreatedAt: w.CreatedAt, UpdatedAt: w.UpdatedAt}
+		StartedAt: w.StartedAt, EndedAt: w.EndedAt, VolumeG: w.VolumeG, Visibility: w.Visibility, CreatedAt: w.CreatedAt, UpdatedAt: w.UpdatedAt}
 }
 
 func (s workoutSetRow) domain() domain.WorkoutSet {
@@ -245,7 +247,7 @@ func (s workoutSetRow) domain() domain.WorkoutSet {
 // domain loads empty lists rather than nil, for the JSON.
 func (w workoutRow) domain() domain.Workout {
 	out := domain.Workout{ID: w.ID, UserID: w.UserID, RoutineID: w.RoutineID, Title: w.Title, Notes: w.Notes,
-		StartedAt: w.StartedAt, EndedAt: w.EndedAt, VolumeG: w.VolumeG, CreatedAt: w.CreatedAt, UpdatedAt: w.UpdatedAt,
+		StartedAt: w.StartedAt, EndedAt: w.EndedAt, VolumeG: w.VolumeG, Visibility: w.Visibility, CreatedAt: w.CreatedAt, UpdatedAt: w.UpdatedAt,
 		Exercises: make([]domain.WorkoutExercise, len(w.Exercises))}
 	for i, we := range w.Exercises {
 		sets := make([]domain.WorkoutSet, len(we.Sets))

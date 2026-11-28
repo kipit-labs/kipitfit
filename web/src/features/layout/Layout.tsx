@@ -28,6 +28,7 @@ export function Layout() {
   // The exercise library, the routine editor and the history are reached from the Workout tab.
   const path = useLocation().pathname;
   const inLibrary = ["/exercises", "/routines", "/live", "/history", "/workouts"].some((p) => path.startsWith(p));
+  const inMe = path.startsWith("/friends");
   const me = useMe();
   const live = useLive(me.id);
   const qc = useQueryClient();
@@ -67,7 +68,7 @@ export function Layout() {
                   className={({ isActive }) =>
                     cn(
                       "flex h-16 flex-col items-center justify-center gap-1 text-xs text-muted-foreground transition-colors",
-                      (isActive || (inLibrary && to === "/workout")) && "font-medium text-primary",
+                      (isActive || (inLibrary && to === "/workout") || (inMe && to === "/me")) && "font-medium text-primary",
                     )
                   }
                 >

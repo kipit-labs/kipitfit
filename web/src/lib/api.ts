@@ -36,6 +36,21 @@ const send = <T>(method: string, path: string, body?: unknown) =>
 
 export type Unit = "kg" | "lb";
 
+/** Who sees a user's workouts, or one workout's. */
+export type Visibility = "private" | "friends" | "public";
+export const visibilities: Visibility[] = ["private", "friends", "public"];
+
+/** What other users see of an account. */
+export type Person = { id: string; name: string };
+
+/** How the viewer relates to a user. */
+export type Relation = "none" | "self" | "friends" | "outgoing" | "incoming";
+
+/** A user as the viewer sees them; canView: their workouts show by default. */
+export type Profile = { user: Person; visibility: Visibility; relation: Relation; canView: boolean };
+
+export type Connections = { friends: Person[]; incoming: Person[]; outgoing: Person[] };
+
 export type User = {
   id: string;
   email: string;
@@ -44,6 +59,7 @@ export type User = {
   /** "" until the user picks one. */
   language: "" | "en" | "fr";
   unit: Unit;
+  visibility: Visibility;
   createdAt: string;
 };
 
@@ -174,9 +190,17 @@ export type LoggedWorkout = {
   startedAt: string;
   endedAt: string;
   volumeG: number;
+  /** "" follows the owner's. */
+  visibility: Visibility | "";
+  /** Set when it's someone else's. */
+  owner?: Person;
   exercises: { exerciseId: string; superset?: string; notes: string; exercise?: ExerciseSummary; sets: LoggedSet[] }[];
   records: PersonalRecord[];
 };
+
+export type WorkoutPage = { workouts: LoggedWorkout[]; next?: string };
+
+const page = (after: string) => (after ? `?after=${encodeURIComponent(after)}` : "");
 
 /** A workout in figures, for the Progress tab. */
 export type WorkoutStats = {
@@ -204,7 +228,7 @@ export const api = {
   register: (b: { email: string; name: string; password: string }) => send<User>("POST", "/auth/register", b),
   logout: () => send<void>("POST", "/auth/logout"),
   acceptInvite: (b: { token: string; name: string; password: string }) => send<User>("POST", "/invites/accept", b),
-  updateMe: (b: Partial<Pick<User, "name" | "language" | "unit">>) => send<User>("PATCH", "/me", b),
+  updateMe: (b: Partial<Pick<User, "name" | "language" | "unit" | "visibility">>) => send<User>("PATCH", "/me", b),
   invites: () => request<Invite[]>("/admin/invites"),
   createInvite: (email: string) => send<Invite & { link: string }>("POST", "/admin/invites", { email }),
   deleteInvite: (id: string) => send<void>("DELETE", `/admin/invites/${id}`),
@@ -223,10 +247,16 @@ export const api = {
   renameFolder: (id: string, name: string) => send<Folder>("PATCH", `/folders/${id}`, { name }),
   deleteFolder: (id: string) => send<void>("DELETE", `/folders/${id}`),
   putWorkout: (id: string, b: WorkoutBody) => send<LoggedWorkout>("PUT", `/workouts/${id}`, b),
-  workouts: (after = "") =>
-    request<{ workouts: LoggedWorkout[]; next?: string }>(`/workouts${after ? `?after=${encodeURIComponent(after)}` : ""}`),
+  workouts: (after = "") => request<WorkoutPage>(`/workouts${page(after)}`),
   workout: (id: string) => request<LoggedWorkout>(`/workouts/${id}`),
   deleteWorkout: (id: string) => send<void>("DELETE", `/workouts/${id}`),
+  friends: () => request<Connections>("/friends"),
+  /** Sends a friend request, or accepts the one this user sent. */
+  addFriend: (id: string) => send<{ relation: Relation }>("PUT", `/friends/${encodeURIComponent(id)}`),
+  /** Unfriends, cancels a sent request or declines a received one. */
+  removeFriend: (id: string) => send<void>("DELETE", `/friends/${encodeURIComponent(id)}`),
+  profile: (id: string) => request<Profile>(`/users/${encodeURIComponent(id)}`),
+  userWorkouts: (id: string, after = "") => request<WorkoutPage>(`/users/${encodeURIComponent(id)}/workouts${page(after)}`),
   bests: (exerciseIds: string[]) =>
     request<Record<string, Partial<Record<RecordKind, number>>>>(`/bests?exercise=${exerciseIds.map(encodeURIComponent).join(",")}`),
   stats: (from: Date) => request<WorkoutStats[]>(`/stats?from=${encodeURIComponent(from.toISOString())}`),

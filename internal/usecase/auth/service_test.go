@@ -142,9 +142,13 @@ func TestUpdateMe(t *testing.T) {
 	if _, err := c.UpdateMe(ctx, admin, Profile{Language: &bad}); !errors.Is(err, ErrInvalidLanguage) {
 		t.Fatalf("language de: err = %v", err)
 	}
-	fr, lb := "fr", domain.UnitLb
-	u, err := c.UpdateMe(ctx, admin, Profile{Language: &fr, Unit: &lb})
-	if err != nil || u.Language != "fr" || u.Unit != lb || u.Name != "Admin" {
+	everyone := domain.Visibility("everyone")
+	if _, err := c.UpdateMe(ctx, admin, Profile{Visibility: &everyone}); !errors.Is(err, domain.ErrVisibility) {
+		t.Fatalf("visibility everyone: err = %v", err)
+	}
+	fr, lb, public := "fr", domain.UnitLb, domain.VisibilityPublic
+	u, err := c.UpdateMe(ctx, admin, Profile{Language: &fr, Unit: &lb, Visibility: &public})
+	if err != nil || u.Language != "fr" || u.Unit != lb || u.Visibility != public || u.Name != "Admin" {
 		t.Fatalf("UpdateMe = %+v, %v", u, err)
 	}
 }

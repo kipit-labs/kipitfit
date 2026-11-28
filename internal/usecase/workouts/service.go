@@ -1,6 +1,7 @@
 package workouts
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -11,6 +12,7 @@ import (
 	"github.com/kipit-labs/kipitfit/internal/domain"
 	"github.com/kipit-labs/kipitfit/internal/usecase/exercises"
 	"github.com/kipit-labs/kipitfit/internal/usecase/records"
+	"github.com/kipit-labs/kipitfit/internal/usecase/social"
 )
 
 const (
@@ -27,16 +29,18 @@ var (
 	ErrRPE          = domain.Coded(domain.ErrInvalid, "rpe_invalid", "RPE goes from 6 to 10 in steps of 0.5")
 )
 
-// Service keeps each user's finished workouts.
+// Service keeps each user's finished workouts and shows them to whoever
+// their visibility lets see them.
 type Service struct {
 	repo      domain.WorkoutRepository
 	routines  domain.RoutineRepository
 	exercises *exercises.Service
 	records   *records.Service
+	social    *social.Service
 }
 
-func NewService(repo domain.WorkoutRepository, routines domain.RoutineRepository, ex *exercises.Service, rec *records.Service) *Service {
-	return &Service{repo: repo, routines: routines, exercises: ex, records: rec}
+func NewService(repo domain.WorkoutRepository, routines domain.RoutineRepository, ex *exercises.Service, rec *records.Service, soc *social.Service) *Service {
+	return &Service{repo: repo, routines: routines, exercises: ex, records: rec, social: soc}
 }
 
 var ulidRE = regexp.MustCompile(`^[0-9A-HJKMNP-TV-Z]{26}$`)
@@ -56,6 +60,10 @@ func (s *Service) PutWorkout(ctx context.Context, me domain.User, id string, w d
 	if utf8.RuneCountInString(w.Notes) > domain.MaxNotes {
 		return records.WorkoutView{}, domain.ErrNotesTooLong
 	}
+	if w.Visibility != "" && !w.Visibility.Valid() {
+		return records.WorkoutView{}, domain.ErrVisibility
+	}
+	w.Owner = nil
 	if w.StartedAt.IsZero() || w.EndedAt.Before(w.StartedAt) || w.EndedAt.Sub(w.StartedAt).Hours() > maxWorkoutHours {
 		return records.WorkoutView{}, ErrWorkoutTimes
 	}
@@ -146,8 +154,18 @@ type Workouts struct {
 	Next     string                `json:"next,omitempty"`
 }
 
+// ListWorkouts is a page of me's history.
 func (s *Service) ListWorkouts(ctx context.Context, me domain.User, after string) (Workouts, error) {
-	ws, err := s.repo.ListWorkouts(ctx, me.ID, after, workoutsPage+1)
+	return s.UserWorkouts(ctx, me, me.ID, after)
+}
+
+// UserWorkouts is a page of a user's workouts that me may see.
+func (s *Service) UserWorkouts(ctx context.Context, me domain.User, userID, after string) (Workouts, error) {
+	owner, visible, err := s.social.Visible(ctx, me.ID, userID)
+	if err != nil {
+		return Workouts{}, err
+	}
+	ws, err := s.repo.ListWorkouts(ctx, owner.ID, visible, after, workoutsPage+1)
 	if err != nil {
 		return Workouts{}, err
 	}
@@ -156,20 +174,45 @@ func (s *Service) ListWorkouts(ctx context.Context, me domain.User, after string
 		ws = ws[:workoutsPage]
 		page.Next = ws[workoutsPage-1].ID
 	}
-	page.Workouts, err = s.records.WithRecords(ctx, me, ws)
+	page.Workouts, err = s.views(ctx, me, owner, ws)
 	return page, err
 }
 
+// GetWorkout returns a workout me owns, or one of someone else's that its
+// visibility lets me see; any other is not found.
 func (s *Service) GetWorkout(ctx context.Context, me domain.User, id string) (records.WorkoutView, error) {
-	w, err := s.repo.GetWorkout(ctx, me.ID, id)
+	w, err := s.repo.FindWorkout(ctx, id)
 	if err != nil {
 		return records.WorkoutView{}, err
 	}
-	return s.workoutView(ctx, me, w)
+	owner, visible, err := s.social.Visible(ctx, me.ID, w.UserID)
+	if err != nil {
+		return records.WorkoutView{}, err
+	}
+	if !slices.Contains(visible, cmp.Or(w.Visibility, owner.Visibility)) {
+		return records.WorkoutView{}, domain.ErrNotFound
+	}
+	vs, err := s.views(ctx, me, owner, []domain.Workout{w})
+	if err != nil {
+		return records.WorkoutView{}, err
+	}
+	return vs[0], nil
+}
+
+// views adds to owner's workouts the records they beat in owner's history,
+// and the owner when it isn't me.
+func (s *Service) views(ctx context.Context, me, owner domain.User, ws []domain.Workout) ([]records.WorkoutView, error) {
+	if owner.ID != me.ID {
+		p := owner.Person()
+		for i := range ws {
+			ws[i].Owner = &p
+		}
+	}
+	return s.records.WithRecords(ctx, owner, ws)
 }
 
 func (s *Service) workoutView(ctx context.Context, me domain.User, w domain.Workout) (records.WorkoutView, error) {
-	vs, err := s.records.WithRecords(ctx, me, []domain.Workout{w})
+	vs, err := s.views(ctx, me, me, []domain.Workout{w})
 	if err != nil {
 		return records.WorkoutView{}, err
 	}

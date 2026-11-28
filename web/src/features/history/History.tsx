@@ -26,7 +26,7 @@ const when = (iso: string) =>
 const durationOf = (w: LoggedWorkout) => formatDuration(Math.round((Date.parse(w.endedAt) - Date.parse(w.startedAt)) / 1000));
 const setCount = (w: LoggedWorkout) => w.exercises.reduce((n, e) => n + e.sets.length, 0);
 
-function Back({ to, label }: { to: string; label: string }) {
+export function Back({ to, label }: { to: string; label: string }) {
   const navigate = useNavigate();
   // Back keeps where the list was; a direct visit has no history to go back to.
   const first = useLocation().key === "default";
@@ -77,7 +77,7 @@ export function History() {
   );
 }
 
-function WorkoutCard({ workout: w, unit }: { workout: LoggedWorkout; unit: Unit }) {
+export function WorkoutCard({ workout: w, unit }: { workout: LoggedWorkout; unit: Unit }) {
   const { t } = useTranslation();
   return (
     <Link to={`/workouts/${w.id}`} className="block rounded-xl border bg-card p-4 transition-colors hover:bg-muted">
@@ -154,15 +154,28 @@ export function WorkoutDetail() {
       </>
     );
   const d = w.data;
+  // Someone else's workout is read-only; their custom exercises aren't ours to open.
+  const owner = d.owner;
   const letters = { normal: "", warmup: t("sets.letters.warmup"), drop: t("sets.letters.drop"), failure: t("sets.letters.failure") };
   return (
     <div className="space-y-4">
       <div>
-        <Back to="/history" label={t("history.title")} />
+        {owner ? <Back to={`/users/${owner.id}`} label={owner.name} /> : <Back to="/history" label={t("history.title")} />}
         <PageTitle className="mb-1">{d.title}</PageTitle>
-        <p className="text-sm text-muted-foreground">{when(d.startedAt)}</p>
+        <p className="text-sm text-muted-foreground">
+          {owner && (
+            <>
+              <Link to={`/users/${owner.id}`} className="font-medium text-foreground underline-offset-4 hover:underline">
+                {owner.name}
+              </Link>
+              {" · "}
+            </>
+          )}
+          {when(d.startedAt)}
+        </p>
         <Facts workout={d} unit={unit} />
       </div>
+      {!owner && (
       <div className="grid grid-cols-2 gap-2">
         <Button variant="outline" onClick={() => begin(undefined, d)}>
           <Pencil data-icon="inline-start" />
@@ -183,6 +196,7 @@ export function WorkoutDetail() {
           onConfirm={() => remove.mutate()}
         />
       </div>
+      )}
       {startDialog}
       {d.notes && <p className="text-sm whitespace-pre-line">{d.notes}</p>}
       {d.records.length > 0 && (
@@ -204,12 +218,18 @@ export function WorkoutDetail() {
         );
         return (
           <Section key={i}>
-            {e.exercise && (
-              <Link to={`/exercises/${e.exerciseId}`} className="flex items-center gap-3 rounded-lg">
-                <ExerciseThumb exercise={e.exercise} />
-                <span className="min-w-0 flex-1 truncate font-medium">{e.exercise.name}</span>
-              </Link>
-            )}
+            {e.exercise &&
+              (owner && e.exercise.custom ? (
+                <div className="flex items-center gap-3">
+                  <ExerciseThumb exercise={e.exercise} />
+                  <span className="min-w-0 flex-1 truncate font-medium">{e.exercise.name}</span>
+                </div>
+              ) : (
+                <Link to={`/exercises/${e.exerciseId}`} className="flex items-center gap-3 rounded-lg">
+                  <ExerciseThumb exercise={e.exercise} />
+                  <span className="min-w-0 flex-1 truncate font-medium">{e.exercise.name}</span>
+                </Link>
+              ))}
             {e.notes && <p className="text-sm text-muted-foreground">{e.notes}</p>}
             <ol className="space-y-1 text-sm tabular-nums">
               {e.sets.map((s, j) => (

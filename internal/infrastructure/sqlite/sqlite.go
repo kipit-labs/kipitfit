@@ -27,11 +27,12 @@ type Store struct {
 }
 
 var (
-	_ domain.UserRepository     = (*Store)(nil)
-	_ domain.ExerciseRepository = (*Store)(nil)
-	_ domain.LibraryRepository  = (*Store)(nil)
-	_ domain.RoutineRepository  = (*Store)(nil)
-	_ domain.WorkoutRepository  = (*Store)(nil)
+	_ domain.UserRepository       = (*Store)(nil)
+	_ domain.ExerciseRepository   = (*Store)(nil)
+	_ domain.LibraryRepository    = (*Store)(nil)
+	_ domain.RoutineRepository    = (*Store)(nil)
+	_ domain.WorkoutRepository    = (*Store)(nil)
+	_ domain.FriendshipRepository = (*Store)(nil)
 )
 
 // Open opens (or creates) the database at path and applies pending migrations.
@@ -63,6 +64,9 @@ func createUser(ctx context.Context, db bun.IDB, u domain.User) (domain.User, er
 	if u.Unit == "" {
 		u.Unit = domain.UnitKg
 	}
+	if u.Visibility == "" {
+		u.Visibility = domain.VisibilityFriends
+	}
 	row := newUserRow(u)
 	if _, err := db.NewInsert().Model(&row).Exec(ctx); err != nil {
 		return domain.User{}, mapErr(err)
@@ -84,7 +88,7 @@ func (s *Store) GetUserByEmail(ctx context.Context, email string) (domain.User, 
 
 func (s *Store) UpdateUser(ctx context.Context, u domain.User) error {
 	row := newUserRow(u)
-	res, err := s.db.NewUpdate().Model(&row).Column("name", "language", "unit").WherePK().Exec(ctx)
+	res, err := s.db.NewUpdate().Model(&row).Column("name", "language", "unit", "visibility").WherePK().Exec(ctx)
 	if err != nil {
 		return mapErr(err)
 	}

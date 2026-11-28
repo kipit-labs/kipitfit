@@ -75,8 +75,12 @@ failure, **PR** personal record. Bottom tabs: Feed, Workout, Progress, Me.
 - Tools: plate calculator from your plate set, e1RM calculator, warm-up ramp.
 
 ### Friends
+- As in kipitrek: you share your profile link (or ID); a friend opens it or pastes it on the Friends page and sends a
+  request; adding back accepts it. Profiles show a name, never an email.
 - Friend requests, accepted both ways.
-- Profile visibility: private, friends, public (per-workout override).
+- Profile visibility: private, friends (the default), public; each workout can override it on finish or edit. A friend
+  sees `friends` and `public` workouts, anyone else `public` ones only. A friend's workout opens read-only, its records
+  worked out from its owner's history.
 - Feed of friends' workouts, kudos, comments.
 - Public link to a workout with an Open Graph card.
 
@@ -190,11 +194,11 @@ seconds. No floats in the database, so 92.5 kg is always 92 500 and conversion t
 | `routines` | user_id, folder_id, name, notes, position | |
 | `routine_exercises` | routine_id, exercise_id, position, superset, rest_s, notes | `superset` = group letter, NULL when alone |
 | `routine_sets` | routine_exercise_id, position, type, weight_g, reps_min, reps_max, duration_s, distance_m | targets, all nullable |
-| `workouts` | id (made on the phone), user_id, routine_id, title, notes, started_at, ended_at, visibility, volume_g | client ULID makes finish idempotent when the network drops; visibility comes with P6 |
+| `workouts` | id (made on the phone), user_id, routine_id, title, notes, started_at, ended_at, visibility, volume_g | client ULID makes finish idempotent when the network drops; `visibility` NULL follows the owner's |
 | `workout_exercises` | workout_id, exercise_id, position, superset, notes | |
 | `sets` | workout_exercise_id, position, type, weight_g, reps, rpe, duration_s, distance_m | rpe stored ×10 (8.5 → 85); "previous" joins workouts by exercise and start; records are worked out from the sets, not stored (see Records) |
 | `measurements` | user_id, kind, value, unit, measured_at | one row per value; kinds: weight, body_fat, waist, chest, arm_l, arm_r… |
-| `friendships` | user_a, user_b, requested_by, accepted_at | one row per pair, like kipitrek |
+| `friendships` | user_a, user_b, requested_by, accepted_at | one row per pair (user_a < user_b), like kipitrek |
 | `kudos`, `comments` | workout_id, user_id, body | |
 | `push_subscriptions` | user_id, endpoint, keys | from kipitiny's Web Push |
 | `imports` | user_id, source, status, counts, mapping (JSON) | remembers your exercise-name mapping for the next import |

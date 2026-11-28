@@ -15,9 +15,10 @@ const InviteTTL = 7 * 24 * time.Hour
 
 // Profile is a change to the signed-in user's own settings; nil fields stay.
 type Profile struct {
-	Name     *string      `json:"name"`
-	Language *string      `json:"language"`
-	Unit     *domain.Unit `json:"unit"`
+	Name       *string            `json:"name"`
+	Language   *string            `json:"language"`
+	Unit       *domain.Unit       `json:"unit"`
+	Visibility *domain.Visibility `json:"visibility"`
 }
 
 func (s *Service) UpdateMe(ctx context.Context, me domain.User, p Profile) (domain.User, error) {
@@ -38,6 +39,12 @@ func (s *Service) UpdateMe(ctx context.Context, me domain.User, p Profile) (doma
 			return domain.User{}, ErrInvalidUnit
 		}
 		me.Unit = *p.Unit
+	}
+	if p.Visibility != nil {
+		if !p.Visibility.Valid() {
+			return domain.User{}, domain.ErrVisibility
+		}
+		me.Visibility = *p.Visibility
 	}
 	return me, s.users.UpdateUser(ctx, me)
 }

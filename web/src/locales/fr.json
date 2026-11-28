@@ -87,7 +87,8 @@
     "revoke": "Révoquer l'invitation",
     "revokeFailed": "Révocation impossible",
     "about": "À propos",
-    "signOut": "Se déconnecter"
+    "signOut": "Se déconnecter",
+    "visibility": "Qui voit vos séances"
   },
   "exercises": {
     "title": "Exercices",
@@ -363,7 +364,9 @@
     "set_value_missing": "Il manque à une série une valeur que son exercice demande.",
     "rpe_invalid": "Le RPE va de 6 à 10 par pas de 0,5.",
     "stats_from_invalid": "La période demandée doit commencer dans les {{days}} derniers jours.",
-    "registration_closed": "L'inscription se fait sur invitation. Demandez un lien d'invitation à un administrateur."
+    "registration_closed": "L'inscription se fait sur invitation. Demandez un lien d'invitation à un administrateur.",
+    "self_friend": "Vous ne pouvez pas vous ajouter vous-même.",
+    "visibility_invalid": "Choisissez qui peut la voir : vous seul, vos amis ou tout le monde."
   },
   "records": {
     "pr": "Record",
@@ -414,5 +417,55 @@
     "deleteConfirm": "Supprimer",
     "deleteFailed": "Impossible de supprimer la séance",
     "deleted": "Séance supprimée"
+  },
+  "visibility": {
+    "legend": "Qui peut la voir",
+    "private": "Moi seul",
+    "friends": "Amis",
+    "public": "Tout le monde",
+    "profile_private": "Personne d'autre ne voit vos séances.",
+    "profile_friends": "Vos amis voient vos séances.",
+    "profile_public": "Quiconque a le lien de votre profil ou d'une séance la voit.",
+    "workout_private": "Vous seul voyez cette séance.",
+    "workout_friends": "Vos amis voient cette séance.",
+    "workout_public": "Quiconque a son lien voit cette séance."
+  },
+  "friends": {
+    "title": "Amis",
+    "description": "Ajoutez des amis pour voir vos séances respectives.",
+    "requestCount_one": "{{count}} demande",
+    "requestCount_many": "{{count}} demandes",
+    "requestCount_other": "{{count}} demandes",
+    "linkTitle": "Le lien de votre profil",
+    "linkDescription": "Envoyez-le à un ami : il l'ouvre, ou le colle sous Ajouter un ami.",
+    "copied": "Lien copié",
+    "addTitle": "Ajouter un ami",
+    "addDescription": "Collez le lien de profil ou l'identifiant qu'un ami vous a envoyé.",
+    "idLabel": "Lien de profil ou identifiant",
+    "notAnId": "Ce n'est pas un lien de profil ni un identifiant.",
+    "ownId": "C'est votre propre profil.",
+    "notFound": "Personne n'a cet identifiant.",
+    "requests": "Demandes",
+    "count_one": "{{count}} ami",
+    "count_many": "{{count}} amis",
+    "count_other": "{{count}} amis",
+    "none": "Pas encore d'amis.",
+    "sent": "Envoyées",
+    "add": "Ajouter",
+    "accept": "Accepter",
+    "decline": "Refuser",
+    "cancel": "Annuler la demande",
+    "unfriend": "Retirer",
+    "unfriendTitle": "Retirer {{name}} de vos amis ?",
+    "unfriendDescription": "Vous ne verrez plus vos séances réservées aux amis.",
+    "you": "C'est vous.",
+    "noName": "Sans nom",
+    "failed": "Impossible de mettre à jour l'amitié."
+  },
+  "profile": {
+    "workouts": "Séances",
+    "emptyTitle": "Aucune séance à afficher",
+    "hidden_private": "{{name}} garde ses séances privées.",
+    "hidden_friends": "{{name}} ne partage ses séances qu'avec ses amis."
   }
 }

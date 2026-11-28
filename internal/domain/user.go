@@ -19,9 +19,10 @@ type User struct {
 	PasswordHash string `json:"-"`
 	IsAdmin      bool   `json:"isAdmin"`
 	// Language is "en", "fr", or "" until picked.
-	Language  string    `json:"language"`
-	Unit      Unit      `json:"unit"`
-	CreatedAt time.Time `json:"createdAt"`
+	Language   string     `json:"language"`
+	Unit       Unit       `json:"unit"`
+	Visibility Visibility `json:"visibility"`
+	CreatedAt  time.Time  `json:"createdAt"`
 }
 
 type Session struct {
@@ -47,7 +48,7 @@ type UserRepository interface {
 	CreateUser(ctx context.Context, u User) (User, error)
 	GetUser(ctx context.Context, id string) (User, error)
 	GetUserByEmail(ctx context.Context, email string) (User, error)
-	// UpdateUser saves u's name, language and unit.
+	// UpdateUser saves u's name, language, unit and visibility.
 	UpdateUser(ctx context.Context, u User) error
 
 	CreateSession(ctx context.Context, s Session) error

@@ -1,5 +1,5 @@
 // The live workout: a pure model the device keeps in localStorage after every change.
-import type { ExerciseKind, ExerciseSummary, LoggedWorkout, RecordKind, Routine, RoutineInput, RoutineSet, SetType } from "@/lib/api";
+import type { ExerciseKind, ExerciseSummary, LoggedWorkout, RecordKind, Routine, RoutineInput, RoutineSet, SetType, Visibility } from "@/lib/api";
 import { beaten } from "@/lib/records";
 import { defaultRestS, leaveSuperset, move, relabel, supersetWithNext } from "@/lib/routines";
 import { fieldsOf } from "@/lib/sets";
@@ -53,7 +53,7 @@ export type Live = {
   rest?: { endsAt: number; totalS: number };
   nextKey: number;
   /** A saved workout being edited: it keeps its times, title, notes and routine; no rest timer, no badges. */
-  edit?: { endedAt: number; title: string; notes: string; routineId?: string };
+  edit?: { endedAt: number; title: string; notes: string; routineId?: string; visibility: Visibility | "" };
 };
 
 const blankSet = (type: SetType = "normal"): LiveSet => ({
@@ -90,7 +90,7 @@ export function editing(w: LoggedWorkout, userId: string): Live {
     id: w.id,
     userId,
     startedAt: Date.parse(w.startedAt),
-    edit: { endedAt: Date.parse(w.endedAt), title: w.title, notes: w.notes, routineId: w.routineId },
+    edit: { endedAt: Date.parse(w.endedAt), title: w.title, notes: w.notes, routineId: w.routineId, visibility: w.visibility },
     previous: {},
     nextKey: w.exercises.length,
     exercises: w.exercises.map((e, key) => ({
@@ -246,6 +246,8 @@ function doneExercises(live: Live) {
 export type WorkoutBody = {
   title: string;
   notes: string;
+  /** "" follows the profile's. */
+  visibility: Visibility | "";
   routineId?: string;
   startedAt: string;
   endedAt: string;
@@ -258,10 +260,11 @@ export type WorkoutBody = {
 };
 
 /** The PUT /api/workouts/{id} body of the finished workout. */
-export function toWorkout(live: Live, title: string, notes: string, endedAt: number): WorkoutBody {
+export function toWorkout(live: Live, title: string, notes: string, visibility: Visibility | "", endedAt: number): WorkoutBody {
   return {
     title,
     notes,
+    visibility,
     routineId: live.edit ? live.edit.routineId : live.routine?.id,
     startedAt: new Date(live.startedAt).toISOString(),
     endedAt: new Date(Math.max(endedAt, live.startedAt)).toISOString(),

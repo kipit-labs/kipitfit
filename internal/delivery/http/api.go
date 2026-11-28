@@ -16,6 +16,7 @@ import (
 	"github.com/kipit-labs/kipitfit/internal/usecase/library"
 	"github.com/kipit-labs/kipitfit/internal/usecase/records"
 	"github.com/kipit-labs/kipitfit/internal/usecase/routines"
+	"github.com/kipit-labs/kipitfit/internal/usecase/social"
 	"github.com/kipit-labs/kipitfit/internal/usecase/workouts"
 )
 
@@ -30,6 +31,7 @@ type Services struct {
 	Library   *library.Service
 	Records   *records.Service
 	Routines  *routines.Service
+	Social    *social.Service
 	Workouts  *workouts.Service
 }
 
@@ -39,6 +41,7 @@ type API struct {
 	library   *library.Service
 	records   *records.Service
 	routines  *routines.Service
+	social    *social.Service
 	workouts  *workouts.Service
 	cfg       config.Config
 	log       *slog.Logger
@@ -48,7 +51,7 @@ type API struct {
 
 func New(s Services, cfg config.Config, log *slog.Logger) *API {
 	a := &API{auth: s.Auth, exercises: s.Exercises, library: s.Library, records: s.Records, routines: s.Routines,
-		workouts: s.Workouts, cfg: cfg, log: log, limiter: newFailLimiter(10, 15*time.Minute)}
+		social: s.Social, workouts: s.Workouts, cfg: cfg, log: log, limiter: newFailLimiter(10, 15*time.Minute)}
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /api/health", func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusNoContent) })
 	mux.HandleFunc("GET /api/auth/state", a.authState)
@@ -81,6 +84,11 @@ func New(s Services, cfg config.Config, log *slog.Logger) *API {
 	mux.HandleFunc("GET /api/workouts/{id}", a.getWorkout)
 	mux.HandleFunc("PUT /api/workouts/{id}", a.putWorkout)
 	mux.HandleFunc("DELETE /api/workouts/{id}", a.deleteWorkout)
+	mux.HandleFunc("GET /api/friends", a.listFriends)
+	mux.HandleFunc("PUT /api/friends/{id}", a.addFriend)
+	mux.HandleFunc("DELETE /api/friends/{id}", a.removeFriend)
+	mux.HandleFunc("GET /api/users/{id}", a.profile)
+	mux.HandleFunc("GET /api/users/{id}/workouts", a.userWorkouts)
 	mux.HandleFunc("GET /api/stats", a.stats)
 	mux.HandleFunc("GET /api/previous", a.previous)
 	mux.HandleFunc("GET /api/bests", a.bests)

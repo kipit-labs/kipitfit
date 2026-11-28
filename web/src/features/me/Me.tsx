@@ -1,7 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { LogOut, Trash2 } from "lucide-react";
+import { ChevronRight, LogOut, Trash2, Users } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { Link } from "react-router";
 import { toast } from "sonner";
 import { Button } from "@kipit-labs/kipitidy/button";
 import { CopyField } from "@kipit-labs/kipitidy/copy-button";
@@ -14,8 +15,10 @@ import { currentLanguage, isLanguage, setLanguage } from "@/i18n";
 import { api, type AuthState, type User } from "@/lib/api";
 import { authQuery, useMe } from "@/lib/auth";
 import { errorMessage } from "@/lib/errors";
+import { friendsQuery } from "@/lib/friends";
 
 import { PageTitle } from "@/features/layout/Layout";
+import { VisibilityPicker } from "@/features/friends/Visibility";
 
 export function Me() {
   const { t } = useTranslation();
@@ -27,6 +30,7 @@ export function Me() {
       <PageTitle>{t("nav.me")}</PageTitle>
       <div className="space-y-4">
         <Profile me={me} />
+        <FriendsLink />
         {me.isAdmin && <Invites />}
         <About />
         <Button variant="outline" className="w-full" loading={logout.isPending} onClick={() => logout.mutate()}>
@@ -73,7 +77,27 @@ function Profile({ me }: { me: User }) {
           <SegmentedItem value="lb">lb</SegmentedItem>
         </Segmented>
       </Setting>
+      <VisibilityPicker legend={t("me.visibility")} of="profile" value={me.visibility} onChange={(visibility) => update.mutate({ visibility })} />
     </Section>
+  );
+}
+
+/** To the friends page, with how many requests wait there. */
+function FriendsLink() {
+  const { t } = useTranslation();
+  const requests = useQuery(friendsQuery).data?.incoming.length ?? 0;
+  return (
+    <Link to="/friends" className="flex items-center gap-3 rounded-xl border bg-card p-4 transition-colors hover:bg-muted">
+      <Users className="size-5 text-muted-foreground" aria-hidden />
+      <span className="min-w-0 flex-1">
+        <span className="block font-medium">{t("friends.title")}</span>
+        <span className="block text-sm text-muted-foreground">{t("friends.description")}</span>
+      </span>
+      {requests > 0 && (
+        <span className="rounded-full bg-primary px-2 py-0.5 text-xs font-medium text-primary-foreground">{t("friends.requestCount", { count: requests })}</span>
+      )}
+      <ChevronRight className="size-4 text-muted-foreground" aria-hidden />
+    </Link>
   );
 }
 

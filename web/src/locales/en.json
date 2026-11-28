@@ -83,7 +83,8 @@
     "revoke": "Revoke invite",
     "revokeFailed": "Couldn't revoke the invite",
     "about": "About",
-    "signOut": "Sign out"
+    "signOut": "Sign out",
+    "visibility": "Who sees your workouts"
   },
   "exercises": {
     "title": "Exercises",
@@ -356,7 +357,9 @@
     "set_value_missing": "A set is missing a value its exercise needs.",
     "rpe_invalid": "RPE goes from 6 to 10 in steps of 0.5.",
     "stats_from_invalid": "The period asked for must start within the last {{days}} days.",
-    "registration_closed": "Sign-up is by invite only. Ask an admin for an invite link."
+    "registration_closed": "Sign-up is by invite only. Ask an admin for an invite link.",
+    "self_friend": "You can't add yourself as a friend.",
+    "visibility_invalid": "Pick who can see it: only you, friends or everyone."
   },
   "records": {
     "pr": "PR",
@@ -405,5 +408,53 @@
     "deleteConfirm": "Delete",
     "deleteFailed": "Couldn't delete the workout",
     "deleted": "Workout deleted"
+  },
+  "visibility": {
+    "legend": "Who can see it",
+    "private": "Only me",
+    "friends": "Friends",
+    "public": "Everyone",
+    "profile_private": "Nobody else sees your workouts.",
+    "profile_friends": "Your friends see your workouts.",
+    "profile_public": "Anyone with a link to your profile or a workout sees it.",
+    "workout_private": "Only you see this workout.",
+    "workout_friends": "Your friends see this workout.",
+    "workout_public": "Anyone with its link sees this workout."
+  },
+  "friends": {
+    "title": "Friends",
+    "description": "Add friends to see each other's workouts.",
+    "requestCount_one": "{{count}} request",
+    "requestCount_other": "{{count}} requests",
+    "linkTitle": "Your profile link",
+    "linkDescription": "Send it to a friend: they open it, or paste it under Add a friend.",
+    "copied": "Link copied",
+    "addTitle": "Add a friend",
+    "addDescription": "Paste the profile link or ID a friend sent you.",
+    "idLabel": "Profile link or ID",
+    "notAnId": "That isn't a profile link or ID.",
+    "ownId": "That's your own profile.",
+    "notFound": "No one has this ID.",
+    "requests": "Requests",
+    "count_one": "{{count}} friend",
+    "count_other": "{{count}} friends",
+    "none": "No friends yet.",
+    "sent": "Sent",
+    "add": "Add friend",
+    "accept": "Accept",
+    "decline": "Decline",
+    "cancel": "Cancel request",
+    "unfriend": "Unfriend",
+    "unfriendTitle": "Unfriend {{name}}?",
+    "unfriendDescription": "You'll no longer see each other's friends-only workouts.",
+    "you": "This is you.",
+    "noName": "No name",
+    "failed": "Couldn't update the friendship."
+  },
+  "profile": {
+    "workouts": "Workouts",
+    "emptyTitle": "No workouts to show",
+    "hidden_private": "{{name}} keeps their workouts private.",
+    "hidden_friends": "{{name}} shares workouts with friends only."
   }
 }
