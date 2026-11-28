@@ -53,7 +53,7 @@ func newAPIMedia(t *testing.T) (*API, *media.Memory) {
 	rec := records.NewService(st, ex)
 	soc := social.NewService(st, st)
 	return New(Services{Auth: authSvc, Exercises: ex, Records: rec, Library: library.NewService(st, st, exercisedb.Dataset{}, m, log),
-		Routines: routines.NewService(st, ex), Social: soc, Workouts: workouts.NewService(st, st, ex, rec, soc)}, cfg, log), m
+		Routines: routines.NewService(st, ex), Social: soc, Workouts: workouts.NewService(st, st, st, ex, rec, soc)}, cfg, log), m
 }
 
 // do sends a request as from http://example.com (httptest's host).

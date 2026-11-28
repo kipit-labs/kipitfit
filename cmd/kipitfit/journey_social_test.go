@@ -18,9 +18,17 @@ type profile struct {
 }
 
 type sharedWorkout struct {
-	ID      string
-	Owner   *person
-	Records []record
+	ID              string
+	Owner           *person
+	Records         []record
+	Kudos, Comments int
+	Kudoed          bool
+}
+
+type comment struct {
+	ID     string
+	Author person
+	Body   string
 }
 
 // Bo adds Ana by the ID she shares; once she accepts, Bo sees the workouts
@@ -89,6 +97,25 @@ func TestJourneyFriends(t *testing.T) {
 	if len(feed.Workouts) != 0 {
 		t.Errorf("Ana's own workouts in her feed: %+v", feed.Workouts)
 	}
+	// Bo cheers; Ana sees it on her workout and answers.
+	want(t, "kudos", bo.do("PUT", "/api/workouts/"+shared+"/kudos", nil, nil), http.StatusNoContent)
+	var c comment
+	want(t, "comment", bo.do("POST", "/api/workouts/"+shared+"/comments", map[string]string{"body": "Deep squats!"}, &c), http.StatusCreated)
+	want(t, "comment on her private one", bo.do("POST", "/api/workouts/"+private+"/comments", map[string]string{"body": "?"}, nil), http.StatusNotFound)
+	w = sharedWorkout{}
+	ana.do("GET", "/api/workouts/"+shared, nil, &w)
+	if w.Kudos != 1 || w.Comments != 1 || w.Kudoed {
+		t.Errorf("Ana's workout: %+v", w)
+	}
+	want(t, "answer", ana.do("POST", "/api/workouts/"+shared+"/comments", map[string]string{"body": "Thanks Bo"}, nil), http.StatusCreated)
+	var cs []comment
+	want(t, "comments", bo.do("GET", "/api/workouts/"+shared+"/comments", nil, &cs), http.StatusOK)
+	if len(cs) != 2 || cs[0].Author.Name != "Bo" || cs[1].Body != "Thanks Bo" {
+		t.Errorf("comments = %+v", cs)
+	}
+	want(t, "Bo deletes Ana's", bo.do("DELETE", "/api/workouts/"+shared+"/comments/"+cs[1].ID, nil, nil), http.StatusNotFound)
+	want(t, "Bo deletes his", bo.do("DELETE", "/api/workouts/"+shared+"/comments/"+c.ID, nil, nil), http.StatusNoContent)
+
 	want(t, "Bo edits it", bo.do("PUT", "/api/workouts/"+shared, map[string]any{
 		"title": "Mine", "startedAt": at, "endedAt": at.Add(time.Hour),
 		"exercises": []map[string]any{{"exerciseId": bench.ID, "sets": []map[string]any{set(1000, 1)}}},

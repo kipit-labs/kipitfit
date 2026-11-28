@@ -18,6 +18,7 @@ import { formatDuration, formatWeight, formatWhen as when } from "@/lib/units";
 import { ExerciseThumb } from "@/features/exercises/ExerciseMedia";
 import { PageTitle } from "@/features/layout/Layout";
 import { RecordBadge, RecordMark } from "@/features/progress/RecordBadge";
+import { Comments, KudosButton } from "@/features/friends/Interactions";
 import { useStartWorkout } from "@/features/workout/StartWorkout";
 
 const durationOf = (w: LoggedWorkout) => formatDuration(Math.round((Date.parse(w.endedAt) - Date.parse(w.startedAt)) / 1000));
@@ -171,28 +172,31 @@ export function WorkoutDetail() {
           {when(d.startedAt)}
         </p>
         <Facts workout={d} unit={unit} />
+        <div className="-ml-2 mt-2">
+          <KudosButton workout={d} />
+        </div>
       </div>
       {!owner && (
-      <div className="grid grid-cols-2 gap-2">
-        <Button variant="outline" onClick={() => begin(undefined, d)}>
-          <Pencil data-icon="inline-start" />
-          {t("history.edit")}
-        </Button>
-        <ConfirmDialog
-          trigger={
-            <Button variant="outline" loading={remove.isPending}>
-              <Trash2 data-icon="inline-start" />
-              {t("history.delete")}
-            </Button>
-          }
-          title={t("history.deleteTitle", { title: d.title })}
-          description={t("history.deleteDescription")}
-          confirmLabel={t("history.deleteConfirm")}
-          cancelLabel={t("common.cancel")}
-          destructive
-          onConfirm={() => remove.mutate()}
-        />
-      </div>
+        <div className="grid grid-cols-2 gap-2">
+          <Button variant="outline" onClick={() => begin(undefined, d)}>
+            <Pencil data-icon="inline-start" />
+            {t("history.edit")}
+          </Button>
+          <ConfirmDialog
+            trigger={
+              <Button variant="outline" loading={remove.isPending}>
+                <Trash2 data-icon="inline-start" />
+                {t("history.delete")}
+              </Button>
+            }
+            title={t("history.deleteTitle", { title: d.title })}
+            description={t("history.deleteDescription")}
+            confirmLabel={t("history.deleteConfirm")}
+            cancelLabel={t("common.cancel")}
+            destructive
+            onConfirm={() => remove.mutate()}
+          />
+        </div>
       )}
       {startDialog}
       {d.notes && <p className="text-sm whitespace-pre-line">{d.notes}</p>}
@@ -241,6 +245,7 @@ export function WorkoutDetail() {
           </Section>
         );
       })}
+      <Comments workout={d} />
     </div>
   );
 }

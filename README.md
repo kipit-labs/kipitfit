@@ -159,6 +159,9 @@ Errors answer `{"error": "...", "code": "...", "params": {...}}`; the app shows 
 | GET | `/api/workouts?after=` | session | `{workouts, next?}`: 20 workouts with their exercises, sets and `records`, newest first; pass `next` as `after` for the next page. |
 | GET | `/api/workouts/{id}` | session | One workout with its exercises, sets and `records`. Someone else's when its visibility (its own, else its owner's) lets you see it, with its `owner` `{id, name}`; else 404. |
 | DELETE | `/api/workouts/{id}` | session | Deletes a workout; records are worked out from what's left. |
+| PUT DELETE | `/api/workouts/{id}/kudos` | session | Gives or takes back your kudos on a workout you may see (yours too); 204 either way. Workouts carry `kudos`, `comments` (counts) and `kudoed`. |
+| GET POST | `/api/workouts/{id}/comments` | session | The comments on a workout you may see, oldest first: `{id, author: {id, name}, body, createdAt}`; `POST {body}` adds one (1–1000 characters; `comment_empty`, `comment_too_long`). |
+| DELETE | `/api/workouts/{id}/comments/{commentId}` | session | Its author or the workout's owner deletes a comment; anyone else gets 404. |
 | GET | `/api/feed?after=` | session | Like `/api/workouts`: your friends' workouts they share with friends or everyone, newest first, each with its `owner` and the `records` it beat in its owner's history. Never yours. |
 | GET | `/api/friends` | session | `{friends, incoming, outgoing}`: people (`{id, name}`, never an email), by name. |
 | PUT | `/api/friends/{id}` | session | Sends a friend request, or accepts theirs: `{relation}`, `outgoing` or `friends`. `self_friend` for yourself. |

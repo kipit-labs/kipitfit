@@ -47,6 +47,26 @@ test("friends see each other's workouts once a request is accepted", async ({ pa
   await expect(bo.getByRole("listitem").filter({ hasText: "100 kg × 5" })).toBeVisible();
   await expect(bo.getByRole("button", { name: "Edit" })).toHaveCount(0);
   await expect(bo.getByRole("button", { name: "Delete" })).toHaveCount(0);
+
+  // He cheers and comments.
+  await bo.getByRole("button", { name: "0 kudos" }).click();
+  await expect(bo.getByRole("button", { name: "1 kudos" })).toHaveAttribute("aria-pressed", "true");
+  await bo.getByLabel("Add a comment").fill("Deep squats!");
+  await bo.getByRole("button", { name: "Post" }).click();
+  await expect(bo.getByRole("list", { name: "Comments" })).toContainText("Bo");
+  await expect(bo.getByLabel("Add a comment")).toHaveValue("");
+  await tab(bo, "Feed").click();
+  await expect(bo.getByRole("link", { name: "1 comment" })).toBeVisible();
+
+  // Ana sees both on her workout, and may delete his comment.
+  await tab(page, "Workout").click();
+  await page.getByRole("link", { name: /^History/ }).click();
+  await page.getByRole("link", { name: /^Ana's squats/ }).click();
+  await expect(page.getByRole("button", { name: "1 kudos" })).toHaveAttribute("aria-pressed", "false");
+  const comments = page.getByRole("list", { name: "Comments" });
+  await expect(comments).toContainText("Deep squats!");
+  await comments.getByRole("button", { name: "Delete comment" }).click();
+  await expect(page.getByText("No comments yet.")).toBeVisible();
 });
 
 test("a workout can be kept private, and the profile's choice is remembered", async ({ page, account: _ }) => {

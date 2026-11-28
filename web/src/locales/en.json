@@ -362,7 +362,9 @@
     "stats_from_invalid": "The period asked for must start within the last {{days}} days.",
     "registration_closed": "Sign-up is by invite only. Ask an admin for an invite link.",
     "self_friend": "You can't add yourself as a friend.",
-    "visibility_invalid": "Pick who can see it: only you, friends or everyone."
+    "visibility_invalid": "Pick who can see it: only you, friends or everyone.",
+    "comment_empty": "Write a comment first.",
+    "comment_too_long": "A comment is at most {{max}} characters."
   },
   "records": {
     "pr": "PR",
@@ -459,5 +461,18 @@
     "emptyTitle": "No workouts to show",
     "hidden_private": "{{name}} keeps their workouts private.",
     "hidden_friends": "{{name}} shares workouts with friends only."
+  },
+  "interactions": {
+    "kudos_one": "{{count}} kudos",
+    "kudos_other": "{{count}} kudos",
+    "kudosFailed": "Couldn't update your kudos.",
+    "commentCount_one": "{{count}} comment",
+    "commentCount_other": "{{count}} comments",
+    "comments": "Comments",
+    "none": "No comments yet.",
+    "add": "Add a comment",
+    "post": "Post",
+    "delete": "Delete comment",
+    "deleteFailed": "Couldn't delete the comment."
   }
 }

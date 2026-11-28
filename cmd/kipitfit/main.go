@@ -136,7 +136,7 @@ func wire(ctx context.Context, cfg config.Config, st *sqlite.Store, m domain.Med
 		Records:   rec,
 		Routines:  routines.NewService(st, ex),
 		Social:    soc,
-		Workouts:  workouts.NewService(st, st, ex, rec, soc),
+		Workouts:  workouts.NewService(st, st, st, ex, rec, soc),
 	}, cfg, log))
 	mux.Handle("/", web.Handler())
 	return httpdelivery.RealIP(cfg.RealIPHeader, cfg.TrustedProxies)(httpdelivery.SecureHeaders(mux, cfg.CookieSecure)), lib, nil

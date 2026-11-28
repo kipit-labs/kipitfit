@@ -31,6 +31,34 @@ func (a *API) deleteWorkout(w http.ResponseWriter, r *http.Request) {
 	noContent(a, w, a.workouts.DeleteWorkout(r.Context(), user(r), r.PathValue("id")))
 }
 
+func (a *API) giveKudos(w http.ResponseWriter, r *http.Request) {
+	noContent(a, w, a.workouts.SetKudos(r.Context(), user(r), r.PathValue("id"), true))
+}
+
+func (a *API) takeKudos(w http.ResponseWriter, r *http.Request) {
+	noContent(a, w, a.workouts.SetKudos(r.Context(), user(r), r.PathValue("id"), false))
+}
+
+func (a *API) comments(w http.ResponseWriter, r *http.Request) {
+	cs, err := a.workouts.Comments(r.Context(), user(r), r.PathValue("id"))
+	reply(a, w, http.StatusOK, cs, err)
+}
+
+func (a *API) postComment(w http.ResponseWriter, r *http.Request) {
+	var b struct {
+		Body string `json:"body"`
+	}
+	if !decode(w, r, &b) {
+		return
+	}
+	c, err := a.workouts.PostComment(r.Context(), user(r), r.PathValue("id"), b.Body)
+	reply(a, w, http.StatusCreated, c, err)
+}
+
+func (a *API) deleteComment(w http.ResponseWriter, r *http.Request) {
+	noContent(a, w, a.workouts.DeleteComment(r.Context(), user(r), r.PathValue("id"), r.PathValue("commentId")))
+}
+
 func (a *API) previous(w http.ResponseWriter, r *http.Request) {
 	var exs []string
 	if q := r.URL.Query().Get("exercise"); q != "" {

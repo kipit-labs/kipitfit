@@ -194,9 +194,15 @@ export type LoggedWorkout = {
   visibility: Visibility | "";
   /** Set when it's someone else's. */
   owner?: Person;
+  kudos: number;
+  comments: number;
+  /** Whether the viewer gave kudos. */
+  kudoed: boolean;
   exercises: { exerciseId: string; superset?: string; notes: string; exercise?: ExerciseSummary; sets: LoggedSet[] }[];
   records: PersonalRecord[];
 };
+
+export type Comment = { id: string; author: Person; body: string; createdAt: string };
 
 export type WorkoutPage = { workouts: LoggedWorkout[]; next?: string };
 
@@ -250,6 +256,11 @@ export const api = {
   workouts: (after = "") => request<WorkoutPage>(`/workouts${page(after)}`),
   workout: (id: string) => request<LoggedWorkout>(`/workouts/${id}`),
   deleteWorkout: (id: string) => send<void>("DELETE", `/workouts/${id}`),
+  giveKudos: (id: string) => send<void>("PUT", `/workouts/${id}/kudos`),
+  takeKudos: (id: string) => send<void>("DELETE", `/workouts/${id}/kudos`),
+  comments: (id: string) => request<Comment[]>(`/workouts/${id}/comments`),
+  postComment: (id: string, body: string) => send<Comment>("POST", `/workouts/${id}/comments`, { body }),
+  deleteComment: (id: string, commentId: string) => send<void>("DELETE", `/workouts/${id}/comments/${commentId}`),
   feed: (after = "") => request<WorkoutPage>(`/feed${page(after)}`),
   friends: () => request<Connections>("/friends"),
   /** Sends a friend request, or accepts the one this user sent. */
