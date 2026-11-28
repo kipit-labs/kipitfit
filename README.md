@@ -13,7 +13,7 @@
 </p>
 
 One Go binary with SQLite and the React app embedded, installed on the phone as a PWA, in the spirit of Hevy.
-Invite-only, English and French, kg and lb.
+Invite-only unless you open registration, English and French, kg and lb.
 
 **Status: skeleton.** Accounts work (first admin, sign-in, invites, profile). Exercises, routines, workouts,
 records, friends and import come next; see [docs/design.md](docs/design.md) for the plan.
@@ -55,7 +55,8 @@ docker compose logs kipitfit | grep setup_token
 ```
 
 Open http://localhost:8080, paste the setup token and create the admin account. Invite people from **Me → Invites**:
-each invite is a link that works once, for 7 days.
+each invite is a link that works once, for 7 days. Set `KIPITFIT_REGISTRATION_ENABLED=true` to let anyone sign up
+too.
 
 For development, run `make dev-api` and `make dev-web` side by side, then open http://localhost:5173 (Vite proxies
 `/api` to the Go server on :8080). The setup token is in the `make dev-api` output.
@@ -71,6 +72,7 @@ Environment variables, all optional:
 | `KIPITFIT_LOG_LEVEL` | `info` | `debug`, `info`, `warn` or `error`. |
 | `KIPITFIT_APP_URL` | `http://localhost:<port>` | Public URL, used in invite links. |
 | `KIPITFIT_COOKIE_SECURE` | `false` | `true` behind HTTPS: Secure session cookie and HSTS. |
+| `KIPITFIT_REGISTRATION_ENABLED` | `false` | `true` lets anyone create an account once the admin exists; invites work either way. No email check yet (no mail). |
 | `KIPITFIT_SETUP_TOKEN` | random | Token required to create the first admin, instead of the one printed in the logs. |
 | `KIPITFIT_REAL_IP_HEADER` | none | Header a reverse proxy puts the client IP in (`CF-Connecting-IP`, `X-Forwarded-For`). Needs `KIPITFIT_TRUSTED_PROXIES`. |
 | `KIPITFIT_TRUSTED_PROXIES` | none | Comma-separated CIDRs or IPs allowed to set that header, e.g. the cluster's pod network. |
@@ -127,9 +129,10 @@ Errors answer `{"error": "...", "code": "...", "params": {...}}`; the app shows 
 | Method | Path | Auth | Does |
 |---|---|---|---|
 | GET | `/api/health` | none | 204 when up. |
-| GET | `/api/auth/state` | none | `{setupRequired, user?}`. |
+| GET | `/api/auth/state` | none | `{setupRequired, registrationOpen, user?}`. |
 | POST | `/api/auth/setup` | setup token | `{setupToken, email, name, password}`: creates the first admin and signs in. |
 | POST | `/api/auth/login` | none | `{email, password}`: signs in. 10 failures per IP per 15 minutes, then 429. |
+| POST | `/api/auth/register` | none | `{email, name, password}`: creates an account and signs in; `403` `registration_closed` unless `KIPITFIT_REGISTRATION_ENABLED` (and before the admin exists). Same limiter as sign-in. |
 | POST | `/api/auth/logout` | none | Ends the session. |
 | POST | `/api/invites/accept` | invite token | `{token, name, password}`: creates the invited account and signs in. |
 | GET | `/api/me` | session | The signed-in user. |

@@ -54,6 +54,7 @@ func New(s Services, cfg config.Config, log *slog.Logger) *API {
 	mux.HandleFunc("GET /api/auth/state", a.authState)
 	mux.HandleFunc("POST /api/auth/setup", a.setup)
 	mux.HandleFunc("POST /api/auth/login", a.login)
+	mux.HandleFunc("POST /api/auth/register", a.register)
 	mux.HandleFunc("POST /api/auth/logout", a.logout)
 	mux.HandleFunc("POST /api/invites/accept", a.acceptInvite)
 	mux.HandleFunc("GET /api/me", a.me)

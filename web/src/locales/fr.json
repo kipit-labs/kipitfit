@@ -24,7 +24,14 @@
     "loginSubmit": "Se connecter",
     "inviteTitle": "Rejoindre kipitfit",
     "inviteSubtitle": "Vous avez été invité. Choisissez un nom et un mot de passe.",
-    "inviteSubmit": "Créer le compte"
+    "inviteSubmit": "Créer le compte",
+    "registerTitle": "Créer votre compte",
+    "registerSubtitle": "Notez vos séances et suivez vos amis.",
+    "registerSubmit": "Créer le compte",
+    "noAccount": "Pas encore de compte ?",
+    "registerLink": "En créer un",
+    "haveAccount": "Déjà un compte ?",
+    "loginLink": "Se connecter"
   },
   "feed": {
     "emptyTitle": "Rien pour l'instant",
@@ -355,7 +362,8 @@
     "workout_empty": "Enregistrez d'abord au moins une série.",
     "set_value_missing": "Il manque à une série une valeur que son exercice demande.",
     "rpe_invalid": "Le RPE va de 6 à 10 par pas de 0,5.",
-    "stats_from_invalid": "La période demandée doit commencer dans les {{days}} derniers jours."
+    "stats_from_invalid": "La période demandée doit commencer dans les {{days}} derniers jours.",
+    "registration_closed": "L'inscription se fait sur invitation. Demandez un lien d'invitation à un administrateur."
   },
   "records": {
     "pr": "Record",

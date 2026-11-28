@@ -44,7 +44,7 @@ func newAPIMedia(t *testing.T) (*API, *media.Memory) {
 	cfg := config.Config{SetupToken: "setup", AppURL: "http://example.com"}
 	log := slog.New(slog.NewTextHandler(io.Discard, nil))
 	m := media.NewMemory()
-	authSvc := auth.NewService(st, security.NewBcryptHasher(0), cfg.SetupToken, cfg.AppURL, log)
+	authSvc := auth.NewService(st, security.NewBcryptHasher(0), cfg.SetupToken, cfg.AppURL, cfg.RegistrationEnabled, log)
 	if err := authSvc.InitAuth(context.Background()); err != nil {
 		t.Fatal(err)
 	}

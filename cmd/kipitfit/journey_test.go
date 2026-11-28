@@ -32,6 +32,12 @@ type testApp struct {
 // newTestApp serves wire() on a fresh database; m is nil for media off.
 func newTestApp(t *testing.T, m domain.MediaStore) *testApp {
 	t.Helper()
+	return newTestAppWith(t, m, func(*config.Config) {})
+}
+
+// newTestAppWith is newTestApp with set changing the config.
+func newTestAppWith(t *testing.T, m domain.MediaStore, set func(*config.Config)) *testApp {
+	t.Helper()
 	ctx := context.Background()
 	st, err := sqlite.Open(ctx, filepath.Join(t.TempDir(), "kipitfit.db"))
 	if err != nil {
@@ -39,6 +45,7 @@ func newTestApp(t *testing.T, m domain.MediaStore) *testApp {
 	}
 	t.Cleanup(func() { _ = st.Close() })
 	cfg := config.Config{SetupToken: setupToken, AppURL: "http://kipitfit.test"}
+	set(&cfg)
 	h, c, err := wire(ctx, cfg, st, m, slog.New(slog.NewTextHandler(io.Discard, nil)))
 	if err != nil {
 		t.Fatal(err)
@@ -224,4 +231,37 @@ func TestJourneyAccounts(t *testing.T) {
 	if me.Unit != "lb" {
 		t.Errorf("profile lost across sessions: %+v", me)
 	}
+}
+
+// Sign-up is by invite only unless the hoster turns registration on; then
+// anyone signs up once the admin exists, and invites still work.
+func TestJourneyRegistration(t *testing.T) {
+	body := map[string]string{"email": "zoe@kipitfit.test", "name": "Zoé", "password": password}
+	var state struct{ RegistrationOpen bool }
+
+	closed := newTestApp(t, nil)
+	closed.setUp(t)
+	anon := closed.client(t)
+	anon.do("GET", "/api/auth/state", nil, &state)
+	if state.RegistrationOpen {
+		t.Errorf("registration open by default")
+	}
+	want(t, "register, invite only", anon.do("POST", "/api/auth/register", body, nil), http.StatusForbidden, "registration_closed")
+
+	open := newTestAppWith(t, nil, func(c *config.Config) { c.RegistrationEnabled = true })
+	zoe := open.client(t)
+	want(t, "register before setup", zoe.do("POST", "/api/auth/register", body, nil), http.StatusForbidden, "registration_closed")
+	admin := open.setUp(t)
+	zoe.do("GET", "/api/auth/state", nil, &state)
+	if !state.RegistrationOpen {
+		t.Errorf("registration closed with it on")
+	}
+	want(t, "register", zoe.do("POST", "/api/auth/register", body, nil), http.StatusCreated)
+	var me user
+	want(t, "me", zoe.do("GET", "/api/me", nil, &me), http.StatusOK)
+	if me.Email != "zoe@kipitfit.test" || me.Name != "Zoé" || me.IsAdmin {
+		t.Errorf("me = %+v", me)
+	}
+	want(t, "register twice", open.client(t).do("POST", "/api/auth/register", body, nil), http.StatusConflict, "email_taken")
+	open.join(t, admin, "ana@kipitfit.test", "Ana")
 }

@@ -8,7 +8,7 @@ import { Loading } from "@kipit-labs/kipitidy/loading";
 import { isLanguage, setLanguage } from "@/i18n";
 import { authQuery } from "@/lib/auth";
 
-import { AcceptInvite, Login, Setup } from "./features/auth/Auth";
+import { AcceptInvite, Login, Register, Setup } from "./features/auth/Auth";
 import { Layout } from "./features/layout/Layout";
 
 /** Shows the sign-in screen the auth state calls for, else the app. */
@@ -32,11 +32,12 @@ export function App() {
         </Button>
       </div>
     );
-  const { setupRequired, user } = auth.data;
+  const { setupRequired, registrationOpen, user } = auth.data;
   if (!user) {
     if (pathname === "/invite") return <AcceptInvite />;
+    if (pathname === "/register" && registrationOpen) return <Register />;
     return setupRequired ? <Setup /> : <Login />;
   }
-  if (pathname === "/invite") return <Navigate to="/" replace />;
+  if (pathname === "/invite" || pathname === "/register") return <Navigate to="/" replace />;
   return <Layout />;
 }

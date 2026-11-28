@@ -1,16 +1,16 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { useNavigate, useSearchParams } from "react-router";
+import { Link, useNavigate, useSearchParams } from "react-router";
 import { Button } from "@kipit-labs/kipitidy/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@kipit-labs/kipitidy/card";
 import { FloatingInput } from "@kipit-labs/kipitidy/floating-input";
 
-import { api, type User } from "@/lib/api";
+import { api, type AuthState, type User } from "@/lib/api";
 import { authQuery } from "@/lib/auth";
 import { errorMessage } from "@/lib/errors";
 
-function Shell({ title, subtitle, children }: { title: string; subtitle?: string; children: ReactNode }) {
+function Shell({ title, subtitle, footer, children }: { title: string; subtitle?: string; footer?: ReactNode; children: ReactNode }) {
   return (
     <div className="flex min-h-svh items-center justify-center bg-muted/40 p-4">
       <div className="w-full max-w-sm space-y-6">
@@ -28,8 +28,21 @@ function Shell({ title, subtitle, children }: { title: string; subtitle?: string
           </CardHeader>
           {children}
         </Card>
+        {footer && <p className="text-center text-sm text-muted-foreground">{footer}</p>}
       </div>
     </div>
+  );
+}
+
+/** "Question? Link", under a sign-in card. */
+function Switch({ question, to, link }: { question: string; to: string; link: string }) {
+  return (
+    <>
+      {question}{" "}
+      <Link to={to} className="font-medium text-primary underline-offset-4 hover:underline">
+        {link}
+      </Link>
+    </>
   );
 }
 
@@ -39,7 +52,7 @@ function useSignIn<T>(mutationFn: (v: T) => Promise<User>) {
   return useMutation({
     meta: { error: false },
     mutationFn,
-    onSuccess: (user) => qc.setQueryData(authQuery.queryKey, { setupRequired: false, user }),
+    onSuccess: (user) => qc.setQueryData(authQuery.queryKey, (old?: AuthState) => ({ registrationOpen: false, ...old, setupRequired: false, user })),
   });
 }
 
@@ -130,8 +143,13 @@ export function Login() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const login = useSignIn(api.login);
+  const open = useQuery(authQuery).data?.registrationOpen;
   return (
-    <Shell title={t("auth.loginTitle")} subtitle={t("auth.loginSubtitle")}>
+    <Shell
+      title={t("auth.loginTitle")}
+      subtitle={t("auth.loginSubtitle")}
+      footer={open && <Switch question={t("auth.noAccount")} to="/register" link={t("auth.registerLink")} />}
+    >
       <Form onSubmit={() => login.mutate({ email, password })} pending={login.isPending} error={login.error} submit={t("auth.loginSubmit")}>
         <FloatingInput
           label={t("auth.email")}
@@ -143,6 +161,40 @@ export function Login() {
           onChange={(e) => setEmail(e.target.value)}
         />
         <PasswordInput value={password} onChange={setPassword} />
+      </Form>
+    </Shell>
+  );
+}
+
+/** Sign-up for anyone, when the hoster turned registration on. */
+export function Register() {
+  const { t } = useTranslation();
+  const navigate = useNavigate();
+  const [f, setF] = useState({ email: "", name: "", password: "" });
+  const set = (k: keyof typeof f) => (v: string) => setF({ ...f, [k]: v });
+  const register = useSignIn(api.register);
+  return (
+    <Shell
+      title={t("auth.registerTitle")}
+      subtitle={t("auth.registerSubtitle")}
+      footer={<Switch question={t("auth.haveAccount")} to="/" link={t("auth.loginLink")} />}
+    >
+      <Form
+        onSubmit={() => register.mutate(f, { onSuccess: () => navigate("/", { replace: true }) })}
+        pending={register.isPending}
+        error={register.error}
+        submit={t("auth.registerSubmit")}
+      >
+        <FloatingInput label={t("auth.name")} autoFocus autoComplete="name" value={f.name} onChange={(e) => set("name")(e.target.value)} />
+        <FloatingInput
+          label={t("auth.email")}
+          type="email"
+          required
+          autoComplete="email"
+          value={f.email}
+          onChange={(e) => set("email")(e.target.value)}
+        />
+        <PasswordInput isNew value={f.password} onChange={set("password")} />
       </Form>
     </Shell>
   );

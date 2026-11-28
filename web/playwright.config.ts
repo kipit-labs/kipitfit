@@ -32,6 +32,8 @@ export default defineConfig({
       KIPITFIT_DATA_DIR: "e2e-data",
       KIPITFIT_APP_URL: `http://localhost:${port}`,
       KIPITFIT_SETUP_TOKEN: SETUP_TOKEN,
+      // On, so the sign-up page can be tested; invites work either way (the API tests cover it off).
+      KIPITFIT_REGISTRATION_ENABLED: "true",
       KIPITFIT_S3_ENDPOINT: "",
     },
   },

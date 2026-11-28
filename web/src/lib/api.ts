@@ -47,7 +47,8 @@ export type User = {
   createdAt: string;
 };
 
-export type AuthState = { setupRequired: boolean; user?: User };
+/** registrationOpen: anyone may sign up (else only invites let people in). */
+export type AuthState = { setupRequired: boolean; registrationOpen: boolean; user?: User };
 
 export type Invite = { id: string; email: string; createdBy: string; createdAt: string; expiresAt: string };
 
@@ -200,6 +201,7 @@ export const api = {
   authState: () => request<AuthState>("/auth/state"),
   setup: (b: { setupToken: string; email: string; name: string; password: string }) => send<User>("POST", "/auth/setup", b),
   login: (b: { email: string; password: string }) => send<User>("POST", "/auth/login", b),
+  register: (b: { email: string; name: string; password: string }) => send<User>("POST", "/auth/register", b),
   logout: () => send<void>("POST", "/auth/logout"),
   acceptInvite: (b: { token: string; name: string; password: string }) => send<User>("POST", "/invites/accept", b),
   updateMe: (b: Partial<Pick<User, "name" | "language" | "unit">>) => send<User>("PATCH", "/me", b),

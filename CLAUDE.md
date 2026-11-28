@@ -32,7 +32,8 @@ Design doc: `docs/design.md` — read before architectural changes. Roadmap in "
   `features/live`); `web/src/lib` holds what several features share (API client, units, records, i18n helpers).
 - Mobile-first PWA (phone at the gym, 390×844 first), no native wrapper. Theme via kipitidy's `theme.css`; the only
   override is the teal `--primary` (kipitfit's kipit-labs colour) in `web/src/index.css`.
-- Sign-up is invite-only: an admin creates an invite, the link is the credential.
+- Sign-up is invite-only unless the hoster sets `KIPITFIT_REGISTRATION_ENABLED` (the kipitrek flow): an admin creates
+  an invite, the link is the credential. The first account always needs the setup token.
 - Never commit third-party exercise pictures or pack data (RepDB, ExerciseDB…): their licences forbid republishing.
   Packs are imported per deployment (`kipitfit pack import`); tests build tiny synthetic packs.
 - Pictures live in an S3-compatible bucket and are served only through `/api/media` (`packs/` keys, images/videos);

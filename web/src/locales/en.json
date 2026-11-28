@@ -24,7 +24,14 @@
     "loginSubmit": "Sign in",
     "inviteTitle": "Join kipitfit",
     "inviteSubtitle": "You were invited. Pick a name and a password.",
-    "inviteSubmit": "Create account"
+    "inviteSubmit": "Create account",
+    "registerTitle": "Create your account",
+    "registerSubtitle": "Log your workouts and follow your friends.",
+    "registerSubmit": "Create account",
+    "noAccount": "No account yet?",
+    "registerLink": "Create one",
+    "haveAccount": "Already have an account?",
+    "loginLink": "Sign in"
   },
   "feed": {
     "emptyTitle": "Nothing here yet",
@@ -348,7 +355,8 @@
     "workout_empty": "Log at least one set first.",
     "set_value_missing": "A set is missing a value its exercise needs.",
     "rpe_invalid": "RPE goes from 6 to 10 in steps of 0.5.",
-    "stats_from_invalid": "The period asked for must start within the last {{days}} days."
+    "stats_from_invalid": "The period asked for must start within the last {{days}} days.",
+    "registration_closed": "Sign-up is by invite only. Ask an admin for an invite link."
   },
   "records": {
     "pr": "PR",
