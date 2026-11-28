@@ -24,6 +24,7 @@ import (
 	"github.com/kipit-labs/kipitfit/internal/usecase/library"
 	"github.com/kipit-labs/kipitfit/internal/usecase/records"
 	"github.com/kipit-labs/kipitfit/internal/usecase/routines"
+	"github.com/kipit-labs/kipitfit/internal/usecase/social"
 	"github.com/kipit-labs/kipitfit/internal/usecase/workouts"
 )
 
@@ -50,8 +51,9 @@ func newAPIMedia(t *testing.T) (*API, *media.Memory) {
 	}
 	ex := exercises.NewService(st)
 	rec := records.NewService(st, ex)
+	soc := social.NewService(st, st)
 	return New(Services{Auth: authSvc, Exercises: ex, Records: rec, Library: library.NewService(st, st, exercisedb.Dataset{}, m, log),
-		Routines: routines.NewService(st, ex), Workouts: workouts.NewService(st, st, ex, rec)}, cfg, log), m
+		Routines: routines.NewService(st, ex), Social: soc, Workouts: workouts.NewService(st, st, ex, rec, soc)}, cfg, log), m
 }
 
 // do sends a request as from http://example.com (httptest's host).

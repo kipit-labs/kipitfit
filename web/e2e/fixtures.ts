@@ -1,4 +1,4 @@
-import { test as base, expect, request, type APIRequestContext, type Page } from "@playwright/test";
+import { test as base, expect, request, type APIRequestContext, type BrowserContext, type Page } from "@playwright/test";
 
 export { expect };
 
@@ -33,6 +33,8 @@ type Account = { email: string; name: string };
 type Fixtures = {
   /** A fresh account, joined through an invite link in the UI and signed in on page. */
   account: Account;
+  /** A second fresh account, Bo, signed in on its own page in its own browser context. */
+  friend: Page;
   /** Whether the project runs at phone size. */
   phone: boolean;
 };
@@ -44,31 +46,52 @@ export const test = base.extend<Fixtures & { errors: string[] }>({
     expect(errors, "uncaught errors in the page").toEqual([]);
   },
   context: async ({ context }, use) => {
-    // Tests stay offline: kipitfit calls no outside service, and nothing may start to.
-    await context.route(
-      (url) => url.hostname !== "localhost",
-      (route) => route.fulfill({ status: 404, body: "" }),
-    );
+    await offline(context);
     await use(context);
   },
   page: async ({ page, errors }, use) => {
-    page.on("pageerror", (e) => {
-      if (!cancelledByNavigation.test(e.message)) errors.push(e.message);
-    });
+    watch(page, errors);
     await use(page);
+  },
+  friend: async ({ browser, baseURL, errors, isMobile }, use) => {
+    const context = await browser.newContext({ baseURL, isMobile, viewport: isMobile ? { width: 390, height: 844 } : undefined });
+    await offline(context);
+    const page = await context.newPage();
+    watch(page, errors);
+    await join(page, baseURL, "Bo");
+    await use(page);
+    await context.close();
   },
   phone: async ({ isMobile }, use) => use(isMobile),
   account: async ({ page, baseURL }, use) => {
-    const email = `e2e-${crypto.randomUUID()}@e2e.test`;
-    const name = "Ana";
-    await page.goto(await inviteLink(baseURL, email));
-    await page.getByLabel("Name").fill(name);
-    await page.getByLabel("Password").fill(PASSWORD);
-    await page.getByRole("button", { name: "Create account" }).click();
-    await expect(tab(page, "Workout")).toBeVisible();
-    await use({ email, name });
+    await use(await join(page, baseURL, "Ana"));
   },
 });
+
+// Tests stay offline: kipitfit calls no outside service, and nothing may start to.
+async function offline(context: BrowserContext) {
+  await context.route(
+    (url) => url.hostname !== "localhost",
+    (route) => route.fulfill({ status: 404, body: "" }),
+  );
+}
+
+function watch(page: Page, errors: string[]) {
+  page.on("pageerror", (e) => {
+    if (!cancelledByNavigation.test(e.message)) errors.push(e.message);
+  });
+}
+
+/** Joins with a fresh account through an invite link, signed in on page. */
+async function join(page: Page, baseURL: string | undefined, name: string): Promise<Account> {
+  const email = `e2e-${crypto.randomUUID()}@e2e.test`;
+  await page.goto(await inviteLink(baseURL, email));
+  await page.getByLabel("Name").fill(name);
+  await page.getByLabel("Password").fill(PASSWORD);
+  await page.getByRole("button", { name: "Create account" }).click();
+  await expect(tab(page, "Workout")).toBeVisible();
+  return { email, name };
+}
 
 /** The bottom tab bar. */
 export function tab(page: Page, name: "Feed" | "Workout" | "Progress" | "Me") {

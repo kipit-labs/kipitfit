@@ -16,6 +16,8 @@ import { ExerciseDetail } from "./features/exercises/ExerciseDetail";
 import { Exercises } from "./features/exercises/Exercises";
 import { History, WorkoutDetail } from "./features/history/History";
 import { Me } from "./features/me/Me";
+import { Friends } from "./features/friends/Friends";
+import { Profile } from "./features/friends/Profile";
 import { Live } from "./features/live/Live";
 import { Feed } from "./features/feed/Placeholders";
 import { Progress } from "./features/progress/Progress";
@@ -64,6 +66,8 @@ const router = createBrowserRouter([
       { path: "workouts/:id", element: <WorkoutDetail /> },
       { path: "progress", element: <Progress /> },
       { path: "me", element: <Me /> },
+      { path: "friends", element: <Friends /> },
+      { path: "users/:id", element: <Profile /> },
       // App renders the invite and sign-up pages itself.
       { path: "invite", element: null },
       { path: "register", element: null },

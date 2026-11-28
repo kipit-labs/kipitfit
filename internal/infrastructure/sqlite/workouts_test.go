@@ -43,7 +43,7 @@ func TestWorkouts(t *testing.T) {
 	if _, err := s.PutWorkout(ctx, workout(first, start, 82500)); err != nil {
 		t.Fatal(err)
 	}
-	if ws, _ := s.ListWorkouts(ctx, a.ID, "", 20); len(ws) != 1 {
+	if ws, _ := s.ListWorkouts(ctx, a.ID, domain.Visibilities, "", 20); len(ws) != 1 {
 		t.Fatalf("after a retry: %d workouts", len(ws))
 	}
 	// Someone else's id is not found, and stays theirs.
@@ -57,15 +57,15 @@ func TestWorkouts(t *testing.T) {
 	if _, err := s.PutWorkout(ctx, workout(second, start.Add(48*time.Hour), 85000)); err != nil {
 		t.Fatal(err)
 	}
-	ws, _ := s.ListWorkouts(ctx, a.ID, "", 1)
+	ws, _ := s.ListWorkouts(ctx, a.ID, domain.Visibilities, "", 1)
 	if len(ws) != 1 || ws[0].ID != second || len(ws[0].Exercises) != 1 || len(ws[0].Exercises[0].Sets) != 2 {
 		t.Fatalf("page 1 = %+v", ws)
 	}
-	ws, _ = s.ListWorkouts(ctx, a.ID, ws[0].ID, 1)
+	ws, _ = s.ListWorkouts(ctx, a.ID, domain.Visibilities, ws[0].ID, 1)
 	if len(ws) != 1 || ws[0].ID != first {
 		t.Fatalf("page 2 = %+v", ws)
 	}
-	if ws, _ = s.ListWorkouts(ctx, a.ID, first, 1); len(ws) != 0 {
+	if ws, _ = s.ListWorkouts(ctx, a.ID, domain.Visibilities, first, 1); len(ws) != 0 {
 		t.Fatalf("page 3 = %+v", ws)
 	}
 

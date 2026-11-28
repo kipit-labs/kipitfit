@@ -136,7 +136,7 @@ Errors answer `{"error": "...", "code": "...", "params": {...}}`; the app shows 
 | POST | `/api/auth/logout` | none | Ends the session. |
 | POST | `/api/invites/accept` | invite token | `{token, name, password}`: creates the invited account and signs in. |
 | GET | `/api/me` | session | The signed-in user. |
-| PATCH | `/api/me` | session | `{name?, language?, unit?}`: language `""`, `en` or `fr`; unit `kg` or `lb`. |
+| PATCH | `/api/me` | session | `{name?, language?, unit?, visibility?}`: visibility (who sees your workouts) `private`, `friends` (the default) or `public`; language `""`, `en` or `fr`; unit `kg` or `lb`. |
 | GET | `/api/admin/invites` | admin | Pending invites, newest first. |
 | POST | `/api/admin/invites` | admin | `{email}`: returns the invite with its `link`, shown only once. |
 | DELETE | `/api/admin/invites/{id}` | admin | Revokes an invite. |
@@ -155,10 +155,15 @@ Errors answer `{"error": "...", "code": "...", "params": {...}}`; the app shows 
 | POST | `/api/folders` | session | `{name}`: added after your others. |
 | PATCH | `/api/folders/{id}` | session | `{name}`: renames. |
 | DELETE | `/api/folders/{id}` | session | Deletes a folder; its routines stay, in no folder. |
-| PUT | `/api/workouts/{id}` | session | `{title, notes?, routineId?, startedAt, endedAt, exercises: [{exerciseId, superset?, notes?, sets: [{type, weightG?, reps?, rpe?, durationS?, distanceM?}]}]}` under the ULID the phone made at start: creates the workout, or replaces it, so a retried finish saves once. Values follow the exercise kind; `rpe` 6–10 by 0.5. Returns it with `volumeG` (weight × reps of the non-warm-up sets) and the `records` it beat (`{exerciseId, kind, value, previous, exercise, set, …}`; `set` −1 for a workout total). Another user's id is a 404. |
+| PUT | `/api/workouts/{id}` | session | `{title, notes?, visibility?, routineId?, startedAt, endedAt, exercises: [{exerciseId, superset?, notes?, sets: [{type, weightG?, reps?, rpe?, durationS?, distanceM?}]}]}` under the ULID the phone made at start: creates the workout, or replaces it, so a retried finish saves once. Values follow the exercise kind; `rpe` 6–10 by 0.5. Returns it with `volumeG` (weight × reps of the non-warm-up sets) and the `records` it beat (`{exerciseId, kind, value, previous, exercise, set, …}`; `set` −1 for a workout total). `visibility` `""` (the default) follows your profile's. Another user's id is a 404. |
 | GET | `/api/workouts?after=` | session | `{workouts, next?}`: 20 workouts with their exercises, sets and `records`, newest first; pass `next` as `after` for the next page. |
-| GET | `/api/workouts/{id}` | session | One workout with its exercises, sets and `records`. |
+| GET | `/api/workouts/{id}` | session | One workout with its exercises, sets and `records`. Someone else's when its visibility (its own, else its owner's) lets you see it, with its `owner` `{id, name}`; else 404. |
 | DELETE | `/api/workouts/{id}` | session | Deletes a workout; records are worked out from what's left. |
+| GET | `/api/friends` | session | `{friends, incoming, outgoing}`: people (`{id, name}`, never an email), by name. |
+| PUT | `/api/friends/{id}` | session | Sends a friend request, or accepts theirs: `{relation}`, `outgoing` or `friends`. `self_friend` for yourself. |
+| DELETE | `/api/friends/{id}` | session | Unfriends, cancels a request or declines one. |
+| GET | `/api/users/{id}` | session | `{user, visibility, relation, canView}`: a user as you see them; `relation` `none`, `self`, `friends`, `outgoing` or `incoming`. |
+| GET | `/api/users/{id}/workouts?after=` | session | Like `/api/workouts`, the user's workouts you may see: all yours, a friend's `friends` and `public` ones, anyone else's `public` ones. |
 | GET | `/api/previous?exercise=a,b,c` | session | `{exerciseId: sets}`: each exercise's sets in your latest workout that has it (at most 50 exercises). |
 | GET | `/api/bests?exercise=a,b,c` | session | `{exerciseId: {kind: value}}`: your current bests, for spotting records while logging (at most 50 exercises; never-done ones left out). |
 | GET | `/api/stats?from=<RFC 3339>` | session | each workout since `from` (≤ 400 days back), oldest first: `{id, startedAt, endedAt, volumeG, sets, muscles: {muscle: working sets}}` |

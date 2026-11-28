@@ -9,6 +9,7 @@ import (
 	"github.com/kipit-labs/kipitfit/internal/domain"
 	"github.com/kipit-labs/kipitfit/internal/usecase/exercises"
 	"github.com/kipit-labs/kipitfit/internal/usecase/records"
+	"github.com/kipit-labs/kipitfit/internal/usecase/social"
 )
 
 func ptr[T any](v T) *T { return &v }
@@ -41,10 +42,38 @@ func (f fakeRoutines) GetRoutine(_ context.Context, userID, id string) (domain.R
 	return r, nil
 }
 
+// fakeUsers holds accounts by id.
+type fakeUsers struct {
+	domain.UserRepository // only GetUser is used
+	byID                  map[string]domain.User
+}
+
+func (f fakeUsers) GetUser(_ context.Context, id string) (domain.User, error) {
+	u, ok := f.byID[id]
+	if !ok {
+		return domain.User{}, domain.ErrNotFound
+	}
+	return u, nil
+}
+
+// fakeFriends is a fixed set of accepted friendships.
+type fakeFriends struct {
+	domain.FriendshipRepository // only GetFriendship is used
+	pairs                       map[[2]string]bool
+}
+
+func (f fakeFriends) GetFriendship(_ context.Context, a, b string) (domain.Friendship, error) {
+	if !f.pairs[[2]string{a, b}] && !f.pairs[[2]string{b, a}] {
+		return domain.Friendship{}, domain.ErrNotFound
+	}
+	return domain.Friendship{RequesterID: a, AddresseeID: b, Accepted: true}, nil
+}
+
 // fakeWorkouts keeps workouts in memory like the SQLite store: scoped to
 // their user, each exercise filled in on reading.
 type fakeWorkouts struct {
 	exercises fakeExercises
+	users     fakeUsers
 	byID      map[string]domain.Workout
 }
 
@@ -81,8 +110,10 @@ func (f *fakeWorkouts) mine(userID string) []domain.Workout {
 	return out
 }
 
-func (f *fakeWorkouts) ListWorkouts(_ context.Context, userID, after string, limit int) ([]domain.Workout, error) {
-	ws := f.mine(userID)
+func (f *fakeWorkouts) ListWorkouts(_ context.Context, userID string, visible []domain.Visibility, after string, limit int) ([]domain.Workout, error) {
+	ws := slices.DeleteFunc(f.mine(userID), func(w domain.Workout) bool {
+		return !slices.Contains(visible, cmp.Or(w.Visibility, f.users.byID[w.UserID].Visibility))
+	})
 	slices.Reverse(ws)
 	if after != "" {
 		i := slices.IndexFunc(ws, func(w domain.Workout) bool { return w.ID == after })
@@ -93,6 +124,14 @@ func (f *fakeWorkouts) ListWorkouts(_ context.Context, userID, after string, lim
 
 func (f *fakeWorkouts) WorkoutsSince(_ context.Context, userID string, from time.Time) ([]domain.Workout, error) {
 	return slices.DeleteFunc(f.mine(userID), func(w domain.Workout) bool { return w.StartedAt.Before(from) }), nil
+}
+
+func (f *fakeWorkouts) FindWorkout(_ context.Context, id string) (domain.Workout, error) {
+	w, ok := f.byID[id]
+	if !ok {
+		return domain.Workout{}, domain.ErrNotFound
+	}
+	return f.read(w), nil
 }
 
 func (f *fakeWorkouts) GetWorkout(_ context.Context, userID, id string) (domain.Workout, error) {
@@ -139,8 +178,8 @@ func (f *fakeWorkouts) ExerciseSets(_ context.Context, userID string, exerciseID
 	return out, nil
 }
 
-// env is the workouts of two users, me and friend, with an exercise of each
-// kind and a routine of mine.
+// env is the workouts of me, my friend and a stranger, with an exercise of
+// each kind and a routine of mine.
 type env struct {
 	*Service
 	routines fakeRoutines
@@ -148,6 +187,7 @@ type env struct {
 	records  *records.Service
 	me       domain.User
 	friend   domain.User
+	stranger domain.User
 	byKind   map[domain.Kind]domain.Exercise
 }
 
@@ -159,10 +199,14 @@ func newEnv() env {
 		exs.byID[e.ID], byKind[k] = e, e
 	}
 	ex := exercises.NewService(exs)
-	repo := &fakeWorkouts{exercises: exs, byID: map[string]domain.Workout{}}
+	me := domain.User{ID: "me", Name: "Me", Visibility: domain.VisibilityFriends}
+	friend := domain.User{ID: "friend", Name: "Friend", Visibility: domain.VisibilityFriends}
+	stranger := domain.User{ID: "stranger", Name: "Stranger", Visibility: domain.VisibilityFriends}
+	users := fakeUsers{byID: map[string]domain.User{me.ID: me, friend.ID: friend, stranger.ID: stranger}}
+	repo := &fakeWorkouts{exercises: exs, users: users, byID: map[string]domain.Workout{}}
 	rec := records.NewService(repo, ex)
-	me := domain.User{ID: "me"}
+	soc := social.NewService(users, fakeFriends{pairs: map[[2]string]bool{{me.ID, friend.ID}: true}})
 	routines := fakeRoutines{byID: map[string]domain.Routine{"push": {ID: "push", UserID: me.ID, Name: "Push"}}}
-	return env{Service: NewService(repo, routines, ex, rec), routines: routines, store: exs, records: rec, me: me,
-		friend: domain.User{ID: "friend"}, byKind: byKind}
+	return env{Service: NewService(repo, routines, ex, rec, soc), routines: routines, store: exs, records: rec, me: me,
+		friend: friend, stranger: stranger, byKind: byKind}
 }

@@ -70,9 +70,16 @@ func insertWorkoutExercises(ctx context.Context, tx bun.Tx, w domain.Workout) er
 	return nil
 }
 
-func (s *Store) ListWorkouts(ctx context.Context, userID, after string, limit int) ([]domain.Workout, error) {
+// visibleAs is the SQL of a workout's visibility: its own, else its owner's.
+const visibleAs = "COALESCE(w.visibility, (SELECT vu.visibility FROM users AS vu WHERE vu.id = w.user_id))"
+
+func (s *Store) ListWorkouts(ctx context.Context, userID string, visible []domain.Visibility, after string, limit int) ([]domain.Workout, error) {
+	if len(visible) == 0 {
+		return []domain.Workout{}, nil
+	}
 	var rows []workoutRow
-	q := withExercises(s.db.NewSelect().Model(&rows)).Where("w.user_id = ?", userID).OrderExpr("w.started_at DESC, w.id DESC").Limit(limit)
+	q := withExercises(s.db.NewSelect().Model(&rows)).Where("w.user_id = ?", userID).Where(visibleAs+" IN (?)", bun.List(visible)).
+		OrderExpr("w.started_at DESC, w.id DESC").Limit(limit)
 	if after != "" {
 		q = q.Where("(w.started_at, w.id) < (SELECT a.started_at, a.id FROM workouts AS a WHERE a.id = ? AND a.user_id = ?)", after, userID)
 	}
@@ -98,6 +105,14 @@ func workouts(rows []workoutRow) []domain.Workout {
 		ws[i] = r.domain()
 	}
 	return ws
+}
+
+func (s *Store) FindWorkout(ctx context.Context, id string) (domain.Workout, error) {
+	var w workoutRow
+	if err := withExercises(s.db.NewSelect().Model(&w)).Where("w.id = ?", id).Scan(ctx); err != nil {
+		return domain.Workout{}, mapErr(err)
+	}
+	return w.domain(), nil
 }
 
 func (s *Store) GetWorkout(ctx context.Context, userID, id string) (domain.Workout, error) {

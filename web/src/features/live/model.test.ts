@@ -98,6 +98,7 @@ describe("live workout", () => {
         startedAt: "2026-11-20T18:00:00Z",
         endedAt: "2026-11-20T19:00:00Z",
         volumeG: 500000,
+        visibility: "private",
         exercises: [{ exerciseId: "bench", notes: "", exercise: bench, sets: [set] }],
         records: [],
       },
@@ -108,8 +109,8 @@ describe("live workout", () => {
     expect(l.rest).toBeUndefined();
     expect(recordsOf(l, 0)).toEqual([]);
     expect(elapsedS(l, t0)).toBe(3600);
-    const w = toWorkout(l, l.edit!.title, l.edit!.notes, l.edit!.endedAt);
-    expect(w).toMatchObject({ title: "Push", notes: "felt good", routineId: "r1", startedAt: "2026-11-20T18:00:00.000Z", endedAt: "2026-11-20T19:00:00.000Z" });
+    const w = toWorkout(l, l.edit!.title, l.edit!.notes, l.edit!.visibility, l.edit!.endedAt);
+    expect(w).toMatchObject({ title: "Push", notes: "felt good", visibility: "private", routineId: "r1", startedAt: "2026-11-20T18:00:00.000Z", endedAt: "2026-11-20T19:00:00.000Z" });
     expect(w.exercises[0].sets.map((s) => s.weightG)).toEqual([100000, 105000]);
   });
 
@@ -157,7 +158,7 @@ describe("live workout", () => {
     );
     expect(volumeOf(l)).toBe(102058 * 5);
     expect(doneSets(l)).toBe(3);
-    const w = toWorkout(l, "Push", "", t0 + 3_600_000);
+    const w = toWorkout(l, "Push", "", "", t0 + 3_600_000);
     expect(w.routineId).toBe("r1");
     expect(w.endedAt).toBe(new Date(t0 + 3_600_000).toISOString());
     // fly has no done set: left out, and plank's superset of one is no superset.

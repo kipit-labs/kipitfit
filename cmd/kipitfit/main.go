@@ -23,6 +23,7 @@ import (
 	librarysvc "github.com/kipit-labs/kipitfit/internal/usecase/library"
 	"github.com/kipit-labs/kipitfit/internal/usecase/records"
 	"github.com/kipit-labs/kipitfit/internal/usecase/routines"
+	"github.com/kipit-labs/kipitfit/internal/usecase/social"
 	"github.com/kipit-labs/kipitfit/internal/usecase/workouts"
 	"github.com/kipit-labs/kipitfit/web"
 )
@@ -126,6 +127,7 @@ func wire(ctx context.Context, cfg config.Config, st *sqlite.Store, m domain.Med
 	}
 	ex := exercises.NewService(st)
 	rec := records.NewService(st, ex)
+	soc := social.NewService(st, st)
 	mux := http.NewServeMux()
 	mux.Handle("/api/", httpdelivery.New(httpdelivery.Services{
 		Auth:      authSvc,
@@ -133,7 +135,8 @@ func wire(ctx context.Context, cfg config.Config, st *sqlite.Store, m domain.Med
 		Library:   lib,
 		Records:   rec,
 		Routines:  routines.NewService(st, ex),
-		Workouts:  workouts.NewService(st, st, ex, rec),
+		Social:    soc,
+		Workouts:  workouts.NewService(st, st, ex, rec, soc),
 	}, cfg, log))
 	mux.Handle("/", web.Handler())
 	return httpdelivery.RealIP(cfg.RealIPHeader, cfg.TrustedProxies)(httpdelivery.SecureHeaders(mux, cfg.CookieSecure)), lib, nil

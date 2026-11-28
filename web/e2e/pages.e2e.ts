@@ -41,7 +41,7 @@ test("every page and tab opens, with a routine trained", async ({ page, account:
   await page.getByRole("dialog", { name: "Finish workout" }).getByRole("button", { name: "Save workout" }).click();
   await expect(page.getByText("Workout saved")).toBeVisible();
 
-  for (const path of ["/feed", "/workout", "/exercises", "/history", "/progress", "/me"]) {
+  for (const path of ["/feed", "/workout", "/exercises", "/history", "/progress", "/me", "/friends"]) {
     await page.goto(path);
     await renders(page, title(page));
   }
@@ -63,6 +63,8 @@ test("the signed-out pages and the admin's profile open", async ({ page, baseURL
   const email = `e2e-${crypto.randomUUID()}@e2e.test`;
   await page.goto(await inviteLink(baseURL, email));
   await renders(page, page.getByRole("heading", { name: "Join kipitfit" }));
+  await page.goto("/register");
+  await renders(page, page.getByRole("heading", { name: "Create your account" }));
   await page.goto("/");
   await renders(page, page.getByRole("heading", { name: "Sign in" }));
 

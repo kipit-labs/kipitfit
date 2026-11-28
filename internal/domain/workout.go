@@ -14,12 +14,16 @@ type Workout struct {
 	ID     string `json:"id"`
 	UserID string `json:"-"`
 	// RoutineID is the routine it started from, "" for none.
-	RoutineID string            `json:"routineId,omitempty"`
-	Title     string            `json:"title"`
-	Notes     string            `json:"notes"`
-	StartedAt time.Time         `json:"startedAt"`
-	EndedAt   time.Time         `json:"endedAt"`
-	VolumeG   int               `json:"volumeG"`
+	RoutineID string    `json:"routineId,omitempty"`
+	Title     string    `json:"title"`
+	Notes     string    `json:"notes"`
+	StartedAt time.Time `json:"startedAt"`
+	EndedAt   time.Time `json:"endedAt"`
+	VolumeG   int       `json:"volumeG"`
+	// Visibility is who sees it; "" follows the owner's.
+	Visibility Visibility `json:"visibility"`
+	// Owner is set when the viewer isn't the owner.
+	Owner     *Person           `json:"owner,omitempty"`
 	CreatedAt time.Time         `json:"-"`
 	UpdatedAt time.Time         `json:"-"`
 	Exercises []WorkoutExercise `json:"exercises,omitempty"`
@@ -99,10 +103,13 @@ type WorkoutRepository interface {
 	// PutWorkout creates the workout or replaces it (exercises and sets too),
 	// in one transaction; ErrNotFound when the id is another user's.
 	PutWorkout(ctx context.Context, w Workout) (Workout, error)
-	// ListWorkouts returns up to limit of the user's workouts with their
+	// ListWorkouts returns up to limit of the user's workouts whose
+	// visibility (their own, else the owner's) is one of visible, with their
 	// exercises and sets, newest first, started before the workout after (""
 	// for the newest).
-	ListWorkouts(ctx context.Context, userID, after string, limit int) ([]Workout, error)
+	ListWorkouts(ctx context.Context, userID string, visible []Visibility, after string, limit int) ([]Workout, error)
+	// FindWorkout returns any user's workout; the caller checks who may see it.
+	FindWorkout(ctx context.Context, id string) (Workout, error)
 	// WorkoutsSince returns the user's workouts started at or after from, with
 	// their exercises and sets, oldest first.
 	WorkoutsSince(ctx context.Context, userID string, from time.Time) ([]Workout, error)
