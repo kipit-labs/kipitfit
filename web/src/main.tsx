@@ -77,7 +77,8 @@ createRoot(document.getElementById("root")!).render(
       <QueryClientProvider client={queryClient}>
         <TooltipProvider>
           <RouterProvider router={router} />
-          <Toaster />
+          {/* Top on phones too: the bottom holds the tabs and, during a workout, the rest timer. */}
+          <Toaster position="top-center" />
         </TooltipProvider>
       </QueryClientProvider>
     </ThemeProvider>
