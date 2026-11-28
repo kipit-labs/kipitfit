@@ -13,16 +13,13 @@ import { api, type LoggedWorkout, type Unit } from "@/lib/api";
 import { useMe } from "@/lib/auth";
 import { errorMessage } from "@/lib/errors";
 import { setLabels, setText } from "@/lib/sets";
-import { formatDuration, formatWeight } from "@/lib/units";
-import { currentLanguage } from "@/i18n";
+import { formatDuration, formatWeight, formatWhen as when } from "@/lib/units";
 
 import { ExerciseThumb } from "@/features/exercises/ExerciseMedia";
 import { PageTitle } from "@/features/layout/Layout";
 import { RecordBadge, RecordMark } from "@/features/progress/RecordBadge";
 import { useStartWorkout } from "@/features/workout/StartWorkout";
 
-const when = (iso: string) =>
-  new Date(iso).toLocaleString(currentLanguage(), { weekday: "short", day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" });
 const durationOf = (w: LoggedWorkout) => formatDuration(Math.round((Date.parse(w.endedAt) - Date.parse(w.startedAt)) / 1000));
 const setCount = (w: LoggedWorkout) => w.exercises.reduce((n, e) => n + e.sets.length, 0);
 
@@ -105,7 +102,7 @@ export function WorkoutCard({ workout: w, unit }: { workout: LoggedWorkout; unit
   );
 }
 
-function Facts({ workout: w, unit }: { workout: LoggedWorkout; unit: Unit }) {
+export function Facts({ workout: w, unit }: { workout: LoggedWorkout; unit: Unit }) {
   const { t } = useTranslation();
   const facts = [
     [t("live.duration"), durationOf(w)],

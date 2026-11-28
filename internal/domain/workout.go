@@ -108,6 +108,10 @@ type WorkoutRepository interface {
 	// exercises and sets, newest first, started before the workout after (""
 	// for the newest).
 	ListWorkouts(ctx context.Context, userID string, visible []Visibility, after string, limit int) ([]Workout, error)
+	// ListFeed returns up to limit workouts of the user's friends that they
+	// share with friends or everyone, loaded like ListWorkouts, newest first,
+	// started before the workout after ("" for the newest).
+	ListFeed(ctx context.Context, userID, after string, limit int) ([]Workout, error)
 	// FindWorkout returns any user's workout; the caller checks who may see it.
 	FindWorkout(ctx context.Context, id string) (Workout, error)
 	// WorkoutsSince returns the user's workouts started at or after from, with

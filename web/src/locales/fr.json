@@ -35,7 +35,11 @@
   },
   "feed": {
     "emptyTitle": "Rien pour l'instant",
-    "emptyDescription": "Les séances de vos amis s'afficheront ici."
+    "emptyDescription": "Les séances de vos amis apparaîtront ici une fois ajoutés.",
+    "addFriends": "Ajouter des amis",
+    "moreExercises_one": "+{{count}} autre exercice",
+    "moreExercises_many": "+{{count}} autres exercices",
+    "moreExercises_other": "+{{count}} autres exercices"
   },
   "workout": {
     "library": "Bibliothèque d'exercices",

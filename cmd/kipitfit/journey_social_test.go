@@ -76,6 +76,19 @@ func TestJourneyFriends(t *testing.T) {
 	if len(page.Workouts) != 2 || page.Workouts[0].Owner != nil || len(page.Workouts[0].Records) == 0 {
 		t.Errorf("Ana sees %+v", page.Workouts)
 	}
+	var feed struct {
+		Workouts []sharedWorkout
+		Next     string
+	}
+	want(t, "Bo's feed", bo.do("GET", "/api/feed", nil, &feed), http.StatusOK)
+	if len(feed.Workouts) != 1 || feed.Workouts[0].ID != shared || feed.Workouts[0].Owner.Name != "Ana" || feed.Next != "" {
+		t.Errorf("Bo's feed = %+v", feed)
+	}
+	feed.Workouts = nil
+	ana.do("GET", "/api/feed", nil, &feed)
+	if len(feed.Workouts) != 0 {
+		t.Errorf("Ana's own workouts in her feed: %+v", feed.Workouts)
+	}
 	want(t, "Bo edits it", bo.do("PUT", "/api/workouts/"+shared, map[string]any{
 		"title": "Mine", "startedAt": at, "endedAt": at.Add(time.Hour),
 		"exercises": []map[string]any{{"exerciseId": bench.ID, "sets": []map[string]any{set(1000, 1)}}},
@@ -83,4 +96,9 @@ func TestJourneyFriends(t *testing.T) {
 
 	want(t, "unfriend", bo.do("DELETE", "/api/friends/"+anaMe.ID, nil, nil), http.StatusNoContent)
 	want(t, "after unfriending", bo.do("GET", "/api/workouts/"+shared, nil, nil), http.StatusNotFound)
+	feed.Workouts = nil
+	bo.do("GET", "/api/feed", nil, &feed)
+	if len(feed.Workouts) != 0 {
+		t.Errorf("Bo's feed after unfriending: %+v", feed.Workouts)
+	}
 }

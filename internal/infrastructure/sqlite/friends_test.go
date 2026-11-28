@@ -120,3 +120,55 @@ func TestWorkoutVisibility(t *testing.T) {
 		t.Errorf("find unknown: %v", err)
 	}
 }
+
+// The feed is friends' workouts they share with friends or everyone, newest
+// first, a page at a time; never the viewer's own, nor a stranger's.
+func TestFeed(t *testing.T) {
+	ctx := context.Background()
+	s := newStore(t)
+	me, _ := s.CreateUser(ctx, domain.User{Email: "me@b.c", PasswordHash: "h"})
+	ana, _ := s.CreateUser(ctx, domain.User{Email: "ana@b.c", PasswordHash: "h"})
+	bo, _ := s.CreateUser(ctx, domain.User{Email: "bo@b.c", PasswordHash: "h"})
+	cy, _ := s.CreateUser(ctx, domain.User{Email: "cy@b.c", PasswordHash: "h", Visibility: domain.VisibilityPublic})
+	for _, u := range []domain.User{ana, bo} {
+		if err := s.CreateFriendship(ctx, domain.Friendship{RequesterID: u.ID, AddresseeID: me.ID}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := s.AcceptFriendship(ctx, ana.ID, me.ID); err != nil { // bo's request stays pending
+		t.Fatal(err)
+	}
+	if _, err := s.SyncLibrary(ctx, "v1", []domain.Exercise{libraryRow("bench", "Bench Press")}); err != nil {
+		t.Fatal(err)
+	}
+	lib, _ := s.ListExercises(ctx, me.ID)
+	start := time.Date(2026, 11, 20, 18, 0, 0, 0, time.UTC)
+	n := 0
+	put := func(u domain.User, v domain.Visibility) string {
+		n++
+		at := start.Add(time.Duration(n) * time.Hour)
+		w, err := s.PutWorkout(ctx, domain.Workout{ID: ids.New(), UserID: u.ID, Title: "W", StartedAt: at, EndedAt: at, Visibility: v,
+			Exercises: []domain.WorkoutExercise{{ExerciseID: lib[0].ID, Sets: []domain.WorkoutSet{{Type: domain.SetNormal, WeightG: ptr(1), Reps: ptr(1)}}}}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return w.ID
+	}
+	first := put(ana, "")
+	put(ana, domain.VisibilityPrivate)
+	put(me, domain.VisibilityPublic)
+	put(bo, domain.VisibilityPublic)
+	put(cy, "")
+	last := put(ana, domain.VisibilityPublic)
+
+	ws, err := s.ListFeed(ctx, me.ID, "", 1)
+	if err != nil || len(ws) != 1 || ws[0].ID != last || len(ws[0].Exercises) != 1 {
+		t.Fatalf("first page = %+v, %v", ws, err)
+	}
+	if ws, _ = s.ListFeed(ctx, me.ID, last, 20); len(ws) != 1 || ws[0].ID != first {
+		t.Fatalf("next page = %+v", ws)
+	}
+	if ws, _ = s.ListFeed(ctx, cy.ID, "", 20); len(ws) != 0 {
+		t.Fatalf("cy has no friends: %+v", ws)
+	}
+}

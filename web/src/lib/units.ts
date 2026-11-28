@@ -12,11 +12,12 @@ export function parseWeight(text: string, unit: Unit): number | null | undefined
   return Math.round(n * (unit === "kg" ? 1000 : gramsPerLb));
 }
 
+const uiLanguage = () => (i18n.language === "fr" ? "fr" : "en");
+
 /** n in the UI language: "6,505.5" in English, "6 505,5" in French. Fields pass grouping false, so what
  * they show parses back (parseNumber takes "," or "."). */
 export function formatNumber(n: number, opts: Intl.NumberFormatOptions = {}, grouping = true): string {
-  const lang = i18n.language === "fr" ? "fr" : "en";
-  return new Intl.NumberFormat(lang, { maximumFractionDigits: 2, useGrouping: grouping, ...opts }).format(n);
+  return new Intl.NumberFormat(uiLanguage(), { maximumFractionDigits: 2, useGrouping: grouping, ...opts }).format(n);
 }
 
 /** Grams as a number in unit: kg to 0.01, lb to 0.5. */
@@ -53,6 +54,10 @@ export function parseDuration(text: string): number | null | undefined {
 }
 
 /** Seconds as m:ss, or h:mm:ss from an hour. */
+/** When a workout started, e.g. "Fri, Nov 20, 2026, 6:00 PM", in the UI language. */
+export const formatWhen = (iso: string) =>
+  new Date(iso).toLocaleString(uiLanguage(), { weekday: "short", day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" });
+
 export function formatDuration(s: number): string {
   const h = Math.floor(s / 3600);
   const m = Math.floor((s % 3600) / 60);

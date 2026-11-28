@@ -35,7 +35,10 @@
   },
   "feed": {
     "emptyTitle": "Nothing here yet",
-    "emptyDescription": "Your friends' workouts will show up here."
+    "emptyDescription": "Your friends' workouts will show up here once you add them.",
+    "addFriends": "Add friends",
+    "moreExercises_one": "+{{count}} more exercise",
+    "moreExercises_other": "+{{count}} more exercises"
   },
   "workout": {
     "library": "Exercise library",
