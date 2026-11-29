@@ -5,7 +5,6 @@ import (
 	"errors"
 	"net"
 	"net/netip"
-	"net/url"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -95,15 +94,6 @@ func Load() (Config, error) {
 		return c, errors.New("KIPITFIT_LOCAL_LOGIN=false needs KIPITFIT_OIDC_ISSUER: no one could sign in")
 	}
 	return c, nil
-}
-
-// OIDCProvider names the provider on the sign-in page: its host.
-func (c Config) OIDCProvider() string {
-	u, err := url.Parse(c.OIDCIssuer)
-	if err != nil {
-		return ""
-	}
-	return u.Host
 }
 
 func (c Config) DBPath() string {

@@ -52,6 +52,8 @@ export type Plates = { barG: number; platesG: number[] };
 export type User = {
   id: string;
   email: string;
+  /** Who the user is at the provider, for an account it made: their passkeys and password are there. */
+  subject?: string;
   name: string;
   isAdmin: boolean;
   /** "" until the user picks one. */
@@ -300,7 +302,8 @@ export const api = {
   register: (b: { email: string; name: string; password: string }) => send<User>("POST", "/auth/register", b),
   /** redirect: the provider's sign-out, to send the browser to, for a session signed in there. */
   logout: () => send<{ redirect: string } | undefined>("POST", "/auth/logout"),
-  deleteMe: (password: string) => send<void>("DELETE", "/me", { password }),
+  /** password is "" for an account the provider made: a fresh sign-in there confirms instead. */
+  deleteMe: (password = "") => send<void>("DELETE", "/me", { password }),
   acceptInvite: (b: { token: string; name: string; password: string }) => send<User>("POST", "/invites/accept", b),
   updateMe: (b: Partial<Pick<User, "name" | "language" | "unit" | "visibility"> & { plates: Plates; pushMuted: PushKind[] }>) =>
     send<User>("PATCH", "/me", b),

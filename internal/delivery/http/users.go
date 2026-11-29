@@ -69,7 +69,7 @@ func (a *API) deleteMe(w http.ResponseWriter, r *http.Request) {
 	var b struct {
 		Password string `json:"password"`
 	}
-	if a.retyped(w, r, &b, func() error { return a.auth.DeleteMe(r.Context(), user(r), b.Password) }) {
+	if a.retyped(w, r, &b, func() error { return a.auth.DeleteMe(r.Context(), user(r), sessionToken(r), b.Password) }) {
 		a.setSessionCookie(w, "", -1)
 		w.WriteHeader(http.StatusNoContent)
 	}

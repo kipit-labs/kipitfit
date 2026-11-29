@@ -84,7 +84,7 @@ func newAPIWith(t *testing.T, mailer domain.Mailer, set func(*config.Config)) (*
 		t.Fatal(err)
 	}
 	authSvc := auth.NewService(st, security.NewBcryptHasher(0), st, pk, mailer, cfg.SetupToken, cfg.AppURL, cfg.RegistrationEnabled,
-		auth.OIDC{Provider: cfg.OIDCProvider(), LocalOff: cfg.LocalLoginOff}, log)
+		auth.OIDC{Provider: cfg.OIDCIssuer, LocalOff: cfg.LocalLoginOff}, log)
 	if err := authSvc.InitAuth(context.Background()); err != nil {
 		t.Fatal(err)
 	}

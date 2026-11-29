@@ -155,7 +155,7 @@ export function Login() {
       subtitle={t("auth.loginSubtitle")}
       footer={open && <Switch question={t("auth.noAccount")} to="/register" link={t("auth.registerLink")} />}
     >
-      {state?.oidc && <ProviderSignIn provider={state.oidc} local={local} />}
+      {state?.oidc && <ProviderSignIn provider={new URL(state.oidc).host} local={local} />}
       {local && (
         <Form
           onSubmit={() => login.mutate({ email, password })}

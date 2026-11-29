@@ -113,7 +113,7 @@ func TestOIDCLocalLoginOff(t *testing.T) {
 		SetupRequired, LocalLogin bool
 		OIDC                      string
 	}
-	if _ = json.Unmarshal(w.Body.Bytes(), &st); st.SetupRequired || st.LocalLogin || !strings.HasPrefix(st.OIDC, "127.0.0.1:") {
+	if _ = json.Unmarshal(w.Body.Bytes(), &st); st.SetupRequired || st.LocalLogin || !strings.HasPrefix(st.OIDC, "http://127.0.0.1:") {
 		t.Errorf("state = %s", w.Body)
 	}
 	for path, body := range map[string]string{

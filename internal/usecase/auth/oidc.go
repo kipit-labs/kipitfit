@@ -4,13 +4,14 @@ import (
 	"context"
 	"errors"
 	"strings"
+	"time"
 
 	"github.com/kipit-labs/kipitfit/internal/domain"
 )
 
 // OIDC is signing in at an OpenID Connect provider (kipitid).
 type OIDC struct {
-	// Provider names it on the sign-in page; "" when there is none.
+	// Provider is its issuer URL: the sign-in page names its host, the account page links there. "" when there is none.
 	Provider string
 	// LocalOff turns password and passkey sign-in off: the provider is the only way in, so its bans and sign-outs
 	// hold here too.
@@ -22,6 +23,9 @@ var (
 	// Emails at kipitid aren't verified: an account made here is never taken over by someone using its email there.
 	ErrOIDCEmailTaken   = domain.Coded(domain.ErrConflict, "oidc_email_taken", "an account with this email already exists here")
 	ErrOIDCEmailMissing = domain.Coded(domain.ErrInvalid, "oidc_email_missing", "the sign-in provider sent no valid email address")
+	ErrReauthRequired   = domain.Coded(domain.ErrForbidden, "reauth_required", "sign in again at the provider first")
+	// The provider holds the passkeys of the accounts it made: they sign in there, not here.
+	ErrPasskeysAtProvider = domain.Coded(domain.ErrForbidden, "passkeys_at_provider", "manage passkeys at the sign-in provider")
 )
 
 // Identity is someone the provider vouched for, from its ID token.
@@ -30,6 +34,8 @@ type Identity struct {
 	// Admin is what the provider's groups say: it replaces the user's admin rights at every sign-in.
 	Admin   bool
 	IDToken string
+	// AuthTime is when the provider last checked who signs in: zero when it doesn't say.
+	AuthTime time.Time
 }
 
 // SignInOIDC signs in the user the provider knows as id.Subject, creating them on their first sign-in, and returns
@@ -50,8 +56,32 @@ func (s *Service) SignInOIDC(ctx context.Context, id Identity) (domain.User, str
 		u.IsAdmin = id.Admin
 	}
 	_ = s.users.DeleteExpiredSessions(ctx)
-	token, err := s.startSession(ctx, u.ID, id.IDToken)
+	// No auth time counts as checked now, and one ahead of our clock as now: never fresh for longer.
+	authAt := s.now()
+	if !id.AuthTime.IsZero() && id.AuthTime.Before(authAt) {
+		authAt = id.AuthTime
+	}
+	token, err := s.startSession(ctx, u.ID, id.IDToken, authAt)
 	return u, token, err
+}
+
+// reauthWindow is how long after the provider checked who signed in an account without a password can delete itself.
+const reauthWindow = 10 * time.Minute
+
+// checkFresh is the password check of an account without one: the session must come from a sign-in at the provider
+// within reauthWindow.
+func (s *Service) checkFresh(ctx context.Context, me domain.User, sessionToken string) error {
+	sess, err := s.users.GetSession(ctx, hashToken(sessionToken))
+	if errors.Is(err, domain.ErrNotFound) {
+		return ErrReauthRequired
+	}
+	if err != nil {
+		return err
+	}
+	if sess.UserID != me.ID || sess.AuthAt.IsZero() || s.now().Sub(sess.AuthAt) > reauthWindow {
+		return ErrReauthRequired
+	}
+	return nil
 }
 
 func (s *Service) createOIDCUser(ctx context.Context, id Identity) (domain.User, error) {

@@ -81,12 +81,18 @@ func (c *ceremonies) take(id string) (ceremony, bool) {
 }
 
 func (s *Service) Passkeys(ctx context.Context, me domain.User) ([]domain.Passkey, error) {
+	if me.Subject != "" {
+		return nil, ErrPasskeysAtProvider
+	}
 	return s.passkeys.ListPasskeys(ctx, me.ID)
 }
 
 // BeginPasskey starts adding a passkey to me's account, once me typed the password again: a stolen session alone
 // can't add a way back in.
 func (s *Service) BeginPasskey(ctx context.Context, me domain.User, password string) (PasskeyPrompt, error) {
+	if me.Subject != "" {
+		return PasskeyPrompt{}, ErrPasskeysAtProvider
+	}
 	if s.verifier == nil {
 		return PasskeyPrompt{}, ErrPasskeysOff
 	}
@@ -106,6 +112,9 @@ func (s *Service) BeginPasskey(ctx context.Context, me domain.User, password str
 
 // FinishPasskey keeps the passkey the browser made for the ceremony, under name.
 func (s *Service) FinishPasskey(ctx context.Context, me domain.User, ceremonyID, name string, response []byte) (domain.Passkey, error) {
+	if me.Subject != "" {
+		return domain.Passkey{}, ErrPasskeysAtProvider
+	}
 	name = strings.TrimSpace(name)
 	if name == "" || utf8.RuneCountInString(name) > maxPasskeyNameLen {
 		return domain.Passkey{}, ErrPasskeyName
@@ -128,6 +137,9 @@ func (s *Service) FinishPasskey(ctx context.Context, me domain.User, ceremonyID,
 }
 
 func (s *Service) DeletePasskey(ctx context.Context, me domain.User, id string) error {
+	if me.Subject != "" {
+		return ErrPasskeysAtProvider
+	}
 	return s.passkeys.DeletePasskey(ctx, me.ID, id)
 }
 

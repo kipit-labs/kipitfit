@@ -92,7 +92,10 @@ Environment variables, all optional:
 the `groups` claim makes the person admin (`admin` or `kipitfit:admin`) or not at every sign-in. Signing out of
 kipitfit signs out of the provider too. kipitid doesn't verify emails yet, so a first sign-in with the email of an
 account made here is refused ("an account with this email already exists here") instead of linking the two; linking
-an existing account by its password comes later.
+an existing account by its password comes later. An account kipitid made has no password: its passkeys are kipitid's
+(the account page links there, `/api/passkeys` answers `passkeys_at_provider`), and deleting it needs a sign-in at
+kipitid in the last 10 minutes, going by the ID token's `auth_time`, else `reauth_required` and the page offers
+"Sign in again" (`prompt=login`).
 
 ## Exercise pictures
 
@@ -146,21 +149,21 @@ summary, `card.png`, URLs from `KIPITFIT_APP_URL`), so chat apps show a preview.
 | Method | Path | Auth | Does |
 |---|---|---|---|
 | GET | `/api/health` | none | 204 when up. |
-| GET | `/api/auth/state` | none | `{setupRequired, registrationOpen, passkeys, mail, oidc?, localLogin, user?}`; `oidc` is the provider's host. |
+| GET | `/api/auth/state` | none | `{setupRequired, registrationOpen, passkeys, mail, oidc?, localLogin, user?}`; `oidc` is the provider's issuer URL. |
 | POST | `/api/auth/setup` | setup token | `{setupToken, email, name, password}`: creates the first admin and signs in. |
 | POST | `/api/auth/login` | none | `{email, password}`: signs in. 10 failures per IP per 15 minutes, then 429. |
 | POST | `/api/auth/passkey/begin` | none | Starts a passkey sign-in: `{ceremony, options}`, options for `navigator.credentials.get`. `400` `passkeys_off` at an IP address. |
 | POST | `/api/auth/passkey/finish` | none | `{ceremony, credential}`: signs in the passkey's owner; `401` `passkey_unknown`. Same limiter as sign-in. |
 | POST | `/api/auth/register` | none | `{email, name, password}`: creates an account and signs in; `403` `registration_closed` unless `KIPITFIT_REGISTRATION_ENABLED` (and before the admin exists). Same limiter as sign-in. |
 | POST | `/api/auth/logout` | none | Ends the session: `204`, or `200` `{redirect}` for a session signed in at the provider, where the page sends the browser to sign out there too. |
-| GET | `/api/auth/oidc/start` | none | `?next=/page`: sends the browser to the provider to sign in. |
+| GET | `/api/auth/oidc/start` | none | `?next=/page`: sends the browser to the provider to sign in; `&prompt=login` asks it to check who it is again. |
 | GET | `/api/auth/oidc/callback` | the provider's code | Signs in or makes the account, then lands on `next`; a failure lands on `/?error=<code>`. |
 | POST | `/api/auth/forgot` | none | `{email}`: mails a one-hour reset link if an account uses it; `204` either way. 3 per address and 30 per IP an hour, then 429. `400` `mail_off` without SMTP. |
 | POST | `/api/auth/reset` | none | `{token, password}`: sets the new password, signs out every session and signs in; `400` `invalid_reset`. Same limiter as sign-in. |
 | POST | `/api/invites/accept` | invite token | `{token, name, password}`: creates the invited account and signs in. |
 | GET | `/api/me` | session | The signed-in user. |
 | PATCH | `/api/me` | session | `{name?, language?, unit?, visibility?, plates?, pushMuted?}` (`plates` `{barG, platesG}`: the bar and plate sizes you own, `plates_invalid` outside a 0–100 kg bar and 1–20 sizes; `null` on the user is the standard set of their unit): visibility (who sees your workouts) `private`, `friends` (the default) or `public`; language `""`, `en` or `fr`; unit `kg` or `lb`; `pushMuted` the notification kinds turned off (`rest`, `kudos`, `comment`, `friend`; `push_kind_invalid`). |
-| DELETE | `/api/me` | session | `{password}`: deletes your account and everything of yours (workouts, routines, exercises, measurements, friendships, kudos, comments, devices) and signs you out. `wrong_password` (counts against the IP like a failed sign-in); `last_admin` while you're the only admin and others remain. |
+| DELETE | `/api/me` | session | `{password}` (`""` for an account kipitid made, which needs a fresh sign-in there instead: `reauth_required`): deletes your account and everything of yours (workouts, routines, exercises, measurements, friendships, kudos, comments, devices) and signs you out. `wrong_password` (counts against the IP like a failed sign-in); `last_admin` while you're the only admin and others remain. |
 | GET | `/api/sessions` | session | Your signed-in browsers, last used first: `[{id, userAgent, createdAt, lastSeenAt?, current}]`. |
 | DELETE | `/api/sessions/{id}` | session | Signs that browser out; this one's clears the cookie. |
 | DELETE | `/api/sessions` | session | Signs out every browser of yours but this one. |

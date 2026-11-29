@@ -42,11 +42,16 @@ var (
 	ErrLastAdmin     = domain.Coded(domain.ErrConflict, "last_admin", "make someone else admin first: the others need one")
 )
 
-// DeleteMe deletes me's account and all its data, once me gives the password. The only admin can't go while others
+// DeleteMe deletes me's account and all its data, once me gives the password, or for an account without one, right
+// after signing in again at the provider (sessionToken is the session's). The only admin can't go while others
 // remain: they'd have no one to invite people or make admins.
-func (s *Service) DeleteMe(ctx context.Context, me domain.User, password string) error {
-	if err := s.CheckPassword(me, password); err != nil {
-		return err
+func (s *Service) DeleteMe(ctx context.Context, me domain.User, sessionToken, password string) error {
+	check := s.CheckPassword(me, password)
+	if me.PasswordHash == "" {
+		check = s.checkFresh(ctx, me, sessionToken)
+	}
+	if check != nil {
+		return check
 	}
 	if me.IsAdmin {
 		us, err := s.users.ListUsers(ctx)

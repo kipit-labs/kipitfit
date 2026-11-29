@@ -119,7 +119,9 @@
     "deleteAccount": "Supprimer mon compte",
     "deleteConfirmTitle": "Supprimer votre compte ?",
     "deleteConfirmDescription": "Vos séances, routines, exercices, mesures, amis, kudos et commentaires partent avec, sans retour possible. Exportez vos données d'abord pour les garder. Saisissez votre mot de passe pour confirmer.",
+    "deleteConfirmProviderDescription": "Vos séances, programmes, exercices, mesures, amis, kudos et commentaires partent avec, et c'est définitif. Exportez vos données d'abord pour les garder. Il faudra peut-être vous reconnecter sur {{provider}} pour confirmer.",
     "deleteForever": "Supprimer définitivement",
+    "signInAgain": "Se reconnecter",
     "sessions": {
       "title": "Appareils connectés",
       "description": "Déconnectez un téléphone ou un ordinateur perdu ou que vous n'utilisez plus.",
@@ -149,7 +151,8 @@
       "deleteDescription": "Elle ne vous connectera plus. Supprimez-la aussi de l'appareil qui la garde.",
       "deleted": "Clé d'accès retirée",
       "deleteFailed": "Impossible de retirer la clé d'accès",
-      "unsupported": "Ce navigateur ne peut pas utiliser de clé d'accès ici."
+      "unsupported": "Ce navigateur ne peut pas utiliser de clé d'accès ici.",
+      "atProvider": "Gérer vos clés d'accès sur {{provider}}"
     },
     "inviteEmailed": "Envoyée par e-mail à {{email}}. Le lien, affiché une seule fois :"
   },
@@ -457,7 +460,9 @@
     "passkey_unknown": "Cette clé d'accès est inconnue ici : elle a peut-être été supprimée.",
     "passkey_name_invalid": "Donnez un nom à la clé d'accès, {{max}} caractères au plus.",
     "mail_off": "Ce serveur n'envoie pas d'e-mail : demandez à un admin de réinitialiser votre mot de passe.",
-    "invalid_reset": "Ce lien de réinitialisation est invalide, utilisé ou expiré. Demandez-en un nouveau."
+    "invalid_reset": "Ce lien de réinitialisation est invalide, utilisé ou expiré. Demandez-en un nouveau.",
+    "reauth_required": "Par sécurité, reconnectez-vous avant de supprimer votre compte.",
+    "passkeys_at_provider": "Vos clés d'accès sont gérées par votre fournisseur de connexion."
   },
   "records": {
     "pr": "Record",
