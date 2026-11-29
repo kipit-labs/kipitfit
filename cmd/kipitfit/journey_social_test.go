@@ -46,13 +46,13 @@ func TestJourneyFriends(t *testing.T) {
 	bo.do("GET", "/api/me", nil, &boMe)
 
 	var p profile
-	want(t, "look Ana up", bo.do("GET", "/api/users/"+anaMe.ID, nil, &p), http.StatusOK)
+	want(t, "look Ana up", bo.do("GET", "/api/social/people/"+anaMe.ID, nil, &p), http.StatusOK)
 	if p.User.Name != "Ana" || p.Relation != "none" || p.CanView || p.Visibility != "friends" {
 		t.Fatalf("Ana as Bo sees her = %+v", p)
 	}
-	want(t, "request", bo.do("PUT", "/api/friends/"+anaMe.ID, nil, nil), http.StatusOK)
+	want(t, "request", bo.do("PUT", "/api/social/friends/"+anaMe.ID, nil, nil), http.StatusOK)
 	var conns struct{ Friends, Incoming, Outgoing []person }
-	ana.do("GET", "/api/friends", nil, &conns)
+	ana.do("GET", "/api/social/connections", nil, &conns)
 	if len(conns.Incoming) != 1 || conns.Incoming[0].ID != boMe.ID || len(conns.Friends) != 0 {
 		t.Fatalf("Ana's connections = %+v", conns)
 	}
@@ -68,7 +68,7 @@ func TestJourneyFriends(t *testing.T) {
 	}, nil), http.StatusOK)
 	want(t, "before Ana accepts", bo.do("GET", "/api/workouts/"+shared, nil, nil), http.StatusNotFound)
 
-	want(t, "accept", ana.do("PUT", "/api/friends/"+boMe.ID, nil, nil), http.StatusOK)
+	want(t, "accept", ana.do("PUT", "/api/social/friends/"+boMe.ID, nil, nil), http.StatusOK)
 	var w sharedWorkout
 	want(t, "Ana's workout", bo.do("GET", "/api/workouts/"+shared, nil, &w), http.StatusOK)
 	if w.Owner == nil || w.Owner.ID != anaMe.ID || w.Owner.Name != "Ana" {
@@ -123,7 +123,7 @@ func TestJourneyFriends(t *testing.T) {
 		"exercises": []map[string]any{{"exerciseId": bench.ID, "sets": []map[string]any{set(1000, 1)}}},
 	}, nil), http.StatusNotFound)
 
-	want(t, "unfriend", bo.do("DELETE", "/api/friends/"+anaMe.ID, nil, nil), http.StatusNoContent)
+	want(t, "unfriend", bo.do("DELETE", "/api/social/friends/"+anaMe.ID, nil, nil), http.StatusNoContent)
 	want(t, "after unfriending", bo.do("GET", "/api/workouts/"+shared, nil, nil), http.StatusNotFound)
 	feed.Workouts = nil
 	bo.do("GET", "/api/feed", nil, &feed)
@@ -163,11 +163,8 @@ func TestJourneyPublicLink(t *testing.T) {
 	if len(cs) != 1 {
 		t.Errorf("comments = %+v", cs)
 	}
-	var p profile
-	want(t, "signed out, profile", anon.do("GET", "/api/users/"+anaMe.ID, nil, &p), http.StatusOK)
-	if p.Relation != "none" || p.CanView {
-		t.Errorf("profile = %+v", p)
-	}
+	// Her profile shares with friends only: signed out, there is none to see.
+	want(t, "signed out, profile", anon.do("GET", "/api/social/people/"+anaMe.ID, nil, nil), http.StatusNotFound, "not_found")
 	var page struct{ Workouts []sharedWorkout }
 	anon.do("GET", "/api/users/"+anaMe.ID+"/workouts", nil, &page)
 	if len(page.Workouts) != 1 || page.Workouts[0].ID != public {

@@ -10,6 +10,7 @@ import (
 	"io/fs"
 	"time"
 
+	"github.com/kipit-labs/kipitid/social"
 	"github.com/uptrace/bun"
 	"github.com/uptrace/bun/dialect/sqlitedialect"
 	"modernc.org/sqlite"
@@ -32,8 +33,8 @@ var (
 	_ domain.LibraryRepository       = (*Store)(nil)
 	_ domain.RoutineRepository       = (*Store)(nil)
 	_ domain.WorkoutRepository       = (*Store)(nil)
-	_ domain.FriendshipRepository    = (*Store)(nil)
-	_ domain.InteractionRepository   = (*Store)(nil)
+	_ social.Repo                    = (*Store)(nil)
+	_ social.InteractionRepo         = (*Store)(nil)
 	_ domain.MeasurementRepository   = (*Store)(nil)
 	_ domain.ImportMappingRepository = (*Store)(nil)
 	_ domain.PushRepository          = (*Store)(nil)
@@ -70,7 +71,7 @@ func createUser(ctx context.Context, db bun.IDB, u domain.User) (domain.User, er
 		u.Unit = domain.UnitKg
 	}
 	if u.Visibility == "" {
-		u.Visibility = domain.VisibilityFriends
+		u.Visibility = social.VisibilityFriends
 	}
 	row := newUserRow(u)
 	if _, err := db.NewInsert().Model(&row).Exec(ctx); err != nil {

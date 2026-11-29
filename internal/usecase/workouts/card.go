@@ -42,7 +42,7 @@ func (s *Service) Card(ctx context.Context, id string) (domain.WorkoutCard, erro
 	if err != nil {
 		return domain.WorkoutCard{}, err
 	}
-	owner, _, err := s.social.Visible(ctx, "", w.UserID)
+	owner, err := s.users.GetUser(ctx, w.UserID)
 	if err != nil {
 		return domain.WorkoutCard{}, err
 	}

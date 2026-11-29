@@ -3,15 +3,18 @@ package domain
 import (
 	"errors"
 	"fmt"
+
+	"github.com/kipit-labs/kipitid/social"
 )
 
-// Kinds of failure; the API answers each with its own HTTP status.
+// Kinds of failure; the API answers each with its own HTTP status. They are
+// the social module's, so the store's ErrNotFound is the one its rules expect.
 var (
-	ErrNotFound     = errors.New("not found")
-	ErrConflict     = errors.New("conflict")
-	ErrUnauthorized = errors.New("unauthorized")
+	ErrNotFound     = social.ErrNotFound
+	ErrConflict     = social.ErrConflict
+	ErrUnauthorized = social.ErrUnauthorized
 	ErrForbidden    = errors.New("forbidden")
-	ErrInvalid      = errors.New("invalid input")
+	ErrInvalid      = social.ErrInvalid
 )
 
 // Error is a failure the user can act on. Code names it for the web app,

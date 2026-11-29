@@ -7,6 +7,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/kipit-labs/kipitid/social"
+
 	"github.com/kipit-labs/kipitfit/internal/domain"
 	"github.com/kipit-labs/kipitfit/internal/ids"
 )
@@ -78,15 +80,15 @@ func TestDeleteUser(t *testing.T) {
 	}
 	anaW, _ := both(ana)
 	boW, boSled := both(bo)
-	if err := s.CreateFriendship(ctx, domain.Friendship{RequesterID: bo.ID, AddresseeID: ana.ID, CreatedAt: at}); err != nil {
+	if err := s.CreateFriendship(ctx, social.Friendship{RequesterID: bo.ID, AddresseeID: ana.ID, CreatedAt: at}); err != nil {
 		t.Fatal(err)
 	}
-	_ = s.AddKudos(ctx, anaW.ID, bo.ID)
-	_ = s.AddKudos(ctx, boW.ID, ana.ID)
-	if _, err := s.CreateComment(ctx, domain.Comment{WorkoutID: anaW.ID, UserID: bo.ID, Body: "nice"}); err != nil {
+	_ = s.AddKudos(ctx, anaW.ID, bo.ID, at)
+	_ = s.AddKudos(ctx, boW.ID, ana.ID, at)
+	if _, err := s.CreateComment(ctx, social.Comment{ItemID: anaW.ID, Author: social.Person{ID: bo.ID}, Body: "nice", CreatedAt: at}); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := s.CreateComment(ctx, domain.Comment{WorkoutID: boW.ID, UserID: ana.ID, Body: "you too"}); err != nil {
+	if _, err := s.CreateComment(ctx, social.Comment{ItemID: boW.ID, Author: social.Person{ID: ana.ID}, Body: "you too", CreatedAt: at}); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := s.CreateInvite(ctx, domain.Invite{TokenHash: "inv", Email: "cy@b.c", CreatedBy: bo.ID, ExpiresAt: at.Add(time.Hour * 24 * 365)}); err != nil {

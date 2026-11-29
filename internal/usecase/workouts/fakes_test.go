@@ -3,14 +3,15 @@ package workouts
 import (
 	"cmp"
 	"context"
-	"fmt"
 	"slices"
 	"time"
+
+	"github.com/kipit-labs/kipitid/social"
+	"github.com/kipit-labs/kipitid/social/socialtest"
 
 	"github.com/kipit-labs/kipitfit/internal/domain"
 	"github.com/kipit-labs/kipitfit/internal/usecase/exercises"
 	"github.com/kipit-labs/kipitfit/internal/usecase/records"
-	"github.com/kipit-labs/kipitfit/internal/usecase/social"
 )
 
 func ptr[T any](v T) *T { return &v }
@@ -57,19 +58,6 @@ func (f fakeUsers) GetUser(_ context.Context, id string) (domain.User, error) {
 	return u, nil
 }
 
-// fakeFriends is a fixed set of accepted friendships.
-type fakeFriends struct {
-	domain.FriendshipRepository // only GetFriendship is used
-	pairs                       map[[2]string]bool
-}
-
-func (f fakeFriends) GetFriendship(_ context.Context, a, b string) (domain.Friendship, error) {
-	if !f.pairs[[2]string{a, b}] && !f.pairs[[2]string{b, a}] {
-		return domain.Friendship{}, domain.ErrNotFound
-	}
-	return domain.Friendship{RequesterID: a, AddresseeID: b, Accepted: true}, nil
-}
-
 // fakeCards "renders" a card as its title.
 type fakeCards struct{}
 
@@ -77,83 +65,12 @@ func (fakeCards) RenderCard(c domain.WorkoutCard) ([]byte, error) {
 	return []byte("png:" + c.Title), nil
 }
 
-// fakeInteractions keeps kudos and comments in memory, comments in order.
-type fakeInteractions struct {
-	users    fakeUsers
-	kudos    map[[2]string]bool // workout, user
-	comments []domain.Comment
-}
-
-func (f *fakeInteractions) Interactions(_ context.Context, viewerID string, workoutIDs []string) (map[string]domain.Interactions, error) {
-	out := map[string]domain.Interactions{}
-	for k := range f.kudos {
-		if slices.Contains(workoutIDs, k[0]) {
-			i := out[k[0]]
-			i.Kudos++
-			i.Kudoed = i.Kudoed || k[1] == viewerID
-			out[k[0]] = i
-		}
-	}
-	for _, c := range f.comments {
-		if slices.Contains(workoutIDs, c.WorkoutID) {
-			i := out[c.WorkoutID]
-			i.Comments++
-			out[c.WorkoutID] = i
-		}
-	}
-	return out, nil
-}
-
-func (f *fakeInteractions) AddKudos(_ context.Context, workoutID, userID string) error {
-	f.kudos[[2]string{workoutID, userID}] = true
-	return nil
-}
-
-func (f *fakeInteractions) RemoveKudos(_ context.Context, workoutID, userID string) error {
-	delete(f.kudos, [2]string{workoutID, userID})
-	return nil
-}
-
-func (f *fakeInteractions) ListComments(_ context.Context, workoutID string) ([]domain.Comment, error) {
-	out := []domain.Comment{}
-	for _, c := range f.comments {
-		if c.WorkoutID == workoutID {
-			out = append(out, c)
-		}
-	}
-	return out, nil
-}
-
-func (f *fakeInteractions) CreateComment(_ context.Context, c domain.Comment) (domain.Comment, error) {
-	c.ID, c.CreatedAt, c.Author = fmt.Sprint("c", len(f.comments)), time.Now(), f.users.byID[c.UserID].Person()
-	f.comments = append(f.comments, c)
-	return c, nil
-}
-
-func (f *fakeInteractions) GetComment(_ context.Context, workoutID, id string) (domain.Comment, error) {
-	for _, c := range f.comments {
-		if c.ID == id && c.WorkoutID == workoutID {
-			return c, nil
-		}
-	}
-	return domain.Comment{}, domain.ErrNotFound
-}
-
-func (f *fakeInteractions) DeleteComment(_ context.Context, id string) error {
-	n := len(f.comments)
-	f.comments = slices.DeleteFunc(f.comments, func(c domain.Comment) bool { return c.ID == id })
-	if len(f.comments) == n {
-		return domain.ErrNotFound
-	}
-	return nil
-}
-
 // fakeWorkouts keeps workouts in memory like the SQLite store: scoped to
 // their user, each exercise filled in on reading.
 type fakeWorkouts struct {
 	exercises fakeExercises
 	users     fakeUsers
-	friends   fakeFriends
+	social    *socialtest.Fake
 	byID      map[string]domain.Workout
 }
 
@@ -190,7 +107,7 @@ func (f *fakeWorkouts) mine(userID string) []domain.Workout {
 	return out
 }
 
-func (f *fakeWorkouts) ListWorkouts(_ context.Context, userID string, visible []domain.Visibility, after string, limit int) ([]domain.Workout, error) {
+func (f *fakeWorkouts) ListWorkouts(_ context.Context, userID string, visible []social.Visibility, after string, limit int) ([]domain.Workout, error) {
 	ws := slices.DeleteFunc(f.mine(userID), func(w domain.Workout) bool {
 		return !slices.Contains(visible, cmp.Or(w.Visibility, f.users.byID[w.UserID].Visibility))
 	})
@@ -209,12 +126,12 @@ func (f *fakeWorkouts) WorkoutsSince(_ context.Context, userID string, from time
 func (f *fakeWorkouts) ListFeed(_ context.Context, userID, after string, limit int) ([]domain.Workout, error) {
 	ws := []domain.Workout{}
 	for id := range f.users.byID {
-		if _, err := f.friends.GetFriendship(context.Background(), userID, id); err == nil && id != userID {
+		if fr, err := f.social.GetFriendship(context.Background(), userID, id); err == nil && fr.Accepted {
 			ws = append(ws, f.mine(id)...)
 		}
 	}
 	ws = slices.DeleteFunc(ws, func(w domain.Workout) bool {
-		return cmp.Or(w.Visibility, f.users.byID[w.UserID].Visibility) == domain.VisibilityPrivate
+		return cmp.Or(w.Visibility, f.users.byID[w.UserID].Visibility) == social.VisibilityPrivate
 	})
 	slices.SortFunc(ws, func(a, b domain.Workout) int {
 		return cmp.Or(b.StartedAt.Compare(a.StartedAt), cmp.Compare(b.ID, a.ID))
@@ -302,6 +219,7 @@ type env struct {
 	routines fakeRoutines
 	store    fakeExercises
 	records  *records.Service
+	social   *social.Interactions
 	users    fakeUsers
 	me       domain.User
 	friend   domain.User
@@ -320,17 +238,26 @@ func newEnv() env {
 		exs.byID[e.ID], byKind[k] = e, e
 	}
 	ex := exercises.NewService(exs)
-	me := domain.User{ID: "me", Name: "Me", Visibility: domain.VisibilityFriends}
-	friend := domain.User{ID: "friend", Name: "Friend", Visibility: domain.VisibilityFriends}
-	stranger := domain.User{ID: "stranger", Name: "Stranger", Visibility: domain.VisibilityFriends}
-	users := fakeUsers{byID: map[string]domain.User{me.ID: me, friend.ID: friend, stranger.ID: stranger}}
-	friends := fakeFriends{pairs: map[[2]string]bool{{me.ID, friend.ID}: true}}
-	repo := &fakeWorkouts{exercises: exs, users: users, friends: friends, byID: map[string]domain.Workout{}}
+	fake := socialtest.NewFake()
+	users := fakeUsers{byID: map[string]domain.User{}}
+	person := func(id, name string) domain.User {
+		u := domain.User{ID: id, Name: name, Visibility: social.VisibilityFriends}
+		fake.AddPersonWithID(id, name, u.Visibility)
+		users.byID[id] = u
+		return u
+	}
+	me, friend, stranger := person("me", "Me"), person("friend", "Friend"), person("stranger", "Stranger")
+	at := time.Date(2026, 11, 20, 8, 0, 0, 0, time.UTC)
+	if fake.CreateFriendship(context.Background(), social.Friendship{RequesterID: me.ID, AddresseeID: friend.ID, CreatedAt: at}) != nil ||
+		fake.AcceptFriendship(context.Background(), me.ID, friend.ID, at) != nil {
+		panic("befriending in the fake failed")
+	}
+	repo := &fakeWorkouts{exercises: exs, users: users, social: fake, byID: map[string]domain.Workout{}}
 	measures := &fakeMeasures{}
 	rec := records.NewService(repo, measures, ex)
-	soc := social.NewService(users, friends, nil)
+	soc := social.NewService(fake, time.Now)
+	inter := social.NewInteractions(soc, fake)
 	routines := fakeRoutines{byID: map[string]domain.Routine{"push": {ID: "push", UserID: me.ID, Name: "Push"}}}
-	inter := &fakeInteractions{users: users, kudos: map[[2]string]bool{}}
-	return env{Service: NewService(repo, routines, inter, fakeCards{}, ex, rec, soc, nil), routines: routines, measures: measures, users: users, store: exs, records: rec, me: me,
-		friend: friend, stranger: stranger, byKind: byKind}
+	return env{Service: NewService(repo, routines, users, fakeCards{}, ex, rec, soc, inter), routines: routines, measures: measures, users: users, store: exs,
+		records: rec, social: inter, me: me, friend: friend, stranger: stranger, byKind: byKind}
 }

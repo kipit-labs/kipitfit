@@ -4,9 +4,9 @@ import (
 	"context"
 	"time"
 
+	"github.com/kipit-labs/kipitid/social"
 	"github.com/uptrace/bun"
 
-	"github.com/kipit-labs/kipitfit/internal/domain"
 	"github.com/kipit-labs/kipitfit/internal/ids"
 )
 
@@ -30,13 +30,14 @@ type commentRow struct {
 	AuthorName string `bun:"author_name,scanonly"`
 }
 
-func (r commentRow) domain() domain.Comment {
-	return domain.Comment{ID: r.ID, WorkoutID: r.WorkoutID, UserID: r.UserID, Author: domain.Person{ID: r.UserID, Name: r.AuthorName},
+func (r commentRow) social() social.Comment {
+	return social.Comment{ID: r.ID, ItemID: r.WorkoutID, Author: social.Person{ID: r.UserID, Name: r.AuthorName},
 		Body: r.Body, CreatedAt: r.CreatedAt}
 }
 
-func (s *Store) Interactions(ctx context.Context, viewerID string, workoutIDs []string) (map[string]domain.Interactions, error) {
-	out := map[string]domain.Interactions{}
+// InteractionCounts are the kudos and comments on workouts.
+func (s *Store) InteractionCounts(ctx context.Context, viewerID string, workoutIDs []string) (map[string]social.Counts, error) {
+	out := map[string]social.Counts{}
 	if len(workoutIDs) == 0 {
 		return out, nil
 	}
@@ -51,7 +52,7 @@ func (s *Store) Interactions(ctx context.Context, viewerID string, workoutIDs []
 		return nil, mapErr(err)
 	}
 	for _, k := range kudos {
-		out[k.WorkoutID] = domain.Interactions{Kudos: k.N, Kudoed: k.Mine > 0}
+		out[k.WorkoutID] = social.Counts{Kudos: k.N, Kudoed: k.Mine > 0}
 	}
 	var comments []struct {
 		WorkoutID string `bun:"workout_id"`
@@ -70,8 +71,8 @@ func (s *Store) Interactions(ctx context.Context, viewerID string, workoutIDs []
 	return out, nil
 }
 
-func (s *Store) AddKudos(ctx context.Context, workoutID, userID string) error {
-	_, err := s.db.NewInsert().Model(&kudosRow{WorkoutID: workoutID, UserID: userID, CreatedAt: now()}).On("CONFLICT DO NOTHING").Exec(ctx)
+func (s *Store) AddKudos(ctx context.Context, workoutID, userID string, at time.Time) error {
+	_, err := s.db.NewInsert().Model(&kudosRow{WorkoutID: workoutID, UserID: userID, CreatedAt: stamp(at)}).On("CONFLICT DO NOTHING").Exec(ctx)
 	return mapErr(err)
 }
 
@@ -85,32 +86,32 @@ func withAuthor(q *bun.SelectQuery) *bun.SelectQuery {
 	return q.ColumnExpr("c.*").ColumnExpr("(SELECT u.name FROM users AS u WHERE u.id = c.user_id) AS author_name")
 }
 
-func (s *Store) ListComments(ctx context.Context, workoutID string) ([]domain.Comment, error) {
+func (s *Store) ListComments(ctx context.Context, workoutID string) ([]social.Comment, error) {
 	var rows []commentRow
 	if err := withAuthor(s.db.NewSelect().Model(&rows)).Where("c.workout_id = ?", workoutID).OrderExpr("c.created_at, c.id").Scan(ctx); err != nil {
 		return nil, mapErr(err)
 	}
-	out := make([]domain.Comment, len(rows))
+	out := make([]social.Comment, len(rows))
 	for i, r := range rows {
-		out[i] = r.domain()
+		out[i] = r.social()
 	}
 	return out, nil
 }
 
-func (s *Store) CreateComment(ctx context.Context, c domain.Comment) (domain.Comment, error) {
-	row := commentRow{ID: ids.New(), WorkoutID: c.WorkoutID, UserID: c.UserID, Body: c.Body, CreatedAt: now()}
+func (s *Store) CreateComment(ctx context.Context, c social.Comment) (social.Comment, error) {
+	row := commentRow{ID: ids.New(), WorkoutID: c.ItemID, UserID: c.Author.ID, Body: c.Body, CreatedAt: stamp(c.CreatedAt)}
 	if _, err := s.db.NewInsert().Model(&row).Exec(ctx); err != nil {
-		return domain.Comment{}, mapErr(err)
+		return social.Comment{}, mapErr(err)
 	}
-	return s.GetComment(ctx, c.WorkoutID, row.ID)
+	return s.GetComment(ctx, c.ItemID, row.ID)
 }
 
-func (s *Store) GetComment(ctx context.Context, workoutID, id string) (domain.Comment, error) {
+func (s *Store) GetComment(ctx context.Context, workoutID, id string) (social.Comment, error) {
 	var r commentRow
 	if err := withAuthor(s.db.NewSelect().Model(&r)).Where("c.id = ? AND c.workout_id = ?", id, workoutID).Scan(ctx); err != nil {
-		return domain.Comment{}, mapErr(err)
+		return social.Comment{}, mapErr(err)
 	}
-	return r.domain(), nil
+	return r.social(), nil
 }
 
 func (s *Store) DeleteComment(ctx context.Context, id string) error {

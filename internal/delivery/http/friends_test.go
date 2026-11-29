@@ -16,21 +16,21 @@ func TestFriendsAPI(t *testing.T) {
 	_ = json.Unmarshal(do(a, "GET", "/api/me", "", admin, "").Body.Bytes(), &me)
 	_ = json.Unmarshal(do(a, "GET", "/api/me", "", friend, "").Body.Bytes(), &them)
 
-	if w := do(a, "PUT", "/api/friends/"+me.ID, "", admin, ""); w.Code != http.StatusBadRequest || code(t, w) != "self_friend" {
+	if w := do(a, "PUT", "/api/social/friends/"+me.ID, "", admin, ""); w.Code != http.StatusBadRequest || code(t, w) != "self_friend" {
 		t.Errorf("befriend yourself: %d %s", w.Code, w.Body)
 	}
 	if w := do(a, "PUT", "/api/friends/nobody", "", admin, ""); w.Code != http.StatusNotFound {
 		t.Errorf("befriend nobody: %d %s", w.Code, w.Body)
 	}
-	if w := do(a, "PUT", "/api/friends/"+them.ID, "", admin, ""); w.Code != http.StatusOK || w.Body.String() != `{"relation":"outgoing"}`+"\n" {
+	if w := do(a, "PUT", "/api/social/friends/"+them.ID, "", admin, ""); w.Code != http.StatusOK || w.Body.String() != `{"relation":"outgoing"}`+"\n" {
 		t.Fatalf("request: %d %s", w.Code, w.Body)
 	}
-	w := do(a, "GET", "/api/users/"+me.ID, "", friend, "")
+	w := do(a, "GET", "/api/social/people/"+me.ID, "", friend, "")
 	if w.Code != http.StatusOK || strings.Contains(w.Body.String(), "@") ||
 		w.Body.String() != `{"user":{"id":"`+me.ID+`","name":"Admin"},"visibility":"friends","relation":"incoming","canView":false}`+"\n" {
 		t.Errorf("profile: %d %s", w.Code, w.Body)
 	}
-	if w := do(a, "GET", "/api/users/nobody", "", friend, ""); w.Code != http.StatusNotFound {
+	if w := do(a, "GET", "/api/social/people/nobody", "", friend, ""); w.Code != http.StatusNotFound {
 		t.Errorf("unknown profile: %d %s", w.Code, w.Body)
 	}
 
@@ -46,10 +46,10 @@ func TestFriendsAPI(t *testing.T) {
 		t.Errorf("before accepting: %d %s", w.Code, w.Body)
 	}
 
-	if w := do(a, "PUT", "/api/friends/"+me.ID, "", friend, ""); w.Body.String() != `{"relation":"friends"}`+"\n" {
+	if w := do(a, "PUT", "/api/social/friends/"+me.ID, "", friend, ""); w.Body.String() != `{"relation":"friends"}`+"\n" {
 		t.Fatalf("accept: %d %s", w.Code, w.Body)
 	}
-	w = do(a, "GET", "/api/friends", "", admin, "")
+	w = do(a, "GET", "/api/social/connections", "", admin, "")
 	if w.Body.String() != `{"friends":[{"id":"`+them.ID+`","name":"Friend"}],"incoming":[],"outgoing":[]}`+"\n" {
 		t.Errorf("friends: %d %s", w.Code, w.Body)
 	}
@@ -92,6 +92,12 @@ func TestFriendsAPI(t *testing.T) {
 	if w := do(a, "DELETE", "/api/workouts/"+id+"/comments/"+comment.ID, "", admin, ""); w.Code != http.StatusNoContent {
 		t.Errorf("owner deletes the comment: %d %s", w.Code, w.Body)
 	}
+	if w := do(a, "DELETE", "/api/workouts/"+id+"/comments/"+comment.ID, "", admin, ""); w.Code != http.StatusNotFound {
+		t.Errorf("delete the comment twice: %d %s", w.Code, w.Body)
+	}
+	if w := do(a, "POST", "/api/workouts/"+id+"/comments", `{"body":`, friend, ""); w.Code != http.StatusBadRequest || code(t, w) != "invalid_body" {
+		t.Errorf("malformed comment: %d %s", w.Code, w.Body)
+	}
 	if w := do(a, "DELETE", "/api/workouts/"+id+"/kudos", "", friend, ""); w.Code != http.StatusNoContent {
 		t.Errorf("take kudos back: %d %s", w.Code, w.Body)
 	}
@@ -107,10 +113,10 @@ func TestFriendsAPI(t *testing.T) {
 		t.Errorf("private workout: %d %s", w.Code, w.Body)
 	}
 
-	if w := do(a, "DELETE", "/api/friends/"+them.ID, "", admin, ""); w.Code != http.StatusNoContent {
+	if w := do(a, "DELETE", "/api/social/friends/"+them.ID, "", admin, ""); w.Code != http.StatusNoContent {
 		t.Errorf("unfriend: %d %s", w.Code, w.Body)
 	}
-	if w := do(a, "DELETE", "/api/friends/"+them.ID, "", admin, ""); w.Code != http.StatusNotFound {
+	if w := do(a, "DELETE", "/api/social/friends/"+them.ID, "", admin, ""); w.Code != http.StatusNotFound {
 		t.Errorf("unfriend twice: %d %s", w.Code, w.Body)
 	}
 }

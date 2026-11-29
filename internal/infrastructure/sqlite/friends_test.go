@@ -3,60 +3,107 @@ package sqlite
 import (
 	"context"
 	"errors"
+	"slices"
 	"testing"
 	"time"
+
+	"github.com/kipit-labs/kipitid/social"
+	"github.com/kipit-labs/kipitid/social/socialtest"
 
 	"github.com/kipit-labs/kipitfit/internal/domain"
 	"github.com/kipit-labs/kipitfit/internal/ids"
 )
 
-// A friendship is one row per pair, found from either side.
-func TestFriendships(t *testing.T) {
+// The store keeps friendships as the social rules expect.
+func TestSocialRepo(t *testing.T) {
+	socialtest.Run(t, func(t *testing.T) socialtest.Fixture {
+		s := newStore(t)
+		return socialtest.Fixture{Repo: s, NewPerson: personOf(t, s)}
+	})
+}
+
+// personOf adds accounts to s: each call one with that name and visibility,
+// returning its id.
+func personOf(t *testing.T, s *Store) func(string, social.Visibility) string {
+	return func(name string, v social.Visibility) string {
+		u, err := s.CreateUser(context.Background(), domain.User{Email: ids.New() + "@b.c", Name: name, PasswordHash: "h", Visibility: v})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return u.ID
+	}
+}
+
+// workoutOf saves workouts to s: each call a one-set workout of the user's
+// with that visibility, an hour after the last, returning its id.
+func workoutOf(t *testing.T, s *Store) func(userID string, v social.Visibility) string {
+	ctx := context.Background()
+	if _, err := s.SyncLibrary(ctx, "v1", []domain.Exercise{libraryRow("bench", "Bench Press")}); err != nil {
+		t.Fatal(err)
+	}
+	lib, _ := s.ListExercises(ctx, "")
+	at := time.Date(2026, 11, 20, 18, 0, 0, 0, time.UTC)
+	return func(userID string, v social.Visibility) string {
+		at = at.Add(time.Hour)
+		w, err := s.PutWorkout(ctx, domain.Workout{ID: ids.New(), UserID: userID, Title: "W", StartedAt: at, EndedAt: at, Visibility: v,
+			Exercises: []domain.WorkoutExercise{{ExerciseID: lib[0].ID, Sets: []domain.WorkoutSet{{Type: domain.SetNormal, WeightG: ptr(1), Reps: ptr(1)}}}}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return w.ID
+	}
+}
+
+// The queries that filter visibility in SQL agree with the social rule for
+// every owner visibility, workout visibility and relation: a user's history
+// as the viewer may see it, and the feed, which is friends' workouts only.
+func TestVisibilityCases(t *testing.T) {
 	ctx := context.Background()
 	s := newStore(t)
-	ana, _ := s.CreateUser(ctx, domain.User{Email: "ana@b.c", Name: "Ana", PasswordHash: "h"})
-	bo, _ := s.CreateUser(ctx, domain.User{Email: "bo@b.c", Name: "Bo", PasswordHash: "h"})
-	cy, _ := s.CreateUser(ctx, domain.User{Email: "cy@b.c", Name: "Cy", PasswordHash: "h"})
-
-	if _, err := s.GetFriendship(ctx, ana.ID, bo.ID); !errors.Is(err, domain.ErrNotFound) {
-		t.Fatalf("none yet: %v", err)
+	person, put := personOf(t, s), workoutOf(t, s)
+	soc := social.NewService(s, time.Now)
+	shows := func(ws []domain.Workout, id string) bool {
+		return slices.ContainsFunc(ws, func(w domain.Workout) bool { return w.ID == id })
 	}
-	// Bo asks Ana, whichever id sorts first.
-	if err := s.CreateFriendship(ctx, domain.Friendship{RequesterID: bo.ID, AddresseeID: ana.ID, CreatedAt: time.Now()}); err != nil {
-		t.Fatal(err)
-	}
-	if err := s.CreateFriendship(ctx, domain.Friendship{RequesterID: ana.ID, AddresseeID: bo.ID, CreatedAt: time.Now()}); !errors.Is(err, domain.ErrConflict) {
-		t.Fatalf("second request of the pair: %v", err)
-	}
-	f, err := s.GetFriendship(ctx, ana.ID, bo.ID)
-	if err != nil || f.RequesterID != bo.ID || f.AddresseeID != ana.ID || f.Accepted {
-		t.Fatalf("get = %+v, %v", f, err)
-	}
-	if err := s.CreateFriendship(ctx, domain.Friendship{RequesterID: ana.ID, AddresseeID: cy.ID, CreatedAt: time.Now()}); err != nil {
-		t.Fatal(err)
-	}
-	if err := s.AcceptFriendship(ctx, bo.ID, ana.ID); err != nil {
-		t.Fatal(err)
-	}
-	if err := s.AcceptFriendship(ctx, bo.ID, cy.ID); !errors.Is(err, domain.ErrNotFound) {
-		t.Fatalf("accept a request never sent: %v", err)
-	}
-	cs, err := s.ListConnections(ctx, ana.ID)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(cs) != 2 || cs[0].User != bo.Person() || cs[0].Relation != domain.RelationFriends || cs[0].Since.IsZero() ||
-		cs[1].User != cy.Person() || cs[1].Relation != domain.RelationOutgoing {
-		t.Fatalf("ana's connections = %+v", cs)
-	}
-	if cs, _ := s.ListConnections(ctx, cy.ID); len(cs) != 1 || cs[0].Relation != domain.RelationIncoming {
-		t.Fatalf("cy's connections = %+v", cs)
-	}
-	if err := s.DeleteFriendship(ctx, ana.ID, bo.ID); err != nil {
-		t.Fatal(err)
-	}
-	if err := s.DeleteFriendship(ctx, bo.ID, ana.ID); !errors.Is(err, domain.ErrNotFound) {
-		t.Fatalf("delete twice: %v", err)
+	for _, c := range socialtest.VisibilityCases {
+		owner := person("Owner", c.Owner)
+		viewer := owner
+		if c.Relation != social.RelationSelf {
+			viewer = person("Viewer", social.VisibilityFriends)
+		}
+		switch c.Relation {
+		case social.RelationFriends, social.RelationOutgoing:
+			if _, err := soc.AddFriend(ctx, viewer, owner); err != nil {
+				t.Fatal(err)
+			}
+		case social.RelationIncoming:
+			if _, err := soc.AddFriend(ctx, owner, viewer); err != nil {
+				t.Fatal(err)
+			}
+		}
+		if c.Relation == social.RelationFriends {
+			if _, err := soc.AddFriend(ctx, owner, viewer); err != nil {
+				t.Fatal(err)
+			}
+		}
+		if rel, err := soc.Relation(ctx, viewer, owner); err != nil || rel != c.Relation {
+			t.Fatalf("%+v: relation set up as %q, %v", c, rel, err)
+		}
+		id := put(owner, c.Item)
+		history, err := s.ListWorkouts(ctx, owner, social.VisibleTo(c.Relation), "", 20)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := shows(history, id); got != c.Visible {
+			t.Errorf("%+v: history shows it = %v", c, got)
+		}
+		feed, err := s.ListFeed(ctx, viewer, "", 20)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := shows(feed, id); got != c.InFeed() {
+			t.Errorf("%+v: feed shows it = %v", c, got)
+		}
 	}
 }
 
@@ -65,7 +112,7 @@ func TestWorkoutVisibility(t *testing.T) {
 	ctx := context.Background()
 	s := newStore(t)
 	ana, _ := s.CreateUser(ctx, domain.User{Email: "ana@b.c", PasswordHash: "h"})
-	if ana.Visibility != domain.VisibilityFriends {
+	if ana.Visibility != social.VisibilityFriends {
 		t.Fatalf("default visibility %q", ana.Visibility)
 	}
 	if _, err := s.SyncLibrary(ctx, "v1", []domain.Exercise{libraryRow("bench", "Bench Press")}); err != nil {
@@ -73,7 +120,7 @@ func TestWorkoutVisibility(t *testing.T) {
 	}
 	lib, _ := s.ListExercises(ctx, ana.ID)
 	start := time.Date(2026, 11, 20, 18, 0, 0, 0, time.UTC)
-	put := func(v domain.Visibility, i int) string {
+	put := func(v social.Visibility, i int) string {
 		at := start.Add(time.Duration(i) * time.Hour)
 		w, err := s.PutWorkout(ctx, domain.Workout{ID: ids.New(), UserID: ana.ID, Title: string(v), StartedAt: at, EndedAt: at, Visibility: v,
 			Exercises: []domain.WorkoutExercise{{ExerciseID: lib[0].ID, Sets: []domain.WorkoutSet{{Type: domain.SetNormal, WeightG: ptr(1), Reps: ptr(1)}}}}})
@@ -82,8 +129,8 @@ func TestWorkoutVisibility(t *testing.T) {
 		}
 		return w.ID
 	}
-	follows, private, public := put("", 0), put(domain.VisibilityPrivate, 1), put(domain.VisibilityPublic, 2)
-	titles := func(visible ...domain.Visibility) (out []string) {
+	follows, private, public := put("", 0), put(social.VisibilityPrivate, 1), put(social.VisibilityPublic, 2)
+	titles := func(visible ...social.Visibility) (out []string) {
 		ws, err := s.ListWorkouts(ctx, ana.ID, visible, "", 20)
 		if err != nil {
 			t.Fatal(err)
@@ -93,24 +140,24 @@ func TestWorkoutVisibility(t *testing.T) {
 		}
 		return out
 	}
-	if got := titles(domain.VisibilityPublic); len(got) != 1 || got[0] != public {
+	if got := titles(social.VisibilityPublic); len(got) != 1 || got[0] != public {
 		t.Errorf("public ones = %v", got)
 	}
-	if got := titles(domain.VisibilityFriends, domain.VisibilityPublic); len(got) != 2 || got[0] != public || got[1] != follows {
+	if got := titles(social.VisibilityFriends, social.VisibilityPublic); len(got) != 2 || got[0] != public || got[1] != follows {
 		t.Errorf("friends see %v", got)
 	}
-	ana.Visibility = domain.VisibilityPrivate
+	ana.Visibility = social.VisibilityPrivate
 	if err := s.UpdateUser(ctx, ana); err != nil {
 		t.Fatal(err)
 	}
-	if got := titles(domain.VisibilityFriends, domain.VisibilityPublic); len(got) != 1 {
+	if got := titles(social.VisibilityFriends, social.VisibilityPublic); len(got) != 1 {
 		t.Errorf("friends see %v once ana is private", got)
 	}
-	if got := titles(domain.Visibilities...); len(got) != 3 {
+	if got := titles(social.Visibilities...); len(got) != 3 {
 		t.Errorf("ana sees %v", got)
 	}
 	w, err := s.FindWorkout(ctx, private)
-	if err != nil || w.UserID != ana.ID || w.Visibility != domain.VisibilityPrivate || len(w.Exercises) != 1 {
+	if err != nil || w.UserID != ana.ID || w.Visibility != social.VisibilityPrivate || len(w.Exercises) != 1 {
 		t.Fatalf("find = %+v, %v", w, err)
 	}
 	if w, _ := s.FindWorkout(ctx, follows); w.Visibility != "" {
@@ -129,13 +176,13 @@ func TestFeed(t *testing.T) {
 	me, _ := s.CreateUser(ctx, domain.User{Email: "me@b.c", PasswordHash: "h"})
 	ana, _ := s.CreateUser(ctx, domain.User{Email: "ana@b.c", PasswordHash: "h"})
 	bo, _ := s.CreateUser(ctx, domain.User{Email: "bo@b.c", PasswordHash: "h"})
-	cy, _ := s.CreateUser(ctx, domain.User{Email: "cy@b.c", PasswordHash: "h", Visibility: domain.VisibilityPublic})
+	cy, _ := s.CreateUser(ctx, domain.User{Email: "cy@b.c", PasswordHash: "h", Visibility: social.VisibilityPublic})
 	for _, u := range []domain.User{ana, bo} {
-		if err := s.CreateFriendship(ctx, domain.Friendship{RequesterID: u.ID, AddresseeID: me.ID}); err != nil {
+		if err := s.CreateFriendship(ctx, social.Friendship{RequesterID: u.ID, AddresseeID: me.ID, CreatedAt: time.Now()}); err != nil {
 			t.Fatal(err)
 		}
 	}
-	if err := s.AcceptFriendship(ctx, ana.ID, me.ID); err != nil { // bo's request stays pending
+	if err := s.AcceptFriendship(ctx, ana.ID, me.ID, time.Now()); err != nil { // bo's request stays pending
 		t.Fatal(err)
 	}
 	if _, err := s.SyncLibrary(ctx, "v1", []domain.Exercise{libraryRow("bench", "Bench Press")}); err != nil {
@@ -144,7 +191,7 @@ func TestFeed(t *testing.T) {
 	lib, _ := s.ListExercises(ctx, me.ID)
 	start := time.Date(2026, 11, 20, 18, 0, 0, 0, time.UTC)
 	n := 0
-	put := func(u domain.User, v domain.Visibility) string {
+	put := func(u domain.User, v social.Visibility) string {
 		n++
 		at := start.Add(time.Duration(n) * time.Hour)
 		w, err := s.PutWorkout(ctx, domain.Workout{ID: ids.New(), UserID: u.ID, Title: "W", StartedAt: at, EndedAt: at, Visibility: v,
@@ -155,11 +202,11 @@ func TestFeed(t *testing.T) {
 		return w.ID
 	}
 	first := put(ana, "")
-	put(ana, domain.VisibilityPrivate)
-	put(me, domain.VisibilityPublic)
-	put(bo, domain.VisibilityPublic)
+	put(ana, social.VisibilityPrivate)
+	put(me, social.VisibilityPublic)
+	put(bo, social.VisibilityPublic)
 	put(cy, "")
-	last := put(ana, domain.VisibilityPublic)
+	last := put(ana, social.VisibilityPublic)
 
 	ws, err := s.ListFeed(ctx, me.ID, "", 1)
 	if err != nil || len(ws) != 1 || ws[0].ID != last || len(ws[0].Exercises) != 1 {

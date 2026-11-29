@@ -10,8 +10,12 @@ import (
 	"net/netip"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
+	"time"
+
+	"github.com/kipit-labs/kipitid/social"
 
 	"github.com/kipit-labs/kipitfit/internal/config"
 	"github.com/kipit-labs/kipitfit/internal/domain"
@@ -31,7 +35,6 @@ import (
 	"github.com/kipit-labs/kipitfit/internal/usecase/push"
 	"github.com/kipit-labs/kipitfit/internal/usecase/records"
 	"github.com/kipit-labs/kipitfit/internal/usecase/routines"
-	"github.com/kipit-labs/kipitfit/internal/usecase/social"
 	"github.com/kipit-labs/kipitfit/internal/usecase/workouts"
 )
 
@@ -79,11 +82,12 @@ func newAPIMailer(t *testing.T, mailer domain.Mailer) (*API, *media.Memory) {
 	ex := exercises.NewService(st)
 	rec := records.NewService(st, st, ex)
 	ps := push.NewService(st, st, st, noPush{}, cfg.AppURL, log)
-	soc := social.NewService(st, st, ps)
-	wk := workouts.NewService(st, st, st, ogimage.Renderer{}, ex, rec, soc, ps)
+	soc := social.NewService(push.Friendships{Repo: st, Push: ps}, time.Now)
+	inter := social.NewInteractions(soc, push.Interactions{InteractionRepo: st, Push: ps, Workouts: st})
+	wk := workouts.NewService(st, st, st, ogimage.Renderer{}, ex, rec, soc, inter)
 	rt, ms := routines.NewService(st, ex, wk), measurements.NewService(st)
 	return New(Services{Auth: authSvc, Exercises: ex, Exports: exports.NewService(st, importer.Writer{}, ex, rt, ms), Imports: imports.NewService(importer.Parser{}, st, st, ex, wk), Records: rec, Library: library.NewService(st, st, exercisedb.Dataset{}, m, log), Measurements: ms, Push: ps,
-		Routines: rt, Social: soc, Workouts: wk}, cfg, log), m
+		Routines: rt, Social: soc, Interactions: inter, Workouts: wk}, cfg, log), m
 }
 
 // do sends a request as from http://example.com (httptest's host).
@@ -205,7 +209,7 @@ func TestErrorCodesTranslated(t *testing.T) {
 		if err := json.Unmarshal(raw, &cat); err != nil {
 			t.Fatalf("%s.json: %v", lang, err)
 		}
-		for _, c := range append(append([]string{}, domain.Codes...), apiCodes...) {
+		for _, c := range slices.Concat(domain.Codes, social.Codes, apiCodes) {
 			if cat.Errors[c] == "" {
 				t.Errorf("%s.json: missing errors.%s", lang, c)
 			}

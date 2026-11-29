@@ -22,7 +22,8 @@ linters:
         domain:
           list-mode: strict
           files: ["**/internal/domain/**"]
-          allow: [$gostd]
+          # The shared social rules: standard library only, like domain.
+          allow: [$gostd, github.com/kipit-labs/kipitid/social]
         usecase:
           list-mode: strict
           files: ["**/internal/usecase/**"]
@@ -31,6 +32,7 @@ linters:
             - github.com/kipit-labs/kipitfit/internal/domain
             - github.com/kipit-labs/kipitfit/internal/usecase
             - github.com/kipit-labs/kipitfit/internal/ids
+            - github.com/kipit-labs/kipitid/social
             - golang.org/x/sync/errgroup
         infrastructure:
           files: ["**/internal/infrastructure/**"]

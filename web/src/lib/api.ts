@@ -356,12 +356,12 @@ export const api = {
   postComment: (id: string, body: string) => send<Comment>("POST", `/workouts/${id}/comments`, { body }),
   deleteComment: (id: string, commentId: string) => send<void>("DELETE", `/workouts/${id}/comments/${commentId}`),
   feed: (after = "") => request<WorkoutPage>(`/feed${page(after)}`),
-  friends: () => request<Connections>("/friends"),
+  friends: () => request<Connections>("/social/connections"),
   /** Sends a friend request, or accepts the one this user sent. */
-  addFriend: (id: string) => send<{ relation: Relation }>("PUT", `/friends/${encodeURIComponent(id)}`),
+  addFriend: (id: string) => send<{ relation: Relation }>("PUT", `/social/friends/${encodeURIComponent(id)}`),
   /** Unfriends, cancels a sent request or declines a received one. */
-  removeFriend: (id: string) => send<void>("DELETE", `/friends/${encodeURIComponent(id)}`),
-  profile: (id: string) => request<Profile>(`/users/${encodeURIComponent(id)}`),
+  removeFriend: (id: string) => send<void>("DELETE", `/social/friends/${encodeURIComponent(id)}`),
+  profile: (id: string) => request<Profile>(`/social/people/${encodeURIComponent(id)}`),
   userWorkouts: (id: string, after = "") => request<WorkoutPage>(`/users/${encodeURIComponent(id)}/workouts${page(after)}`),
   measurements: () => request<Measurement[]>("/measurements"),
   addMeasurement: (m: Omit<Measurement, "id">) => send<Measurement>("POST", "/measurements", m),

@@ -4,6 +4,8 @@ import (
 	"context"
 	"slices"
 	"time"
+
+	"github.com/kipit-labs/kipitid/social"
 )
 
 type Unit string
@@ -20,9 +22,9 @@ type User struct {
 	PasswordHash string `json:"-"`
 	IsAdmin      bool   `json:"isAdmin"`
 	// Language is "en", "fr", or "" until picked.
-	Language   string     `json:"language"`
-	Unit       Unit       `json:"unit"`
-	Visibility Visibility `json:"visibility"`
+	Language   string            `json:"language"`
+	Unit       Unit              `json:"unit"`
+	Visibility social.Visibility `json:"visibility"`
 	// Plates are the bar and plates the user owns, nil for the standard set of their unit.
 	Plates *Plates `json:"plates"`
 	// PushMuted are the notification kinds the user turned off.

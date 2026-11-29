@@ -5,6 +5,7 @@ import (
 	"errors"
 	"time"
 
+	"github.com/kipit-labs/kipitid/social"
 	"github.com/uptrace/bun"
 
 	"github.com/kipit-labs/kipitfit/internal/domain"
@@ -73,7 +74,7 @@ func insertWorkoutExercises(ctx context.Context, tx bun.Tx, w domain.Workout) er
 // visibleAs is the SQL of a workout's visibility: its own, else its owner's.
 const visibleAs = "COALESCE(w.visibility, (SELECT vu.visibility FROM users AS vu WHERE vu.id = w.user_id))"
 
-func (s *Store) ListWorkouts(ctx context.Context, userID string, visible []domain.Visibility, after string, limit int) ([]domain.Workout, error) {
+func (s *Store) ListWorkouts(ctx context.Context, userID string, visible []social.Visibility, after string, limit int) ([]domain.Workout, error) {
 	if len(visible) == 0 {
 		return []domain.Workout{}, nil
 	}
@@ -94,7 +95,7 @@ func (s *Store) ListFeed(ctx context.Context, userID, after string, limit int) (
 	q := withExercises(s.db.NewSelect().Model(&rows)).
 		Where(`w.user_id IN (SELECT CASE WHEN f.user_a = ? THEN f.user_b ELSE f.user_a END FROM friendships AS f
 			WHERE ? IN (f.user_a, f.user_b) AND f.accepted_at IS NOT NULL)`, userID, userID).
-		Where(visibleAs+" IN (?)", bun.List([]domain.Visibility{domain.VisibilityFriends, domain.VisibilityPublic})).
+		Where(visibleAs+" IN (?)", bun.List(social.VisibleTo(social.RelationFriends))).
 		OrderExpr("w.started_at DESC, w.id DESC").Limit(limit)
 	if after != "" {
 		q = q.Where("(w.started_at, w.id) < (SELECT a.started_at, a.id FROM workouts AS a WHERE a.id = ?)", after)

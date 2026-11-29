@@ -10,6 +10,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/kipit-labs/kipitid/social"
+
 	"github.com/kipit-labs/kipitfit/internal/domain"
 )
 
@@ -143,11 +145,11 @@ func TestUpdateMe(t *testing.T) {
 	if _, err := c.UpdateMe(ctx, admin, Profile{Language: &bad}); !errors.Is(err, ErrInvalidLanguage) {
 		t.Fatalf("language de: err = %v", err)
 	}
-	everyone := domain.Visibility("everyone")
+	everyone := social.Visibility("everyone")
 	if _, err := c.UpdateMe(ctx, admin, Profile{Visibility: &everyone}); !errors.Is(err, domain.ErrVisibility) {
 		t.Fatalf("visibility everyone: err = %v", err)
 	}
-	fr, lb, public := "fr", domain.UnitLb, domain.VisibilityPublic
+	fr, lb, public := "fr", domain.UnitLb, social.VisibilityPublic
 	u, err := c.UpdateMe(ctx, admin, Profile{Language: &fr, Unit: &lb, Visibility: &public})
 	if err != nil || u.Language != "fr" || u.Unit != lb || u.Visibility != public || u.Name != "Admin" || u.Plates != nil {
 		t.Fatalf("UpdateMe = %+v, %v", u, err)

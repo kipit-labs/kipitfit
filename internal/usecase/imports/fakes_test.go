@@ -10,7 +10,6 @@ import (
 	"github.com/kipit-labs/kipitfit/internal/domain"
 	"github.com/kipit-labs/kipitfit/internal/usecase/exercises"
 	"github.com/kipit-labs/kipitfit/internal/usecase/records"
-	"github.com/kipit-labs/kipitfit/internal/usecase/social"
 	"github.com/kipit-labs/kipitfit/internal/usecase/workouts"
 )
 
@@ -121,7 +120,7 @@ func newEnv() env {
 	history := &fakeWorkouts{}
 	exs := exercises.NewService(ex)
 	rec := records.NewService(history, nil, exs)
-	wk := workouts.NewService(history, nil, nil, nil, exs, rec, social.NewService(nil, nil, nil), nil)
+	wk := workouts.NewService(history, nil, nil, nil, exs, rec, nil, nil)
 	parser := &fakeParser{}
 	mappings := &fakeMappings{byUser: map[string]map[string]string{}}
 	return env{Service: NewService(parser, mappings, history, exs, wk), parser: parser, mappings: mappings, ex: ex,

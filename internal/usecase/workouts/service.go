@@ -1,7 +1,6 @@
 package workouts
 
 import (
-	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -9,11 +8,11 @@ import (
 	"slices"
 	"unicode/utf8"
 
+	"github.com/kipit-labs/kipitid/social"
+
 	"github.com/kipit-labs/kipitfit/internal/domain"
 	"github.com/kipit-labs/kipitfit/internal/usecase/exercises"
-	"github.com/kipit-labs/kipitfit/internal/usecase/push"
 	"github.com/kipit-labs/kipitfit/internal/usecase/records"
-	"github.com/kipit-labs/kipitfit/internal/usecase/social"
 )
 
 const (
@@ -35,18 +34,19 @@ var (
 type Service struct {
 	repo         domain.WorkoutRepository
 	routines     domain.RoutineRepository
-	interactions domain.InteractionRepository
+	users        domain.UserRepository
 	cards        domain.CardRenderer
 	exercises    *exercises.Service
 	records      *records.Service
 	social       *social.Service
-	push         *push.Service
+	interactions *social.Interactions
 }
 
-func NewService(repo domain.WorkoutRepository, routines domain.RoutineRepository, inter domain.InteractionRepository,
-	cards domain.CardRenderer, ex *exercises.Service, rec *records.Service, soc *social.Service, p *push.Service,
+func NewService(repo domain.WorkoutRepository, routines domain.RoutineRepository, users domain.UserRepository,
+	cards domain.CardRenderer, ex *exercises.Service, rec *records.Service, soc *social.Service, inter *social.Interactions,
 ) *Service {
-	return &Service{repo: repo, routines: routines, interactions: inter, cards: cards, exercises: ex, records: rec, social: soc, push: p}
+	return &Service{repo: repo, routines: routines, users: users, cards: cards, exercises: ex, records: rec, social: soc,
+		interactions: inter}
 }
 
 var ulidRE = regexp.MustCompile(`^[0-9A-HJKMNP-TV-Z]{26}$`)
@@ -79,7 +79,7 @@ func (s *Service) SaveWorkout(ctx context.Context, me domain.User, id string, w 
 	if w.Visibility != "" && !w.Visibility.Valid() {
 		return domain.Workout{}, domain.ErrVisibility
 	}
-	w.Owner, w.Interactions = nil, domain.Interactions{}
+	w.Owner, w.Counts = nil, social.Counts{}
 	if w.StartedAt.IsZero() || w.EndedAt.Before(w.StartedAt) || w.EndedAt.Sub(w.StartedAt).Hours() > maxWorkoutHours {
 		return domain.Workout{}, ErrWorkoutTimes
 	}
@@ -173,11 +173,11 @@ func (s *Service) ListWorkouts(ctx context.Context, me domain.User, after string
 
 // UserWorkouts is a page of a user's workouts that me may see.
 func (s *Service) UserWorkouts(ctx context.Context, me domain.User, userID, after string) (Workouts, error) {
-	owner, visible, err := s.social.Visible(ctx, me.ID, userID)
+	owner, rel, err := s.owner(ctx, me.ID, userID)
 	if err != nil {
 		return Workouts{}, err
 	}
-	ws, err := s.repo.ListWorkouts(ctx, owner.ID, visible, after, workoutsPage+1)
+	ws, err := s.repo.ListWorkouts(ctx, owner.ID, social.VisibleTo(rel), after, workoutsPage+1)
 	if err != nil {
 		return Workouts{}, err
 	}
@@ -200,7 +200,7 @@ func (s *Service) Feed(ctx context.Context, me domain.User, after string) (Worko
 		byOwner[w.UserID] = append(byOwner[w.UserID], i)
 	}
 	for ownerID, at := range byOwner {
-		owner, _, err := s.social.Visible(ctx, me.ID, ownerID)
+		owner, err := s.users.GetUser(ctx, ownerID)
 		if err != nil {
 			return Workouts{}, err
 		}
@@ -242,20 +242,36 @@ func (s *Service) GetWorkout(ctx context.Context, me domain.User, id string) (re
 	return vs[0], nil
 }
 
+// owner returns a user and how viewer relates to them.
+func (s *Service) owner(ctx context.Context, viewerID, ownerID string) (domain.User, social.Relation, error) {
+	owner, err := s.users.GetUser(ctx, ownerID)
+	if err != nil {
+		return domain.User{}, "", err
+	}
+	rel, err := s.social.Relation(ctx, viewerID, ownerID)
+	return owner, rel, err
+}
+
 // visibleWorkout returns a workout and its owner, when me may see it.
 func (s *Service) visibleWorkout(ctx context.Context, me domain.User, id string) (domain.Workout, domain.User, error) {
 	w, err := s.repo.FindWorkout(ctx, id)
 	if err != nil {
 		return domain.Workout{}, domain.User{}, err
 	}
-	owner, visible, err := s.social.Visible(ctx, me.ID, w.UserID)
+	owner, rel, err := s.owner(ctx, me.ID, w.UserID)
 	if err != nil {
 		return domain.Workout{}, domain.User{}, err
 	}
-	if !slices.Contains(visible, cmp.Or(w.Visibility, owner.Visibility)) {
+	if !social.CanView(social.EffectiveVisibility(w.Visibility, owner.Visibility), rel) {
 		return domain.Workout{}, domain.User{}, domain.ErrNotFound
 	}
 	return w, owner, nil
+}
+
+// Item is a workout as the kudos and comment rules see it.
+func (s *Service) Item(ctx context.Context, id string) (social.Item, error) {
+	w, err := s.repo.FindWorkout(ctx, id)
+	return social.Item{ID: w.ID, OwnerID: w.UserID, Visibility: w.Visibility}, err
 }
 
 // views adds to owner's workouts the records they beat in owner's history,
@@ -265,13 +281,13 @@ func (s *Service) views(ctx context.Context, me, owner domain.User, ws []domain.
 	for i, w := range ws {
 		ids[i] = w.ID
 	}
-	inter, err := s.interactions.Interactions(ctx, me.ID, ids)
+	counts, err := s.interactions.Counts(ctx, me.ID, ids)
 	if err != nil {
 		return nil, err
 	}
 	p := owner.Person()
 	for i := range ws {
-		ws[i].Interactions = inter[ws[i].ID]
+		ws[i].Counts = counts[ws[i].ID]
 		if owner.ID != me.ID {
 			ws[i].Owner = &p
 		}

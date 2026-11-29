@@ -6,9 +6,12 @@ import (
 	"net"
 	"net/http"
 	"net/url"
+	"slices"
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/kipit-labs/kipitid/social/socialhttp"
 
 	"github.com/kipit-labs/kipitfit/internal/usecase/auth"
 )
@@ -32,13 +35,19 @@ var publicRoutes = map[string]bool{
 
 // optionalRoutes read the session when there is one: signed out, they show
 // what anyone may see (a public workout and its comments, a profile).
-var optionalRoutes = map[string]bool{
-	"GET /api/workouts/{id}":          true,
-	"GET /api/workouts/{id}/comments": true,
-	"GET /api/workouts/{id}/card.png": true,
-	"GET /api/users/{id}":             true,
-	"GET /api/users/{id}/workouts":    true,
-}
+var optionalRoutes = func() map[string]bool {
+	m := map[string]bool{
+		"GET /api/workouts/{id}":          true,
+		"GET /api/workouts/{id}/card.png": true,
+		"GET /api/users/{id}/workouts":    true,
+	}
+	for _, route := range append(slices.Clone(socialhttp.Routes), socialhttp.ItemRoutes(workoutItem)...) {
+		if socialhttp.Public(route) {
+			m[route] = true
+		}
+	}
+	return m
+}()
 
 // protect refuses cross-origin mutations and requires a session on every
 // route but publicRoutes and optionalRoutes.

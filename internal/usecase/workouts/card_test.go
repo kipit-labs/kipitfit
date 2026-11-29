@@ -7,6 +7,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/kipit-labs/kipitid/social"
+
 	"github.com/kipit-labs/kipitfit/internal/domain"
 	"github.com/kipit-labs/kipitfit/internal/ids"
 )
@@ -25,7 +27,7 @@ func TestCard(t *testing.T) {
 		{ExerciseID: plank.ID, Sets: []domain.WorkoutSet{{Type: domain.SetNormal, DurationS: ptr(30)}}},
 	}
 	public, private := ids.New(), ids.New()
-	for id, v := range map[string]domain.Visibility{public: domain.VisibilityPublic, private: ""} {
+	for id, v := range map[string]social.Visibility{public: social.VisibilityPublic, private: ""} {
 		if _, err := c.PutWorkout(ctx, c.me, id, domain.Workout{Title: "Push", Visibility: v, StartedAt: at, EndedAt: at.Add(65 * time.Minute), Exercises: exs}); err != nil {
 			t.Fatal(err)
 		}
@@ -43,7 +45,7 @@ func TestCard(t *testing.T) {
 	}
 
 	// In French and pounds.
-	c.users.byID[c.me.ID] = domain.User{ID: c.me.ID, Name: "Me", Language: "fr", Unit: domain.UnitLb, Visibility: domain.VisibilityFriends}
+	c.users.byID[c.me.ID] = domain.User{ID: c.me.ID, Name: "Me", Language: "fr", Unit: domain.UnitLb, Visibility: social.VisibilityFriends}
 	card, _ = c.Card(ctx, public)
 	if card.Byline != "Me · ven. 20 nov. 2026" || !slices.Equal(card.Facts, []domain.Fact{{Label: "Durée", Value: "1:05:00"}, {Label: "Volume", Value: "2 006 lb"}, {Label: "Séries", Value: "5"}}) ||
 		card.Summary != "Me · ven. 20 nov. 2026 · 1:05:00 · 2 006 lb · 5 séries" || card.Exercises[0] != "poids_reps · 2 séries" || card.Exercises[1] != "duration · 1 série" || card.Exercises[3] != "+1 autre exercice" {

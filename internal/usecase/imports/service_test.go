@@ -6,6 +6,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/kipit-labs/kipitid/social"
+
 	"github.com/kipit-labs/kipitfit/internal/domain"
 )
 
@@ -75,7 +77,7 @@ func TestImport(t *testing.T) {
 		t.Errorf("parsed in %v, %v", e.parser.unit, e.parser.loc)
 	}
 	push, core := e.history.saved[0], e.history.saved[1]
-	if push.UserID != "me" || push.Title != "Push" || push.Visibility != domain.VisibilityPrivate || len(push.Exercises) != 3 {
+	if push.UserID != "me" || push.Title != "Push" || push.Visibility != social.VisibilityPrivate || len(push.Exercises) != 3 {
 		t.Fatalf("push = %+v", push)
 	}
 	// Picked as a squat: a reps-only set gets a weight of 0.

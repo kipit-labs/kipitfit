@@ -46,8 +46,8 @@ func TestJourneyDeleteAccount(t *testing.T) {
 	var anaMe, boMe user
 	ana.do("GET", "/api/me", nil, &anaMe)
 	bo.do("GET", "/api/me", nil, &boMe)
-	want(t, "Bo asks", bo.do("PUT", "/api/friends/"+anaMe.ID, nil, nil), http.StatusOK)
-	want(t, "Ana accepts", ana.do("PUT", "/api/friends/"+boMe.ID, nil, nil), http.StatusOK)
+	want(t, "Bo asks", bo.do("PUT", "/api/social/friends/"+anaMe.ID, nil, nil), http.StatusOK)
+	want(t, "Ana accepts", ana.do("PUT", "/api/social/friends/"+boMe.ID, nil, nil), http.StatusOK)
 	squat := libraryExercise(t, ana, "Barbell Squat")
 	id := ids.New()
 	finish(t, ana, id, "", squat.ID, time.Date(2026, 11, 20, 18, 0, 0, 0, time.UTC), set(100000, 5))
@@ -66,11 +66,11 @@ func TestJourneyDeleteAccount(t *testing.T) {
 		t.Errorf("Bo's kudos and comment stayed: %+v", w)
 	}
 	var conns struct{ Friends []person }
-	ana.do("GET", "/api/friends", nil, &conns)
+	ana.do("GET", "/api/social/connections", nil, &conns)
 	if len(conns.Friends) != 0 {
 		t.Errorf("Ana still has %+v", conns.Friends)
 	}
-	want(t, "his profile", ana.do("GET", "/api/users/"+boMe.ID, nil, nil), http.StatusNotFound)
+	want(t, "his profile", ana.do("GET", "/api/social/people/"+boMe.ID, nil, nil), http.StatusNotFound)
 	app.join(t, admin, "bo@kipitfit.test", "Bo again")
 
 	want(t, "the only admin", admin.do("DELETE", "/api/me", map[string]string{"password": password}, nil), http.StatusConflict, "last_admin")
