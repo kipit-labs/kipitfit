@@ -372,7 +372,10 @@
     "self_friend": "Vous ne pouvez pas vous ajouter vous-même.",
     "visibility_invalid": "Choisissez qui peut la voir : vous seul, vos amis ou tout le monde.",
     "comment_empty": "Écrivez d'abord un commentaire.",
-    "comment_too_long": "Un commentaire fait au plus {{max}} caractères."
+    "comment_too_long": "Un commentaire fait au plus {{max}} caractères.",
+    "measurement_kind_invalid": "Mesure inconnue.",
+    "measurement_value_invalid": "Cette valeur est hors limites.",
+    "measurement_date_invalid": "Une mesure ne peut pas être dans le futur."
   },
   "records": {
     "pr": "Record",
@@ -489,5 +492,35 @@
     "delete": "Supprimer le commentaire",
     "deleteFailed": "Impossible de supprimer le commentaire.",
     "signIn": "Connectez-vous pour réagir et commenter"
+  },
+  "body": {
+    "title": "Corps",
+    "description": "Poids, masse grasse et mensurations.",
+    "kind": "Mesure",
+    "add": "Ajouter une valeur",
+    "value": "Valeur ({{unit}})",
+    "date": "Date",
+    "save": "Enregistrer",
+    "invalid": "Saisissez un nombre supérieur à 0.",
+    "history": "Historique",
+    "delete": "Supprimer la valeur",
+    "deleteFailed": "Impossible de supprimer la valeur.",
+    "chart": "{{kind}} dans le temps",
+    "emptyTitle": "Rien de noté pour l'instant",
+    "emptyDescription": "Ajoutez une valeur ci-dessus pour la suivre dans le temps.",
+    "kinds": {
+      "weight": "Poids",
+      "body_fat": "Masse grasse",
+      "neck": "Cou",
+      "chest": "Poitrine",
+      "waist": "Tour de taille",
+      "hips": "Hanches",
+      "arm_l": "Bras gauche",
+      "arm_r": "Bras droit",
+      "thigh_l": "Cuisse gauche",
+      "thigh_r": "Cuisse droite",
+      "calf_l": "Mollet gauche",
+      "calf_r": "Mollet droit"
+    }
   }
 }

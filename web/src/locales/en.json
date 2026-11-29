@@ -364,7 +364,10 @@
     "self_friend": "You can't add yourself as a friend.",
     "visibility_invalid": "Pick who can see it: only you, friends or everyone.",
     "comment_empty": "Write a comment first.",
-    "comment_too_long": "A comment is at most {{max}} characters."
+    "comment_too_long": "A comment is at most {{max}} characters.",
+    "measurement_kind_invalid": "Unknown measurement.",
+    "measurement_value_invalid": "That value is out of range.",
+    "measurement_date_invalid": "A measurement can't be in the future."
   },
   "records": {
     "pr": "PR",
@@ -475,5 +478,35 @@
     "delete": "Delete comment",
     "deleteFailed": "Couldn't delete the comment.",
     "signIn": "Sign in to give kudos and comment"
+  },
+  "body": {
+    "title": "Body",
+    "description": "Bodyweight, body fat and measurements.",
+    "kind": "Measurement",
+    "add": "Add a value",
+    "value": "Value ({{unit}})",
+    "date": "Date",
+    "save": "Save",
+    "invalid": "Enter a number above 0.",
+    "history": "History",
+    "delete": "Delete value",
+    "deleteFailed": "Couldn't delete the value.",
+    "chart": "{{kind}} over time",
+    "emptyTitle": "Nothing logged yet",
+    "emptyDescription": "Add a value above to follow it over time.",
+    "kinds": {
+      "weight": "Bodyweight",
+      "body_fat": "Body fat",
+      "neck": "Neck",
+      "chest": "Chest",
+      "waist": "Waist",
+      "hips": "Hips",
+      "arm_l": "Left arm",
+      "arm_r": "Right arm",
+      "thigh_l": "Left thigh",
+      "thigh_r": "Right thigh",
+      "calf_l": "Left calf",
+      "calf_r": "Right calf"
+    }
   }
 }

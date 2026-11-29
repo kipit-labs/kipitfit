@@ -202,6 +202,22 @@ export type LoggedWorkout = {
   records: PersonalRecord[];
 };
 
+export type MeasureKind =
+  | "weight"
+  | "body_fat"
+  | "neck"
+  | "chest"
+  | "waist"
+  | "hips"
+  | "arm_l"
+  | "arm_r"
+  | "thigh_l"
+  | "thigh_r"
+  | "calf_l"
+  | "calf_r";
+/** value: grams for weight, tenths of a percent for body fat, millimetres for lengths. */
+export type Measurement = { id: string; kind: MeasureKind; value: number; measuredAt: string };
+
 export type Comment = { id: string; author: Person; body: string; createdAt: string };
 
 export type WorkoutPage = { workouts: LoggedWorkout[]; next?: string };
@@ -269,6 +285,9 @@ export const api = {
   removeFriend: (id: string) => send<void>("DELETE", `/friends/${encodeURIComponent(id)}`),
   profile: (id: string) => request<Profile>(`/users/${encodeURIComponent(id)}`),
   userWorkouts: (id: string, after = "") => request<WorkoutPage>(`/users/${encodeURIComponent(id)}/workouts${page(after)}`),
+  measurements: () => request<Measurement[]>("/measurements"),
+  addMeasurement: (m: Omit<Measurement, "id">) => send<Measurement>("POST", "/measurements", m),
+  deleteMeasurement: (id: string) => send<void>("DELETE", `/measurements/${id}`),
   bests: (exerciseIds: string[]) =>
     request<Record<string, Partial<Record<RecordKind, number>>>>(`/bests?exercise=${exerciseIds.map(encodeURIComponent).join(",")}`),
   stats: (from: Date) => request<WorkoutStats[]>(`/stats?from=${encodeURIComponent(from.toISOString())}`),

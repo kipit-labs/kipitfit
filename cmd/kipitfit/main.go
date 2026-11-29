@@ -22,6 +22,7 @@ import (
 	"github.com/kipit-labs/kipitfit/internal/usecase/auth"
 	"github.com/kipit-labs/kipitfit/internal/usecase/exercises"
 	librarysvc "github.com/kipit-labs/kipitfit/internal/usecase/library"
+	"github.com/kipit-labs/kipitfit/internal/usecase/measurements"
 	"github.com/kipit-labs/kipitfit/internal/usecase/records"
 	"github.com/kipit-labs/kipitfit/internal/usecase/routines"
 	"github.com/kipit-labs/kipitfit/internal/usecase/social"
@@ -131,13 +132,14 @@ func wire(ctx context.Context, cfg config.Config, st *sqlite.Store, m domain.Med
 	soc := social.NewService(st, st)
 	mux := http.NewServeMux()
 	api := httpdelivery.New(httpdelivery.Services{
-		Auth:      authSvc,
-		Exercises: ex,
-		Library:   lib,
-		Records:   rec,
-		Routines:  routines.NewService(st, ex),
-		Social:    soc,
-		Workouts:  workouts.NewService(st, st, st, ogimage.Renderer{}, ex, rec, soc),
+		Auth:         authSvc,
+		Exercises:    ex,
+		Library:      lib,
+		Measurements: measurements.NewService(st),
+		Records:      rec,
+		Routines:     routines.NewService(st, ex),
+		Social:       soc,
+		Workouts:     workouts.NewService(st, st, st, ogimage.Renderer{}, ex, rec, soc),
 	}, cfg, log)
 	mux.Handle("/api/", api)
 	mux.Handle("GET /workouts/{id}", api.WorkoutPage(web.Index()))

@@ -3,7 +3,7 @@ import i18n from "i18next";
 import type { Unit } from "./api";
 
 // The server stores grams, metres and seconds; the phone converts for display and input.
-const gramsPerLb = 453.59237;
+export const gramsPerLb = 453.59237;
 
 /** Weight typed in unit, in grams; null when blank, undefined when not a number ≥ 0. */
 export function parseWeight(text: string, unit: Unit): number | null | undefined {
@@ -75,7 +75,7 @@ export function parseKm(text: string): number | null | undefined {
 export const formatKm = (m: number, field = false) => formatNumber(Math.round(m) / 1000, { maximumFractionDigits: 3 }, !field);
 
 /** A decimal number ≥ 0, with a dot or a comma; null when blank. */
-function parseNumber(text: string): number | null | undefined {
+export function parseNumber(text: string): number | null | undefined {
   const t = text.trim().replace(",", ".");
   if (!t) return null;
   if (!/^\d*\.?\d+$|^\d+\.$/.test(t)) return undefined;

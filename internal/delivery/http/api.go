@@ -14,6 +14,7 @@ import (
 	"github.com/kipit-labs/kipitfit/internal/usecase/auth"
 	"github.com/kipit-labs/kipitfit/internal/usecase/exercises"
 	"github.com/kipit-labs/kipitfit/internal/usecase/library"
+	"github.com/kipit-labs/kipitfit/internal/usecase/measurements"
 	"github.com/kipit-labs/kipitfit/internal/usecase/records"
 	"github.com/kipit-labs/kipitfit/internal/usecase/routines"
 	"github.com/kipit-labs/kipitfit/internal/usecase/social"
@@ -26,31 +27,33 @@ var apiCodes = []string{"cross_origin", "too_many_attempts", "invalid_body", "no
 
 // Services are the use cases the API serves.
 type Services struct {
-	Auth      *auth.Service
-	Exercises *exercises.Service
-	Library   *library.Service
-	Records   *records.Service
-	Routines  *routines.Service
-	Social    *social.Service
-	Workouts  *workouts.Service
+	Auth         *auth.Service
+	Exercises    *exercises.Service
+	Library      *library.Service
+	Measurements *measurements.Service
+	Records      *records.Service
+	Routines     *routines.Service
+	Social       *social.Service
+	Workouts     *workouts.Service
 }
 
 type API struct {
-	auth      *auth.Service
-	exercises *exercises.Service
-	library   *library.Service
-	records   *records.Service
-	routines  *routines.Service
-	social    *social.Service
-	workouts  *workouts.Service
-	cfg       config.Config
-	log       *slog.Logger
-	limiter   *failLimiter
-	handler   http.Handler
+	auth         *auth.Service
+	exercises    *exercises.Service
+	library      *library.Service
+	measurements *measurements.Service
+	records      *records.Service
+	routines     *routines.Service
+	social       *social.Service
+	workouts     *workouts.Service
+	cfg          config.Config
+	log          *slog.Logger
+	limiter      *failLimiter
+	handler      http.Handler
 }
 
 func New(s Services, cfg config.Config, log *slog.Logger) *API {
-	a := &API{auth: s.Auth, exercises: s.Exercises, library: s.Library, records: s.Records, routines: s.Routines,
+	a := &API{auth: s.Auth, exercises: s.Exercises, library: s.Library, measurements: s.Measurements, records: s.Records, routines: s.Routines,
 		social: s.Social, workouts: s.Workouts, cfg: cfg, log: log, limiter: newFailLimiter(10, 15*time.Minute)}
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /api/health", func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusNoContent) })
@@ -91,6 +94,9 @@ func New(s Services, cfg config.Config, log *slog.Logger) *API {
 	mux.HandleFunc("POST /api/workouts/{id}/comments", a.postComment)
 	mux.HandleFunc("DELETE /api/workouts/{id}/comments/{commentId}", a.deleteComment)
 	mux.HandleFunc("GET /api/feed", a.feed)
+	mux.HandleFunc("GET /api/measurements", a.listMeasurements)
+	mux.HandleFunc("POST /api/measurements", a.addMeasurement)
+	mux.HandleFunc("DELETE /api/measurements/{id}", a.deleteMeasurement)
 	mux.HandleFunc("GET /api/friends", a.listFriends)
 	mux.HandleFunc("PUT /api/friends/{id}", a.addFriend)
 	mux.HandleFunc("DELETE /api/friends/{id}", a.removeFriend)

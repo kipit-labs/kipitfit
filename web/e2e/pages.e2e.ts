@@ -41,7 +41,7 @@ test("every page and tab opens, with a routine trained", async ({ page, account:
   await page.getByRole("dialog", { name: "Finish workout" }).getByRole("button", { name: "Save workout" }).click();
   await expect(page.getByText("Workout saved")).toBeVisible();
 
-  for (const path of ["/feed", "/workout", "/exercises", "/history", "/progress", "/me", "/friends"]) {
+  for (const path of ["/feed", "/workout", "/exercises", "/history", "/progress", "/measurements", "/me", "/friends"]) {
     await page.goto(path);
     await renders(page, title(page));
   }

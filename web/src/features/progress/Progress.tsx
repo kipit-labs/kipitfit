@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { CalendarCheck, ChartLine, ChevronLeft, ChevronRight, Dumbbell, SearchX, Timer } from "lucide-react";
+import { CalendarCheck, ChartLine, ChevronLeft, ChevronRight, Dumbbell, Ruler, SearchX, Timer } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
@@ -33,6 +33,14 @@ export function Progress() {
   return (
     <>
       <PageTitle>{t("nav.progress")}</PageTitle>
+      <Link to="/measurements" className="mb-4 flex items-center gap-3 rounded-xl border bg-card p-4 transition-colors hover:bg-muted">
+        <Ruler className="size-5 text-muted-foreground" aria-hidden />
+        <span className="min-w-0 flex-1">
+          <span className="block font-medium">{t("body.title")}</span>
+          <span className="block text-sm text-muted-foreground">{t("body.description")}</span>
+        </span>
+        <ChevronRight className="size-4 text-muted-foreground" aria-hidden />
+      </Link>
       {stats.isPending ? (
         <Loading className="py-12" />
       ) : stats.isError ? (

@@ -142,7 +142,7 @@ internal/
   config/            env → Config (KIPITFIT_*)
   ids/               ULIDs
   domain/            entities, repository and service ports, coded errors, shared rules
-  usecase/           auth, exercises, library, routines, workouts, records (social, measurements later)
+  usecase/           auth, exercises, library, routines, workouts, records, social, measurements
   infrastructure/
     sqlite/          bun models and repositories; WAL, 1 conn, goose, pre-migrate snapshot
       migrations/    00001_init.sql …
@@ -197,7 +197,7 @@ seconds. No floats in the database, so 92.5 kg is always 92 500 and conversion t
 | `workouts` | id (made on the phone), user_id, routine_id, title, notes, started_at, ended_at, visibility, volume_g | client ULID makes finish idempotent when the network drops; `visibility` NULL follows the owner's |
 | `workout_exercises` | workout_id, exercise_id, position, superset, notes | |
 | `sets` | workout_exercise_id, position, type, weight_g, reps, rpe, duration_s, distance_m | rpe stored ×10 (8.5 → 85); "previous" joins workouts by exercise and start; records are worked out from the sets, not stored (see Records) |
-| `measurements` | user_id, kind, value, unit, measured_at | one row per value; kinds: weight, body_fat, waist, chest, arm_l, arm_r… |
+| `measurements` | user_id, kind, value, measured_at | one row per value, in the kind's base unit (grams, tenths of a percent, millimetres); kinds: weight, body_fat, neck, chest, waist, hips, arm_l/r, thigh_l/r, calf_l/r |
 | `friendships` | user_a, user_b, requested_by, accepted_at | one row per pair (user_a < user_b), like kipitrek |
 | `kudos`, `comments` | workout_id, user_id, body | |
 | `push_subscriptions` | user_id, endpoint, keys | from kipitiny's Web Push |
@@ -216,11 +216,11 @@ simplest for a reorderable editor; `PUT /api/routines/order` reorders folders an
 | GET | `/api/bests?exercise=` | built: current bests, for live detection |
 | PUT GET | `/api/workouts/{id}` | built; answers carry the `records` the workout beat |
 | GET | `/api/stats?from=` | built: each workout since `from` (at most 400 days back) in figures — times, volume, sets, working sets per primary muscle; the phone buckets them into its own weeks and days, so time zones stay on the phone |
-| GET POST DELETE | `/api/measurements` | body measurements |
+| GET POST DELETE | `/api/measurements` | built: body measurements; lengths show in cm, or inches for lb accounts |
 | GET | `/api/feed?after=` | built: friends' visible workouts, 20 a page |
 | PUT DELETE | `/api/friends/{id}` · `/api/workouts/{id}/kudos` | built: request/accept, unfriend; kudos |
 | GET POST DELETE | `/api/workouts/{id}/comments` | built: a comment goes away by its author or the workout's owner |
-| POST | `/api/import` (multipart) → `/api/import/{id}/confirm` | parse and propose exercise matches; then write |
+| POST | `/api/import/preview` → `/api/import` (multipart) | parse and propose exercise matches; then the app sends the file again with the confirmed mapping. Stateless: nothing staged, only the mapping is kept for the next import |
 | GET | `/api/export.csv` · `/api/export.json` | all your data |
 | POST | `/api/push/subscribe` · `/api/push/rest` | Web Push; schedule a "rest over" push at a time |
 
@@ -268,15 +268,16 @@ the workout beat; the phone runs the same rules live from the bests it fetched a
 share one fixture file (`internal/usecase/records/testdata/records.json`) so both agree.
 
 ### Volume and units
-Volume = Σ weight × reps over non-warm-up sets. Weighted bodyweight adds the latest bodyweight measurement; assisted
-subtracts it. Everything is grams on the server. kg and lb both ship in v1, picked per account: lb shows rounded to
+Volume = Σ weight × reps over non-warm-up sets. Weighted bodyweight adds the bodyweight; assisted subtracts it. The
+bodyweight of a workout is the last weigh-in on or before its day (else the first one ever), so a new weigh-in
+doesn't rewrite past volumes and records. Everything is grams on the server. kg and lb both ship in v1, picked per account: lb shows rounded to
 0.5 lb, typing 225 lb stores 102 058 g, and plate sets and bar weight exist in both units (45 lb bar,
 45/35/25/10/5/2.5 lb plates).
 
 ### Import Hevy / Strong
 Hevy CSV: `title, start_time, end_time, exercise_title, superset_id, set_index, set_type, weight_kg, reps,
 distance_km, duration_seconds, rpe`. Strong CSV: `Date, Workout Name, Exercise Name, Set Order, Weight, Reps, Seconds,
-RPE`. Names are matched to the library (exact, then normalised, then closest); you confirm or pick, unmatched ones
+RPE` in no stated unit: the import screen asks kg or lb, your account's unit first. Names are matched to the library (exact, then normalised, then closest); you confirm or pick, unmatched ones
 become custom exercises. Re-importing skips workouts already there (same start time).
 
 ### Exercise dataset
@@ -311,7 +312,7 @@ One PR stack per phase.
    `KIPITFIT_REGISTRATION_ENABLED`, a feed of friends only, a public workout opening signed out with a server-drawn
    PNG card. The card's date is UTC: the server doesn't know the owner's time zone.*
 7. **Import, measurements, tools** — Hevy and Strong CSV import with matching, export, body measurements, plate
-   calculator, warm-up ramp, e1RM calculator.
+   calculator, warm-up ramp, e1RM calculator. *Body measurements built.*
 8. **PWA polish** — Web Push for rest timer, kudos and comments; wake lock; offline app shell; install prompt.
 
 ## UI kit

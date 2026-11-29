@@ -172,6 +172,9 @@ summary, `card.png`, URLs from `KIPITFIT_APP_URL`), so chat apps show a preview.
 | DELETE | `/api/friends/{id}` | session | Unfriends, cancels a request or declines one. |
 | GET | `/api/users/{id}` | optional | `{user, visibility, relation, canView}`: a user as you see them; `relation` `none`, `self`, `friends`, `outgoing` or `incoming`. |
 | GET | `/api/users/{id}/workouts?after=` | optional | Like `/api/workouts`, the user's workouts you may see: all yours, a friend's `friends` and `public` ones, anyone else's `public` ones. |
+| GET | `/api/measurements` | session | Your body measurements, oldest first: `{id, kind, value, measuredAt}`. `kind` `weight` (grams), `body_fat` (tenths of a percent), or a length in millimetres: `neck`, `chest`, `waist`, `hips`, `arm_l`, `arm_r`, `thigh_l`, `thigh_r`, `calf_l`, `calf_r`. |
+| POST | `/api/measurements` | session | `{kind, value, measuredAt}`: adds one (`measurement_kind_invalid`, `measurement_value_invalid` above 1 t, 100 % or 3 m, `measurement_date_invalid` more than a day ahead). |
+| DELETE | `/api/measurements/{id}` | session | Deletes one of yours; anyone else's is 404. |
 | GET | `/api/previous?exercise=a,b,c` | session | `{exerciseId: sets}`: each exercise's sets in your latest workout that has it (at most 50 exercises). |
 | GET | `/api/bests?exercise=a,b,c` | session | `{exerciseId: {kind: value}}`: your current bests, for spotting records while logging (at most 50 exercises; never-done ones left out). |
 | GET | `/api/stats?from=<RFC 3339>` | session | each workout since `from` (≤ 400 days back), oldest first: `{id, startedAt, endedAt, volumeG, sets, muscles: {muscle: working sets}}` |
