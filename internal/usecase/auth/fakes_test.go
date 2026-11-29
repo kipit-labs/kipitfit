@@ -34,7 +34,15 @@ func (f *fakeUsers) id() string {
 	return fmt.Sprint(f.n)
 }
 
-func (f *fakeUsers) CountUsers(context.Context) (int, error) { return len(f.users), nil }
+func (f *fakeUsers) CountUsers(context.Context) (int, error) {
+	n := 0
+	for _, u := range f.users {
+		if u.Joined() {
+			n++
+		}
+	}
+	return n, nil
+}
 
 func (f *fakeUsers) CreateUser(_ context.Context, u domain.User) (domain.User, error) {
 	if _, err := f.GetUserByEmail(context.Background(), u.Email); err == nil {
@@ -61,7 +69,7 @@ func (f *fakeUsers) GetUser(_ context.Context, id string) (domain.User, error) {
 
 func (f *fakeUsers) GetUserByEmail(_ context.Context, email string) (domain.User, error) {
 	for _, u := range f.users {
-		if u.Email == email {
+		if email != "" && u.Email == email {
 			return u, nil
 		}
 	}
@@ -82,7 +90,7 @@ func (f *fakeUsers) UpdateUser(_ context.Context, u domain.User) error {
 	if !ok {
 		return domain.ErrNotFound
 	}
-	old.Name, old.Language, old.Unit = u.Name, u.Language, u.Unit
+	old.Name, old.Language, old.Unit, old.Visibility, old.Plates = u.Name, u.Language, u.Unit, u.Visibility, u.Plates
 	f.users[u.ID] = old
 	return nil
 }
@@ -190,12 +198,99 @@ func (f *fakeUsers) LinkSubject(_ context.Context, id, issuer, subject string) e
 	if !ok {
 		return domain.ErrNotFound
 	}
-	if _, err := f.GetUserBySubject(context.Background(), issuer, subject); u.Subject != "" || err == nil {
+	other, err := f.GetUserBySubject(context.Background(), issuer, subject)
+	if u.Subject != "" || err == nil && other.Joined() {
 		return domain.ErrConflict
 	}
-	u.Issuer, u.Subject, u.PasswordHash = issuer, subject, ""
+	if err == nil {
+		delete(f.users, other.ID) // the person kipitid's sync made
+	}
+	u.Issuer, u.Subject = issuer, subject
 	f.users[id] = u
 	return nil
+}
+
+func (f *fakeUsers) UnlinkSubject(_ context.Context, id string) error {
+	u, ok := f.users[id]
+	if !ok {
+		return domain.ErrNotFound
+	}
+	u.Issuer, u.Subject = "", ""
+	f.users[id] = u
+	return nil
+}
+
+func (f *fakeUsers) DropCredentials(_ context.Context, id string) error {
+	u := f.users[id]
+	u.PasswordHash = ""
+	f.users[id] = u
+	return nil
+}
+
+func (f *fakeUsers) JoinUser(ctx context.Context, id, email string) error {
+	u, ok := f.users[id]
+	if !ok {
+		return domain.ErrNotFound
+	}
+	if _, err := f.GetUserByEmail(ctx, email); err == nil || u.Joined() {
+		return domain.ErrConflict
+	}
+	u.Email = email
+	f.users[id] = u
+	return nil
+}
+
+func (f *fakeUsers) LeaveUser(_ context.Context, id string) error {
+	u, ok := f.users[id]
+	if !ok {
+		return domain.ErrNotFound
+	}
+	f.users[id] = domain.User{ID: u.ID, Name: u.Name, Issuer: u.Issuer, Subject: u.Subject, Language: u.Language, Unit: u.Unit,
+		Visibility: u.Visibility, CreatedAt: u.CreatedAt}
+	for h, sess := range f.sessions {
+		if sess.UserID == id {
+			delete(f.sessions, h)
+		}
+	}
+	return nil
+}
+
+// NotJoinedConnections: the fake keeps no friendships.
+func (f *fakeUsers) NotJoinedConnections(context.Context, string) ([]string, error) { return nil, nil }
+
+// fakeKipitid is kipitid as the auth service sees it: what it was sent, and a sync that applies the profile at once.
+type fakeKipitid struct {
+	users    *fakeUsers
+	profiles []domain.ProfileChange
+	linked   []string
+	err      error // what the calls answer
+}
+
+func (k *fakeKipitid) UpdateProfile(_ context.Context, userID string, p domain.ProfileChange) error {
+	if k.err != nil {
+		return k.err
+	}
+	k.profiles = append(k.profiles, p)
+	u := k.users.users[userID]
+	if p.Name != nil {
+		u.Name = *p.Name
+	}
+	if p.Language != nil {
+		u.Language = *p.Language
+	}
+	if p.Unit != nil {
+		u.Unit = *p.Unit
+	}
+	if p.Visibility != nil {
+		u.Visibility = *p.Visibility
+	}
+	k.users.users[userID] = u
+	return nil
+}
+
+func (k *fakeKipitid) Linked(_ context.Context, userID string) error {
+	k.linked = append(k.linked, userID)
+	return k.err
 }
 
 func (f *fakeUsers) DeleteUser(_ context.Context, id string) error {

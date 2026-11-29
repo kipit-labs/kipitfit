@@ -15,7 +15,7 @@ type userRow struct {
 	bun.BaseModel `bun:"table:users,alias:u"`
 
 	ID           string `bun:"id,pk"`
-	Email        string
+	Email        string `bun:"email,nullzero"` // NULL for a person of kipitid not on kipitfit yet
 	Name         string
 	PasswordHash string
 	Subject      string `bun:"subject,nullzero"`

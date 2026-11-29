@@ -1,0 +1,258 @@
+package sqlite
+
+import (
+	"context"
+	"errors"
+	"slices"
+	"testing"
+	"time"
+
+	"github.com/kipit-labs/kipitid/client"
+	"github.com/kipit-labs/kipitid/social"
+
+	"github.com/kipit-labs/kipitfit/internal/domain"
+)
+
+// kipitid's people land as users with no email until they sign in here, keyed by issuer and subject; kipitid's
+// fields of a user who signed in follow kipitid's.
+func TestPeopleUpsert(t *testing.T) {
+	ctx := context.Background()
+	s := newStore(t)
+	p := s.People(idp)
+	ana, _ := s.CreateUser(ctx, domain.User{Email: "ana@b.c", Name: "Ana", Issuer: idp, Subject: "sub-ana"})
+	for _, u := range []client.User{
+		{Subject: "sub-ana", Name: "Ana B", Language: "fr", Unit: "lb", Visibility: social.VisibilityPublic},
+		{Subject: "sub-bo", Name: "Bo", Unit: "kg", Visibility: social.VisibilityFriends},
+		{Subject: "sub-cy", Name: "Cy"}, // no unit nor visibility: the defaults
+	} {
+		if err := p.UpsertUser(ctx, u); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := p.UpsertUser(ctx, client.User{Subject: "sub-bo", Name: "Bo B", Unit: "kg", Visibility: social.VisibilityPrivate}); err != nil {
+		t.Fatal(err)
+	}
+	got, _ := s.GetUser(ctx, ana.ID)
+	if got.Name != "Ana B" || got.Language != "fr" || got.Unit != domain.UnitLb || got.Visibility != social.VisibilityPublic || got.Email != "ana@b.c" {
+		t.Errorf("ana = %+v", got)
+	}
+	bo, err := s.GetUserBySubject(ctx, idp, "sub-bo")
+	if err != nil || bo.Name != "Bo B" || bo.Email != "" || bo.Visibility != social.VisibilityPrivate || bo.Joined() {
+		t.Errorf("bo = %+v, %v", bo, err)
+	}
+	if cy, _ := s.GetUserBySubject(ctx, idp, "sub-cy"); cy.Unit != domain.UnitKg || cy.Visibility != social.VisibilityFriends {
+		t.Errorf("cy = %+v", cy)
+	}
+	if n, _ := s.CountUsers(ctx); n != 1 {
+		t.Errorf("CountUsers = %d: only those on kipitfit count", n)
+	}
+	if us, _ := s.ListUsers(ctx); len(us) != 3 {
+		t.Errorf("ListUsers = %+v", us)
+	}
+
+	if id, err := p.UserID(ctx, "sub-bo"); err != nil || id != bo.ID {
+		t.Errorf("UserID = %q, %v", id, err)
+	}
+	if sub, err := p.Subject(ctx, bo.ID); err != nil || sub != "sub-bo" {
+		t.Errorf("Subject = %q, %v", sub, err)
+	}
+	local, _ := s.CreateUser(ctx, domain.User{Email: "local@b.c", PasswordHash: "h"})
+	other, _ := s.CreateUser(ctx, domain.User{Email: "o@b.c", Issuer: "https://other.example", Subject: "sub-o"})
+	for _, id := range []string{local.ID, other.ID, "nobody"} {
+		if _, err := p.Subject(ctx, id); !errors.Is(err, social.ErrNotFound) {
+			t.Errorf("Subject(%s): %v", id, err)
+		}
+	}
+	if _, err := p.UserID(ctx, "sub-o"); !errors.Is(err, social.ErrNotFound) {
+		t.Errorf("another issuer's subject: %v", err)
+	}
+	subs, err := p.Subjects(ctx)
+	slices.Sort(subs)
+	if err != nil || !slices.Equal(subs, []string{"sub-ana", "sub-bo", "sub-cy"}) {
+		t.Errorf("Subjects = %v, %v", subs, err)
+	}
+}
+
+// A deleted person goes with everything of theirs; a revoke ends only their sessions made before it.
+func TestPeopleDeleteAndRevoke(t *testing.T) {
+	ctx := context.Background()
+	s := newStore(t)
+	p := s.People(idp)
+	ana, _ := s.CreateUser(ctx, domain.User{Email: "ana@b.c", Issuer: idp, Subject: "sub-ana"})
+	bo, _ := s.CreateUser(ctx, domain.User{Email: "bo@b.c", Issuer: idp, Subject: "sub-bo"})
+	if err := s.CreateFriendship(ctx, social.Friendship{RequesterID: ana.ID, AddresseeID: bo.ID, CreatedAt: time.Now()}); err != nil {
+		t.Fatal(err)
+	}
+	old := time.Now().Add(-time.Hour)
+	for hash, u := range map[string]string{"ana-1": ana.ID, "bo-1": bo.ID} {
+		_ = s.CreateSession(ctx, domain.Session{TokenHash: hash, UserID: u, ExpiresAt: time.Now().Add(time.Hour)})
+	}
+	if _, err := s.db.NewUpdate().Model((*sessionRow)(nil)).Set("created_at = ?", stamp(old)).Where("token_hash = 'ana-1'").Exec(ctx); err != nil {
+		t.Fatal(err)
+	}
+	_ = s.CreateSession(ctx, domain.Session{TokenHash: "ana-2", UserID: ana.ID, ExpiresAt: time.Now().Add(time.Hour)})
+	if err := p.RevokeSessions(ctx, "sub-ana", old.Add(time.Minute)); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.GetSession(ctx, "ana-1"); !errors.Is(err, domain.ErrNotFound) {
+		t.Errorf("the session before: %v", err)
+	}
+	for _, hash := range []string{"ana-2", "bo-1"} {
+		if _, err := s.GetSession(ctx, hash); err != nil {
+			t.Errorf("%s: %v", hash, err)
+		}
+	}
+	if err := p.RevokeSessions(ctx, "sub-nobody", time.Now()); err != nil {
+		t.Errorf("revoking no one: %v", err)
+	}
+
+	if err := p.DeleteUser(ctx, "sub-bo"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.GetUser(ctx, bo.ID); !errors.Is(err, domain.ErrNotFound) {
+		t.Errorf("bo: %v", err)
+	}
+	if cs, _ := s.ListConnections(ctx, ana.ID); len(cs) != 0 {
+		t.Errorf("ana's connections = %+v", cs)
+	}
+	if err := p.DeleteUser(ctx, "sub-bo"); err != nil {
+		t.Errorf("deleting no one: %v", err)
+	}
+}
+
+// The cursor starts at zero, and keeps what was set.
+func TestPeopleCursor(t *testing.T) {
+	ctx := context.Background()
+	p := newStore(t).People(idp)
+	if c, err := p.Cursor(ctx); err != nil || c != (client.Cursor{}) {
+		t.Fatalf("first cursor = %+v, %v", c, err)
+	}
+	want := client.Cursor{Epoch: "e1", Seq: 1764417600000000}
+	if err := p.SetCursor(ctx, want); err != nil {
+		t.Fatal(err)
+	}
+	if c, err := p.Cursor(ctx); err != nil || c != want {
+		t.Errorf("cursor = %+v, %v", c, err)
+	}
+}
+
+// A person kipitid made signs in here once: their email joins them, unless another account has it.
+func TestJoinUser(t *testing.T) {
+	ctx := context.Background()
+	s := newStore(t)
+	p := s.People(idp)
+	_ = p.UpsertUser(ctx, client.User{Subject: "sub-bo", Name: "Bo"})
+	bo, _ := s.GetUserBySubject(ctx, idp, "sub-bo")
+	_, _ = s.CreateUser(ctx, domain.User{Email: "taken@b.c", PasswordHash: "h"})
+	if err := s.JoinUser(ctx, bo.ID, "taken@b.c"); !errors.Is(err, domain.ErrConflict) {
+		t.Errorf("a taken email: %v", err)
+	}
+	if err := s.JoinUser(ctx, bo.ID, "bo@b.c"); err != nil {
+		t.Fatal(err)
+	}
+	if got, _ := s.GetUser(ctx, bo.ID); got.Email != "bo@b.c" || !got.Joined() {
+		t.Errorf("bo = %+v", got)
+	}
+	if err := s.JoinUser(ctx, bo.ID, "bo2@b.c"); !errors.Is(err, domain.ErrConflict) {
+		t.Errorf("joined twice: %v", err)
+	}
+	if err := s.JoinUser(ctx, "nobody", "x@b.c"); !errors.Is(err, domain.ErrNotFound) {
+		t.Errorf("no one: %v", err)
+	}
+}
+
+// Leaving kipitfit takes everything of the user's but what kipitid owns: their row, back to not on kipitfit yet, and
+// their friendships.
+func TestLeaveUser(t *testing.T) {
+	ctx := context.Background()
+	s := newStore(t)
+	p := s.People(idp)
+	ana, _ := s.CreateUser(ctx, domain.User{Email: "ana@b.c", Name: "Ana", Issuer: idp, Subject: "sub-ana", IsAdmin: true, Unit: domain.UnitLb,
+		Visibility: social.VisibilityPublic, Plates: &domain.Plates{BarG: 20000, PlatesG: []int{20000}}})
+	bo := personOf(t, s)("Bo", social.VisibilityFriends)
+	cy := personOf(t, s)("Cy", social.VisibilityFriends)
+	at := time.Date(2026, 11, 20, 18, 0, 0, 0, time.UTC)
+	_ = s.CreateFriendship(ctx, social.Friendship{RequesterID: ana.ID, AddresseeID: bo, CreatedAt: at})
+	_ = s.AcceptFriendship(ctx, ana.ID, bo, at.Add(time.Hour))
+	_ = s.CreateFriendship(ctx, social.Friendship{RequesterID: cy, AddresseeID: ana.ID, CreatedAt: at})
+	w := workoutOf(t, s)(ana.ID, "")
+	_ = s.CreateSession(ctx, domain.Session{TokenHash: "ana", UserID: ana.ID, ExpiresAt: time.Now().Add(time.Hour)})
+
+	if err := s.LeaveUser(ctx, ana.ID); err != nil {
+		t.Fatal(err)
+	}
+	got, err := s.GetUser(ctx, ana.ID)
+	if err != nil || got.Joined() || got.IsAdmin || got.Plates != nil || got.Name != "Ana" || got.Unit != domain.UnitLb ||
+		got.Visibility != social.VisibilityPublic || got.Subject != "sub-ana" {
+		t.Errorf("ana = %+v, %v", got, err)
+	}
+	if _, err := s.FindWorkout(ctx, w); !errors.Is(err, domain.ErrNotFound) {
+		t.Errorf("her workout: %v", err)
+	}
+	if _, err := s.GetSession(ctx, "ana"); !errors.Is(err, domain.ErrNotFound) {
+		t.Errorf("her session: %v", err)
+	}
+	if f, err := s.GetFriendship(ctx, ana.ID, bo); err != nil || !f.Accepted || f.RequesterID != ana.ID || !f.CreatedAt.Equal(at) {
+		t.Errorf("ana and bo = %+v, %v", f, err)
+	}
+	if f, err := s.GetFriendship(ctx, ana.ID, cy); err != nil || f.Accepted || f.RequesterID != cy {
+		t.Errorf("cy's request = %+v, %v", f, err)
+	}
+	if id, _ := p.UserID(ctx, "sub-ana"); id != ana.ID {
+		t.Errorf("her subject is %q's", id)
+	}
+	if err := s.LeaveUser(ctx, "nobody"); !errors.Is(err, domain.ErrNotFound) {
+		t.Errorf("no one: %v", err)
+	}
+}
+
+// Linking takes the place of the person kipitid's sync made for the subject; undone, the account is its own again.
+// Dropping the credentials is a step of its own, once kipitid took the account's friendships.
+func TestLinkSubjectOverPerson(t *testing.T) {
+	ctx := context.Background()
+	s := newStore(t)
+	p := s.People(idp)
+	_ = p.UpsertUser(ctx, client.User{Subject: "sub-ana", Name: "Ana"})
+	ana, _ := s.CreateUser(ctx, domain.User{Email: "ana@b.c", PasswordHash: "h"})
+	if err := s.LinkSubject(ctx, ana.ID, idp, "sub-ana"); err != nil {
+		t.Fatal(err)
+	}
+	if id, _ := p.UserID(ctx, "sub-ana"); id != ana.ID {
+		t.Errorf("sub-ana is %q's", id)
+	}
+	if us, _ := s.ListUsers(ctx); len(us) != 1 {
+		t.Errorf("users = %+v", us)
+	}
+	if got, _ := s.GetUser(ctx, ana.ID); got.PasswordHash != "h" {
+		t.Errorf("linked, the password stays until dropped: %+v", got)
+	}
+	if err := s.UnlinkSubject(ctx, ana.ID); err != nil {
+		t.Fatal(err)
+	}
+	if got, _ := s.GetUser(ctx, ana.ID); got.Subject != "" || got.Issuer != "" || got.PasswordHash != "h" {
+		t.Errorf("unlinked = %+v", got)
+	}
+	if err := s.UnlinkSubject(ctx, "nobody"); !errors.Is(err, domain.ErrNotFound) {
+		t.Errorf("no one: %v", err)
+	}
+}
+
+// The people of a user's connections who aren't on kipitfit yet.
+func TestNotJoinedConnections(t *testing.T) {
+	ctx := context.Background()
+	s := newStore(t)
+	p := s.People(idp)
+	ana := personOf(t, s)("Ana", social.VisibilityFriends)
+	bo := personOf(t, s)("Bo", social.VisibilityFriends)
+	_ = p.UpsertUser(ctx, client.User{Subject: "sub-cy", Name: "Cy"})
+	_ = p.UpsertUser(ctx, client.User{Subject: "sub-di", Name: "Di"})
+	cy, _ := p.UserID(ctx, "sub-cy")
+	di, _ := p.UserID(ctx, "sub-di")
+	for _, other := range []string{bo, cy} {
+		_ = s.CreateFriendship(ctx, social.Friendship{RequesterID: other, AddresseeID: ana, CreatedAt: time.Now()})
+	}
+	_ = s.CreateFriendship(ctx, social.Friendship{RequesterID: di, AddresseeID: bo, CreatedAt: time.Now()})
+	if got, err := s.NotJoinedConnections(ctx, ana); err != nil || !slices.Equal(got, []string{cy}) {
+		t.Errorf("ana's = %v, %v", got, err)
+	}
+}

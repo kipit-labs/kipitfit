@@ -57,7 +57,7 @@ func Open(ctx context.Context, path string) (*Store, error) {
 func (s *Store) Close() error { return s.db.Close() }
 
 func (s *Store) CountUsers(ctx context.Context) (int, error) {
-	n, err := s.db.NewSelect().Model((*userRow)(nil)).Count(ctx)
+	n, err := s.db.NewSelect().Model((*userRow)(nil)).Where("email IS NOT NULL").Count(ctx)
 	return n, mapErr(err)
 }
 

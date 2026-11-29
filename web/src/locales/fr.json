@@ -471,7 +471,8 @@
     "reauth_required": "Par sécurité, reconnectez-vous avant de supprimer votre compte.",
     "passkeys_at_provider": "Vos clés d'accès sont gérées par votre fournisseur de connexion.",
     "link_required": "Un compte d'ici a cet e-mail : liez-le d'abord.",
-    "link_expired": "Cette connexion ne peut plus être liée : reconnectez-vous."
+    "link_expired": "Cette connexion ne peut plus être liée : reconnectez-vous.",
+    "kipitid_failed": "kipitid n'a pas pris en compte la modification. Réessayez."
   },
   "records": {
     "pr": "Record",
@@ -541,7 +542,9 @@
     "notAnId": "Ce n'est pas un lien de profil ni un identifiant.",
     "ownId": "C'est votre propre profil.",
     "notFound": "Personne n'a cet identifiant.",
-    "noName": "Sans nom"
+    "noName": "Sans nom",
+    "notJoined": "{{name}} · pas encore sur kipitfit",
+    "notJoinedShort": "Pas encore sur kipitfit"
   },
   "profile": {
     "workouts": "Séances",

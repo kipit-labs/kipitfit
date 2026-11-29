@@ -70,8 +70,8 @@ func TestSessionIDToken(t *testing.T) {
 	}
 }
 
-// LinkSubject links an account made here once, dropping its password and passkeys: not one linked already, nor to a
-// subject that has an account.
+// LinkSubject links an account made here once: not one linked already, nor to a subject that has an account.
+// DropCredentials then drops its password and passkeys.
 func TestLinkSubject(t *testing.T) {
 	ctx := context.Background()
 	s := newStore(t)
@@ -84,6 +84,9 @@ func TestLinkSubject(t *testing.T) {
 	}
 	taken, _ := s.CreateUser(ctx, domain.User{Email: "eve@b.c", Issuer: idp, Subject: "sub-eve"})
 	if err := s.LinkSubject(ctx, ana.ID, idp, "sub-ana"); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.DropCredentials(ctx, ana.ID); err != nil {
 		t.Fatal(err)
 	}
 	if got, err := s.GetUserBySubject(ctx, idp, "sub-ana"); err != nil || got.ID != ana.ID || got.PasswordHash != "" {

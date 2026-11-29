@@ -42,7 +42,8 @@ var (
 	ErrLastAdmin     = domain.Coded(domain.ErrConflict, "last_admin", "make someone else admin first: the others need one")
 )
 
-// DeleteMe deletes me's account and all its data, once me gives the password, or for an account without one, right
+// DeleteMe deletes me's account and all its data (connected to kipitid, leaves kipitfit: the person stays, with
+// their friendships, not on kipitfit anymore), once me gives the password, or for an account without one, right
 // after signing in again at the provider (sessionToken is the session's). The only admin can't go while others
 // remain: they'd have no one to invite people or make admins.
 func (s *Service) DeleteMe(ctx context.Context, me domain.User, sessionToken, password string) error {
@@ -58,15 +59,31 @@ func (s *Service) DeleteMe(ctx context.Context, me domain.User, sessionToken, pa
 		if err != nil {
 			return err
 		}
-		admins := 0
+		admins, members := 0, 0
 		for _, u := range us {
-			if u.IsAdmin {
+			if u.Joined() {
+				members++
+			}
+			if u.IsAdmin && u.Joined() {
 				admins++
 			}
 		}
-		if admins == 1 && len(us) > 1 {
+		if admins == 1 && members > 1 {
 			return ErrLastAdmin
 		}
 	}
+	if s.oidc.Kipitid != nil && me.Subject != "" {
+		// The account is kipitid's, which deletes it everywhere: here, the person leaves kipitfit.
+		return s.users.LeaveUser(ctx, me.ID)
+	}
 	return s.users.DeleteUser(ctx, me.ID)
+}
+
+// NotJoined are the ids of me's friends and requests not on kipitfit yet: people of kipitid who never signed in here.
+func (s *Service) NotJoined(ctx context.Context, me domain.User) ([]string, error) {
+	ids, err := s.users.NotJoinedConnections(ctx, me.ID)
+	if ids == nil {
+		ids = []string{}
+	}
+	return ids, err
 }
