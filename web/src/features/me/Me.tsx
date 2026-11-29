@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ChevronRight, FileUp, LogOut, Trash2, Users } from "lucide-react";
+import { ChevronRight, FileUp, LogOut, Smartphone, Trash2, Users } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
@@ -16,6 +16,7 @@ import { api, type AuthState, type User } from "@/lib/api";
 import { authQuery, useMe } from "@/lib/auth";
 import { errorMessage } from "@/lib/errors";
 import { friendsQuery } from "@/lib/friends";
+import { install, useInstall } from "@/lib/install";
 
 import { PageTitle } from "@/features/layout/Layout";
 import { VisibilityPicker } from "@/features/friends/Visibility";
@@ -30,6 +31,7 @@ export function Me() {
       <PageTitle>{t("nav.me")}</PageTitle>
       <div className="space-y-4">
         <Profile me={me} />
+        <InstallCard />
         <FriendsLink />
         <ImportLink />
         {me.isAdmin && <Invites />}
@@ -99,6 +101,29 @@ function FriendsLink() {
       )}
       <ChevronRight className="size-4 text-muted-foreground" aria-hidden />
     </Link>
+  );
+}
+
+/** Until the app is installed: the browser's prompt, or on iPhone how to add it by hand. */
+function InstallCard() {
+  const { t } = useTranslation();
+  const how = useInstall();
+  if (how === "installed" || how === "none") return null;
+  return (
+    <section aria-labelledby="install-title" className="flex items-center gap-3 rounded-xl border bg-card p-4">
+      <Smartphone className="size-5 shrink-0 text-muted-foreground" aria-hidden />
+      <div className="min-w-0 flex-1">
+        <h2 id="install-title" className="font-medium">
+          {t("install.title")}
+        </h2>
+        <p className="text-sm text-muted-foreground">{t(how === "ios" ? "install.ios" : "install.description")}</p>
+      </div>
+      {how === "prompt" && (
+        <Button size="sm" onClick={() => void install()}>
+          {t("install.install")}
+        </Button>
+      )}
+    </section>
   );
 }
 

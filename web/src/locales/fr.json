@@ -587,5 +587,11 @@
     "exportCSV": "Séances (CSV)",
     "exportJSON": "Tout (JSON)",
     "pickExercise": "Choisir un exercice"
+  },
+  "install": {
+    "title": "Installer l'app",
+    "description": "Ouvrez kipitfit depuis l'écran d'accueil, en plein écran, même sans réseau.",
+    "ios": "Dans Safari, touchez Partager, puis Sur l'écran d'accueil. Les notifications sur iPhone en ont besoin.",
+    "install": "Installer"
   }
 }
