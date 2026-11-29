@@ -95,6 +95,16 @@ func (f *fakeUsers) UpdateUser(_ context.Context, u domain.User) error {
 	return nil
 }
 
+func (f *fakeUsers) UpdateSettings(_ context.Context, u domain.User) error {
+	old, ok := f.users[u.ID]
+	if !ok {
+		return domain.ErrNotFound
+	}
+	old.Plates, old.PushMuted = u.Plates, u.PushMuted
+	f.users[u.ID] = old
+	return nil
+}
+
 func (f *fakeUsers) CreateSession(_ context.Context, s domain.Session) error {
 	f.sessions[s.TokenHash] = s
 	return nil

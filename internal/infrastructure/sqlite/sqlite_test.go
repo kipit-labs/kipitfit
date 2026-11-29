@@ -47,6 +47,18 @@ func TestUsers(t *testing.T) {
 	if n, _ := s.CountUsers(ctx); n != 1 {
 		t.Fatalf("CountUsers = %d, want 1", n)
 	}
+	// The settings only: the rest stays as stored.
+	got.Name, got.Plates, got.PushMuted = "stale", &domain.Plates{BarG: 15000, PlatesG: []int{5000}}, []domain.PushKind{domain.PushKudos}
+	if err := s.UpdateSettings(ctx, got); err != nil {
+		t.Fatal(err)
+	}
+	if saved, _ := s.GetUser(ctx, u.ID); saved.Name != "Al" || saved.Plates == nil || saved.Plates.BarG != 15000 ||
+		len(saved.PushMuted) != 1 {
+		t.Fatalf("settings saved %+v", saved)
+	}
+	if err := s.UpdateSettings(ctx, domain.User{ID: "nope"}); !errors.Is(err, domain.ErrNotFound) {
+		t.Fatalf("UpdateSettings(unknown): err = %v, want ErrNotFound", err)
+	}
 	if _, err := s.GetUser(ctx, "nope"); !errors.Is(err, domain.ErrNotFound) {
 		t.Fatalf("GetUser(unknown): err = %v, want ErrNotFound", err)
 	}

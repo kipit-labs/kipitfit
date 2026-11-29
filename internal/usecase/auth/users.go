@@ -104,7 +104,7 @@ func (s *Service) updateAtKipitid(ctx context.Context, me domain.User, p Profile
 		return fresh, err
 	}
 	fresh.Plates, fresh.PushMuted = me.Plates, me.PushMuted
-	return fresh, s.users.UpdateUser(ctx, fresh)
+	return fresh, s.users.UpdateSettings(ctx, fresh)
 }
 
 // InviteLink is a new invite with the link to hand to the person; the link
