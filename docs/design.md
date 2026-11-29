@@ -29,7 +29,7 @@ failure, **PR** personal record. Bottom tabs: Feed, Workout, Progress, Me.
   lists its exercises and when it was last done. Starting one copies it into a live workout; the routine itself never
   changes unless you ask on finish.
 - **Live workout** — the screen that matters. Header: elapsed time, volume, sets, Finish. Per exercise a set table
-  (set type, previous, kg, reps, ✓) where "previous" is the same set from last time. Ticking a set starts the rest
+  (set type, previous, kg, reps, ✓) where "previous" is last time's set of the same type and rank (working set 2 ← last working set 2, never a warm-up). Ticking a set starts the rest
   timer (−15 s / +15 s / skip) and checks for a record on the spot (e.g. "PR · e1RM 111.0 kg"). Supersets are grouped
   with one rest after both.
 - **Plate calculator** — opens from any barbell weight cell: plates per side for the target and the bar, what's left
