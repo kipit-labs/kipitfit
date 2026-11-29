@@ -181,11 +181,19 @@ export function reduce(live: Live, a: Action): Live {
   }
 }
 
-/** What the fields of set j show greyed: last time's set at that position, else the routine's target. */
-export function hint(live: Live, i: number, j: number): Partial<LoggedSet> {
+/** Last time's set matching set j of exercise i: the same type, the same rank among the sets of that type. */
+export function previousSet(live: Live, i: number, j: number): LoggedSet | undefined {
   const e = live.exercises[i];
-  const prev = live.previous[e.exercise.id]?.[j];
+  const type = e.sets[j].type;
+  const n = e.sets.slice(0, j).filter((s) => s.type === type).length;
+  return live.previous[e.exercise.id]?.filter((s) => s.type === type)[n];
+}
+
+/** What the fields of set j show greyed: last time's matching set, else the routine's target. */
+export function hint(live: Live, i: number, j: number): Partial<LoggedSet> {
+  const prev = previousSet(live, i, j);
   if (prev) return prev;
+  const e = live.exercises[i];
   const t = e.targets?.[j];
   if (!t) return {};
   return { weightG: t.weightG, reps: t.repsMax ?? t.repsMin, durationS: t.durationS, distanceM: t.distanceM };
