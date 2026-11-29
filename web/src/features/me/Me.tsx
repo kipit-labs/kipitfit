@@ -23,6 +23,7 @@ import { VisibilityPicker } from "@/features/friends/Visibility";
 import { DeleteAccount } from "@/features/me/DeleteAccount";
 import { Members } from "@/features/me/Members";
 import { Notifications } from "@/features/me/Notifications";
+import { Sessions } from "@/features/me/Sessions";
 
 export function Me() {
   const { t } = useTranslation();
@@ -40,6 +41,7 @@ export function Me() {
         <ImportLink />
         {me.isAdmin && <Invites />}
         {me.isAdmin && <Members me={me} />}
+        <Sessions />
         <About />
         <Button variant="outline" className="w-full" loading={logout.isPending} onClick={() => logout.mutate()}>
           <LogOut data-icon="inline-start" />

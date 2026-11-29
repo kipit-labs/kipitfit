@@ -18,6 +18,7 @@ import (
 type fakeUsers struct {
 	users    map[string]domain.User
 	sessions map[string]domain.Session
+	touches  int // TouchSession calls
 	invites  map[string]domain.Invite
 	n        int
 }
@@ -175,5 +176,46 @@ func (f *fakeUsers) DeleteUser(_ context.Context, id string) error {
 		return domain.ErrNotFound
 	}
 	delete(f.users, id)
+	return nil
+}
+
+func (f *fakeUsers) ListSessions(_ context.Context, userID string) ([]domain.Session, error) {
+	out := []domain.Session{}
+	for _, s := range f.sessions {
+		if s.UserID == userID && s.ExpiresAt.After(time.Now()) {
+			out = append(out, s)
+		}
+	}
+	slices.SortFunc(out, func(a, b domain.Session) int { return b.LastSeenAt.Compare(a.LastSeenAt) })
+	return out, nil
+}
+
+func (f *fakeUsers) TouchSession(_ context.Context, tokenHash, userAgent string, at time.Time) error {
+	f.touches++
+	s, ok := f.sessions[tokenHash]
+	if !ok {
+		return nil
+	}
+	s.LastSeenAt = at
+	if userAgent != "" {
+		s.UserAgent = userAgent
+	}
+	f.sessions[tokenHash] = s
+	return nil
+}
+
+func (f *fakeUsers) DeleteUserSession(_ context.Context, userID, tokenHash string) error {
+	if s, ok := f.sessions[tokenHash]; ok && s.UserID == userID {
+		delete(f.sessions, tokenHash)
+	}
+	return nil
+}
+
+func (f *fakeUsers) DeleteOtherSessions(_ context.Context, userID, keep string) error {
+	for h, s := range f.sessions {
+		if s.UserID == userID && h != keep {
+			delete(f.sessions, h)
+		}
+	}
 	return nil
 }

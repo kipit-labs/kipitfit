@@ -191,7 +191,7 @@ seconds. No floats in the database, so 92.5 kg is always 92 500 and conversion t
 | Table | Key columns | Notes |
 |---|---|---|
 | `users` | email, password_hash, name, unit (kg\|lb), visibility, language, is_admin, plates (JSON `{barG, platesG}`, NULL for the unit's standard set) | kipitiny's users + settings for units and plates |
-| `sessions`, `invites` | token_hash, user_id / email, expires_at | in the skeleton |
+| `sessions`, `invites` | token_hash, user_id / email, expires_at; a session's user_agent, last_seen_at | in the skeleton; the sessions list on Me |
 | `passkeys`, `email_tokens` | as in kipitiny | later |
 | `exercises` | owner_id (NULL = library), slug, name, kind, category, equipment, primary_muscles / secondary_muscles / instructions (JSON), force, level, mechanic | library rows upserted by slug on start when the embedded dataset changes (`meta.exercise_library_version`), never deleted; custom rows per user, archived (`archived_at`) instead of deleted while a routine or workout uses them |
 | `routine_folders` | user_id, name, position | |
@@ -341,6 +341,8 @@ One PR stack per phase.
    delete your account, admins who can make others admin. Passkeys, sessions list, mail and French exercise names
    wait. *Workout to routine built: a friend's custom exercises become yours. Admins built: a Members list on Me with
    Make admin. Delete account built: with the password, refused for the only admin while others remain.*
+10. **Account security** — sessions list, passkeys, mail. *Sessions list built: Me lists your signed-in browsers (last
+   used, written at most every 5 minutes) to sign one out, or all but this one.*
 
 ## UI kit
 

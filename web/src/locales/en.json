@@ -102,7 +102,19 @@
     "deleteAccount": "Delete my account",
     "deleteConfirmTitle": "Delete your account?",
     "deleteConfirmDescription": "Your workouts, routines, exercises, measurements, friends, kudos and comments go with it, and it can't be undone. Export your data first to keep it. Type your password to confirm.",
-    "deleteForever": "Delete forever"
+    "deleteForever": "Delete forever",
+    "sessions": {
+      "title": "Signed-in devices",
+      "description": "Sign out a phone or computer you lost or no longer use.",
+      "device": "{{browser}} on {{os}}",
+      "unknown": "Unknown browser",
+      "thisDevice": "This device",
+      "lastActive": "Last active {{when}}",
+      "signOutOthers": "Sign out everywhere else",
+      "signedOut": "Signed out of {{device}}",
+      "signedOutOthers": "Signed out everywhere else",
+      "failed": "Couldn't sign that device out"
+    }
   },
   "exercises": {
     "title": "Exercises",

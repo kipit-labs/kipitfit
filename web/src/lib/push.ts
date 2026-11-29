@@ -48,6 +48,12 @@ const sameBytes = (a: Uint8Array, b: Uint8Array) => a.length === b.length && a.e
 
 /** "Chrome on Android", to tell devices apart. */
 export function deviceName(ua: string) {
+  const { browser, os } = device(ua);
+  return os ? `${browser} on ${os}` : browser;
+}
+
+/** The browser and system a user agent names; os is "" when unknown. */
+export function device(ua: string) {
   const browser = /Edg\//.test(ua) ? "Edge" : /Firefox\/|FxiOS/.test(ua) ? "Firefox" : /Chrome\/|CriOS/.test(ua) ? "Chrome" : /Safari\//.test(ua) ? "Safari" : "Browser";
   const os = /iPhone|iPad|iPod/.test(ua)
     ? "iOS"
@@ -60,5 +66,5 @@ export function deviceName(ua: string) {
           : /Linux|CrOS/.test(ua)
             ? "Linux"
             : "";
-  return os ? `${browser} on ${os}` : browser;
+  return { browser, os };
 }

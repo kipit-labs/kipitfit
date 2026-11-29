@@ -48,7 +48,7 @@ func (a *API) protect(mux *http.ServeMux) http.Handler {
 			mux.ServeHTTP(w, r)
 			return
 		}
-		u, err := a.auth.Authenticate(r.Context(), sessionToken(r))
+		u, err := a.auth.Authenticate(r.Context(), sessionToken(r), r.UserAgent())
 		if errors.Is(err, auth.ErrSignedOut) && optionalRoutes[pattern] {
 			mux.ServeHTTP(w, r) // a zero user: someone signed out
 			return
