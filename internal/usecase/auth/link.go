@@ -70,6 +70,19 @@ func (s *Service) link(ctx context.Context, u domain.User, id Identity, by strin
 	if err != nil {
 		return domain.User{}, "", err
 	}
+	if s.oidc.Kipitid != nil {
+		// kipitid must hold the account's friendships, or nobody could remove them: no link without them.
+		if err := s.oidc.Kipitid.Linked(ctx, u.ID); err != nil {
+			s.log.Warn("kipitid didn't take the friendships of an account linking: not linked", "user", u.ID, "err", err)
+			if err := s.users.UnlinkSubject(ctx, u.ID); err != nil {
+				return domain.User{}, "", err
+			}
+			return domain.User{}, "", domain.ErrKipitid
+		}
+	}
+	if err := s.users.DropCredentials(ctx, u.ID); err != nil {
+		return domain.User{}, "", err
+	}
 	// Whoever else had the password is out: the provider signs the account in from now on.
 	if err := s.users.DeleteOtherSessions(ctx, u.ID, ""); err != nil {
 		return domain.User{}, "", err

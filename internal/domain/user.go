@@ -37,6 +37,10 @@ type User struct {
 	CreatedAt time.Time  `json:"createdAt"`
 }
 
+// Joined tells whether the user signed in to kipitfit: connected to kipitid, every person of its world has a user
+// here, with no email until they sign in ("not on kipitfit yet").
+func (u User) Joined() bool { return u.Email != "" }
+
 // Muted tells whether the user turned notifications of kind k off.
 func (u User) Muted(k PushKind) bool { return slices.Contains(u.PushMuted, k) }
 
@@ -109,6 +113,7 @@ type PasswordReset struct {
 
 // UserRepository keeps accounts, their sessions and the invites to join.
 type UserRepository interface {
+	// CountUsers counts the accounts on kipitfit: not the people of kipitid who haven't signed in here.
 	CountUsers(ctx context.Context) (int, error)
 	CreateUser(ctx context.Context, u User) (User, error)
 	GetUser(ctx context.Context, id string) (User, error)
@@ -116,12 +121,24 @@ type UserRepository interface {
 	GetUserBySubject(ctx context.Context, issuer, subject string) (User, error)
 	// UpdateUser saves u's name, language, unit, visibility, plates and muted notifications.
 	UpdateUser(ctx context.Context, u User) error
-	// ListUsers returns every account, by name.
+	// ListUsers returns every account, by name, the people of kipitid not on kipitfit yet included.
 	ListUsers(ctx context.Context) ([]User, error)
 	SetAdmin(ctx context.Context, id string, admin bool) error
-	// LinkSubject links an account made here to subject at issuer, dropping its password and passkeys: the provider
-	// signs it in from now on. ErrConflict if it is linked already or subject has an account.
+	// LinkSubject links an account made here to subject at issuer, in place of the person kipitid's sync made for
+	// subject if they never signed in here. ErrConflict if it is linked already or subject has an account.
 	LinkSubject(ctx context.Context, id, issuer, subject string) error
+	// UnlinkSubject undoes LinkSubject: kipitid didn't take the account's friendships.
+	UnlinkSubject(ctx context.Context, id string) error
+	// DropCredentials removes a linked account's password and passkeys: the provider signs it in from now on.
+	DropCredentials(ctx context.Context, id string) error
+	// JoinUser gives a person of kipitid, signing in here for the first time, their email. ErrConflict if another
+	// account has it or they joined already.
+	JoinUser(ctx context.Context, id, email string) error
+	// LeaveUser deletes everything of the user's as DeleteUser does, but what kipitid owns: their user stays, not on
+	// kipitfit anymore, with their name, settings kipitid holds and friendships.
+	LeaveUser(ctx context.Context, id string) error
+	// NotJoinedConnections are the ids of the user's friends and requests not on kipitfit yet.
+	NotJoinedConnections(ctx context.Context, userID string) ([]string, error)
 	// DeleteUser removes the account and everything of it: sessions, exercises, routines, workouts, friendships,
 	// kudos, comments, measurements, push subscriptions.
 	DeleteUser(ctx context.Context, id string) error

@@ -463,7 +463,8 @@
     "reauth_required": "For your safety, sign in again before deleting your account.",
     "passkeys_at_provider": "Your passkeys are managed by your sign-in provider.",
     "link_required": "An account here has this email: link it first.",
-    "link_expired": "This sign-in can no longer be linked: sign in again."
+    "link_expired": "This sign-in can no longer be linked: sign in again.",
+    "kipitid_failed": "kipitid didn't take the change. Try again."
   },
   "records": {
     "pr": "PR",
@@ -530,7 +531,9 @@
     "notAnId": "That isn't a profile link or ID.",
     "ownId": "That's your own profile.",
     "notFound": "No one has this ID.",
-    "noName": "No name"
+    "noName": "No name",
+    "notJoined": "{{name}} · not on kipitfit yet",
+    "notJoinedShort": "Not on kipitfit yet"
   },
   "profile": {
     "workouts": "Workouts",

@@ -15,6 +15,8 @@ var (
 	ErrUnauthorized = social.ErrUnauthorized
 	ErrForbidden    = errors.New("forbidden")
 	ErrInvalid      = social.ErrInvalid
+	// ErrUnavailable is something kipitfit relies on not answering: try again.
+	ErrUnavailable = errors.New("unavailable")
 )
 
 // Error is a failure the user can act on. Code names it for the web app,

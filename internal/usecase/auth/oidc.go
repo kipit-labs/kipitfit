@@ -16,6 +16,9 @@ type OIDC struct {
 	// LocalOff turns password and passkey sign-in off: the provider is the only way in, so its bans and sign-outs
 	// hold here too.
 	LocalOff bool
+	// Kipitid is the provider when it is kipitid: profiles and friendships are its, and the link step hands it the
+	// account's friendships. Nil otherwise.
+	Kipitid domain.Kipitid
 }
 
 var (
@@ -43,8 +46,11 @@ type Identity struct {
 // (ErrLinkRequired): the provider doesn't verify emails, so the email proves nothing.
 func (s *Service) SignInOIDC(ctx context.Context, id Identity) (domain.User, string, error) {
 	u, err := s.users.GetUserBySubject(ctx, s.oidc.Provider, id.Subject)
-	if errors.Is(err, domain.ErrNotFound) {
+	switch {
+	case errors.Is(err, domain.ErrNotFound):
 		u, err = s.createOIDCUser(ctx, id)
+	case err == nil && !u.Joined(): // a person kipitid's sync made, here for the first time
+		u, err = s.joinOIDCUser(ctx, u, id)
 	}
 	if err != nil {
 		return domain.User{}, "", err
@@ -89,19 +95,47 @@ func (s *Service) checkFresh(ctx context.Context, me domain.User, sessionToken s
 	return nil
 }
 
-func (s *Service) createOIDCUser(ctx context.Context, id Identity) (domain.User, error) {
+// newEmail is id's email for a first sign-in here: ErrLinkRequired when an account made here has it.
+func (s *Service) newEmail(ctx context.Context, id Identity) (string, error) {
 	if id.Subject == "" {
-		return domain.User{}, ErrOIDCEmailMissing
+		return "", ErrOIDCEmailMissing
 	}
 	email, err := normalizeEmail(id.Email)
 	if err != nil {
-		return domain.User{}, ErrOIDCEmailMissing
+		return "", ErrOIDCEmailMissing
 	}
 	if other, err := s.users.GetUserByEmail(ctx, email); err == nil && other.Subject == "" {
-		return domain.User{}, ErrLinkRequired
+		return "", ErrLinkRequired
 	} else if err == nil {
-		return domain.User{}, ErrOIDCEmailTaken
+		return "", ErrOIDCEmailTaken
 	} else if !errors.Is(err, domain.ErrNotFound) {
+		return "", err
+	}
+	return email, nil
+}
+
+// joinOIDCUser gives u, a person kipitid's sync made, id's email: they are on kipitfit from now on.
+func (s *Service) joinOIDCUser(ctx context.Context, u domain.User, id Identity) (domain.User, error) {
+	email, err := s.newEmail(ctx, id)
+	if err != nil {
+		return domain.User{}, err
+	}
+	if err := s.users.JoinUser(ctx, u.ID, email); errors.Is(err, domain.ErrConflict) {
+		// Signed in twice at once (the other joined them), or the email got an account since.
+		if u, err := s.users.GetUser(ctx, u.ID); err == nil && u.Joined() {
+			return u, nil
+		}
+		return domain.User{}, ErrOIDCEmailTaken
+	} else if err != nil {
+		return domain.User{}, err
+	}
+	u.Email = email
+	return u, nil
+}
+
+func (s *Service) createOIDCUser(ctx context.Context, id Identity) (domain.User, error) {
+	email, err := s.newEmail(ctx, id)
+	if err != nil {
 		return domain.User{}, err
 	}
 	name := []rune(strings.TrimSpace(id.Name))

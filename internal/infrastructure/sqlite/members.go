@@ -31,10 +31,16 @@ func (s *Store) SetAdmin(ctx context.Context, id string, admin bool) error {
 	return nil
 }
 
+// LinkSubject takes the place of the person kipitid's sync made for subject, who never signed in here: the next
+// snapshot brings their friendships onto the account.
 func (s *Store) LinkSubject(ctx context.Context, id, issuer, subject string) error {
 	return s.db.RunInTx(ctx, nil, func(ctx context.Context, tx bun.Tx) error {
+		_, err := tx.NewDelete().Model((*userRow)(nil)).Where("issuer = ? AND subject = ? AND email IS NULL", issuer, subject).Exec(ctx)
+		if err != nil {
+			return mapErr(err)
+		}
 		res, err := tx.NewUpdate().Model((*userRow)(nil)).Set("issuer = ?", issuer).Set("subject = ?", subject).
-			Set("password_hash = ''").Where("id = ?", id).Where("subject IS NULL").Exec(ctx)
+			Where("id = ?", id).Where("subject IS NULL").Exec(ctx)
 		if err != nil {
 			return mapErr(err)
 		}
@@ -46,9 +52,75 @@ func (s *Store) LinkSubject(ctx context.Context, id, issuer, subject string) err
 			}
 			return domain.ErrConflict
 		}
-		_, err = tx.NewDelete().Model((*passkeyRow)(nil)).Where("user_id = ?", id).Exec(ctx)
+		return nil
+	})
+}
+
+func (s *Store) UnlinkSubject(ctx context.Context, id string) error {
+	res, err := s.db.NewUpdate().Model((*userRow)(nil)).Set("issuer = NULL").Set("subject = NULL").Where("id = ?", id).Exec(ctx)
+	return affected(res, err)
+}
+
+func (s *Store) DropCredentials(ctx context.Context, id string) error {
+	return s.db.RunInTx(ctx, nil, func(ctx context.Context, tx bun.Tx) error {
+		if _, err := tx.NewUpdate().Model((*userRow)(nil)).Set("password_hash = ''").Where("id = ?", id).Exec(ctx); err != nil {
+			return mapErr(err)
+		}
+		_, err := tx.NewDelete().Model((*passkeyRow)(nil)).Where("user_id = ?", id).Exec(ctx)
 		return mapErr(err)
 	})
+}
+
+func (s *Store) JoinUser(ctx context.Context, id, email string) error {
+	res, err := s.db.NewUpdate().Model((*userRow)(nil)).Set("email = ?", email).Where("id = ? AND email IS NULL", id).Exec(ctx)
+	if err != nil {
+		return mapErr(err)
+	}
+	if n, _ := res.RowsAffected(); n == 0 {
+		if found, err := s.db.NewSelect().Model((*userRow)(nil)).Where("id = ?", id).Exists(ctx); err != nil {
+			return mapErr(err)
+		} else if !found {
+			return domain.ErrNotFound
+		}
+		return domain.ErrConflict
+	}
+	return nil
+}
+
+// LeaveUser deletes the user, which every table with a user column cascades, and makes them again as kipitid's
+// person, with their friendships, in one transaction.
+func (s *Store) LeaveUser(ctx context.Context, id string) error {
+	return s.db.RunInTx(ctx, nil, func(ctx context.Context, tx bun.Tx) error {
+		var u userRow
+		if err := tx.NewSelect().Model(&u).Where("id = ?", id).Scan(ctx); err != nil {
+			return mapErr(err)
+		}
+		var fs []friendshipRow
+		if err := tx.NewSelect().Model(&fs).Where("? IN (user_a, user_b)", id).Scan(ctx); err != nil {
+			return mapErr(err)
+		}
+		if _, err := tx.NewDelete().Model((*userRow)(nil)).Where("id = ?", id).Exec(ctx); err != nil {
+			return mapErr(err)
+		}
+		person := userRow{ID: u.ID, Name: u.Name, Subject: u.Subject, Issuer: u.Issuer, Language: u.Language, Unit: u.Unit,
+			Visibility: u.Visibility, CreatedAt: u.CreatedAt}
+		if _, err := tx.NewInsert().Model(&person).Exec(ctx); err != nil {
+			return mapErr(err)
+		}
+		if len(fs) > 0 {
+			_, err := tx.NewInsert().Model(&fs).Exec(ctx)
+			return mapErr(err)
+		}
+		return nil
+	})
+}
+
+func (s *Store) NotJoinedConnections(ctx context.Context, userID string) ([]string, error) {
+	var out []string
+	err := s.db.NewSelect().TableExpr("friendships AS f").
+		Join("JOIN users AS u ON u.id = CASE WHEN f.user_a = ? THEN f.user_b ELSE f.user_a END", userID).
+		ColumnExpr("u.id").Where("? IN (f.user_a, f.user_b)", userID).Where("u.email IS NULL").OrderExpr("u.id").Scan(ctx, &out)
+	return out, mapErr(err)
 }
 
 // DeleteUser removes the account; every table with a user column cascades.
