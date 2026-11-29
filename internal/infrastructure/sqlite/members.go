@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"errors"
 
+	"github.com/kipit-labs/kipitid/social"
 	"github.com/uptrace/bun"
 
 	"github.com/kipit-labs/kipitfit/internal/domain"
@@ -37,11 +38,15 @@ func (s *Store) SetAdmin(ctx context.Context, id string, admin bool) error {
 // friendships move onto the account, in this transaction, so no later sync has to bring them back.
 func (s *Store) LinkSubject(ctx context.Context, id, issuer, subject string) error {
 	return s.db.RunInTx(ctx, nil, func(ctx context.Context, tx bun.Tx) error {
-		if err := takePerson(ctx, tx, id, issuer, subject); err != nil {
+		visibility, err := takePerson(ctx, tx, id, issuer, subject)
+		if err != nil {
 			return err
 		}
-		res, err := tx.NewUpdate().Model((*userRow)(nil)).Set("issuer = ?", issuer).Set("subject = ?", subject).
-			Where("id = ?", id).Where("subject IS NULL").Exec(ctx)
+		q := tx.NewUpdate().Model((*userRow)(nil)).Set("issuer = ?", issuer).Set("subject = ?", subject).Set("kipitid_owed = 1")
+		if visibility != "" {
+			q = q.Set("visibility = "+stricter("visibility", "?"), visibility, visibility)
+		}
+		res, err := q.Where("id = ?", id).Where("subject IS NULL").Exec(ctx)
 		if err != nil {
 			return mapErr(err)
 		}
@@ -57,19 +62,20 @@ func (s *Store) LinkSubject(ctx context.Context, id, issuer, subject string) err
 	})
 }
 
-// takePerson moves the friendships of subject's person, if the sync made one, onto account id, and deletes the
-// person. Where the account has a friendship with the same person, accepted wins over pending.
-func takePerson(ctx context.Context, tx bun.Tx, id, issuer, subject string) error {
+// takePerson moves the friendships of subject's person, if the sync made one, onto account id, deletes the person,
+// and says their visibility ("" without one). Where the account has a friendship with the same person, accepted
+// wins over pending.
+func takePerson(ctx context.Context, tx bun.Tx, id, issuer, subject string) (social.Visibility, error) {
 	var person userRow
 	err := tx.NewSelect().Model(&person).Where("issuer = ? AND subject = ? AND email IS NULL", issuer, subject).Scan(ctx)
 	if errors.Is(err, sql.ErrNoRows) {
-		return nil
+		return "", nil
 	} else if err != nil {
-		return mapErr(err)
+		return "", mapErr(err)
 	}
 	var fs []friendshipRow
 	if err := tx.NewSelect().Model(&fs).Where("? IN (user_a, user_b)", person.ID).Scan(ctx); err != nil {
-		return mapErr(err)
+		return "", mapErr(err)
 	}
 	for _, f := range fs {
 		other := f.UserA
@@ -93,11 +99,37 @@ func takePerson(ctx context.Context, tx bun.Tx, id, issuer, subject string) erro
 			_, err = tx.NewUpdate().Model(&moved).WherePK().Exec(ctx)
 		}
 		if err != nil {
-			return mapErr(err)
+			return "", mapErr(err)
 		}
 	}
 	_, err = tx.NewDelete().Model((*userRow)(nil)).Where("id = ?", person.ID).Exec(ctx)
-	return mapErr(err)
+	return person.Visibility, mapErr(err)
+}
+
+// stricter is the SQL of the stricter of visibilities a and b (private, then friends, then public).
+func stricter(a, b string) string {
+	rank := func(v string) string {
+		return "CASE " + v + " WHEN 'private' THEN 0 WHEN 'friends' THEN 1 ELSE 2 END"
+	}
+	return "CASE WHEN " + rank(b) + " < " + rank(a) + " THEN " + b + " ELSE " + a + " END"
+}
+
+func (s *Store) OwedLinks(ctx context.Context, issuer string) ([]domain.User, error) {
+	var rows []userRow
+	if err := s.db.NewSelect().Model(&rows).Where("issuer = ? AND kipitid_owed = 1 AND email IS NOT NULL", issuer).
+		Order("id").Scan(ctx); err != nil {
+		return nil, mapErr(err)
+	}
+	out := make([]domain.User, len(rows))
+	for i, r := range rows {
+		out[i] = r.domain()
+	}
+	return out, nil
+}
+
+func (s *Store) SettleLink(ctx context.Context, id string) error {
+	res, err := s.db.NewUpdate().Model((*userRow)(nil)).Set("kipitid_owed = 0").Where("id = ?", id).Exec(ctx)
+	return affected(res, err)
 }
 
 func (s *Store) UnlinkSubject(ctx context.Context, id string) error {

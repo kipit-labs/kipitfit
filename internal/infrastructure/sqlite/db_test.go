@@ -45,6 +45,7 @@ func TestMigratePeopleKeepsRows(t *testing.T) {
 	}
 	for _, q := range []string{
 		"INSERT INTO users (id, email, password_hash, created_at) VALUES ('a', 'a@b.c', 'h', '2026-11-01'), ('b', 'b@b.c', 'h', '2026-11-01')",
+		"INSERT INTO users (id, email, password_hash, created_at, issuer, subject) VALUES ('l', 'l@b.c', '', '2026-11-01', 'https://id.example.com', 'sub-l')",
 		"INSERT INTO sessions (token_hash, user_id, created_at, expires_at) VALUES ('t', 'a', '2026-11-01', '2099-01-01')",
 		"INSERT INTO friendships (user_a, user_b, requested_by, created_at) VALUES ('a', 'b', 'a', '2026-11-01')",
 	} {
@@ -66,6 +67,10 @@ func TestMigratePeopleKeepsRows(t *testing.T) {
 	}
 	if _, err := s.db.ExecContext(ctx, "INSERT INTO users (id, password_hash, created_at) VALUES ('c', '', '2026-11-01'), ('d', '', '2026-11-01')"); err != nil {
 		t.Errorf("users with no email: %v", err)
+	}
+	// Linked before kipitfit knew kipitid: it owes kipitid its profile and friendships.
+	if owed, err := s.OwedLinks(ctx, "https://id.example.com"); err != nil || len(owed) != 1 || owed[0].ID != "l" {
+		t.Errorf("owed = %+v, %v", owed, err)
 	}
 	var fk int
 	if err := s.db.QueryRowContext(ctx, "PRAGMA foreign_keys").Scan(&fk); err != nil || fk != 1 {

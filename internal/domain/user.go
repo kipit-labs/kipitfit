@@ -35,6 +35,8 @@ type User struct {
 	// PushMuted are the notification kinds the user turned off.
 	PushMuted []PushKind `json:"pushMuted"`
 	CreatedAt time.Time  `json:"createdAt"`
+	// LinkOwed is a linked account whose profile and friendships kipitid hasn't taken yet.
+	LinkOwed bool `json:"-"`
 }
 
 // Joined tells whether the user signed in to kipitfit: connected to kipitid, every person of its world has a user
@@ -128,8 +130,14 @@ type UserRepository interface {
 	ListUsers(ctx context.Context) ([]User, error)
 	SetAdmin(ctx context.Context, id string, admin bool) error
 	// LinkSubject links an account made here to subject at issuer, in place of the person kipitid's sync made for
-	// subject if they never signed in here. ErrConflict if it is linked already or subject has an account.
+	// subject if they never signed in here: their friendships move onto the account, their visibility if stricter.
+	// The account owes kipitid its profile and friendships (LinkOwed). ErrConflict if it is linked already or
+	// subject has an account.
 	LinkSubject(ctx context.Context, id, issuer, subject string) error
+	// OwedLinks are the accounts linked to issuer that owe kipitid their profile and friendships.
+	OwedLinks(ctx context.Context, issuer string) ([]User, error)
+	// SettleLink records that kipitid took the account's profile and friendships: the sync writes its profile again.
+	SettleLink(ctx context.Context, id string) error
 	// UnlinkSubject undoes LinkSubject: kipitid didn't take the account's friendships.
 	UnlinkSubject(ctx context.Context, id string) error
 	// DropCredentials removes a linked account's password and passkeys: the provider signs it in from now on.
