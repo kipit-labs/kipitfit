@@ -41,6 +41,9 @@ func (s *Service) Wait() { s.sends.Wait() }
 // ForgotPassword mails a reset link to the account with email, if there is one. The answer is the same either way,
 // and as fast: the email goes out after it, so no one learns who has an account.
 func (s *Service) ForgotPassword(ctx context.Context, email string) error {
+	if s.oidc.LocalOff {
+		return ErrLocalLoginOff
+	}
 	if s.mailer == nil {
 		return ErrMailOff
 	}
@@ -67,6 +70,9 @@ func (s *Service) ForgotPassword(ctx context.Context, email string) error {
 // ResetPassword sets a new password with an emailed link, once. Every session ends: whoever had the old password is
 // out. It returns the user and a new session token.
 func (s *Service) ResetPassword(ctx context.Context, token, password string) (domain.User, string, error) {
+	if s.oidc.LocalOff {
+		return domain.User{}, "", ErrLocalLoginOff
+	}
 	if err := validatePassword(password); err != nil {
 		return domain.User{}, "", err
 	}

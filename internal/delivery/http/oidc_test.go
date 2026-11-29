@@ -1,0 +1,139 @@
+package http
+
+import (
+	"encoding/json"
+	"io"
+	"net/http"
+	"net/http/cookiejar"
+	"net/http/httptest"
+	"net/url"
+	"strings"
+	"testing"
+
+	"github.com/kipit-labs/kipitid/client"
+	"github.com/kipit-labs/kipitid/client/clienttest"
+
+	"github.com/kipit-labs/kipitfit/internal/config"
+)
+
+// oidcServer serves the API signing in at a fake provider; localOff turns passwords off.
+func oidcServer(t *testing.T, localOff bool) (*httptest.Server, *API, *clienttest.Provider) {
+	t.Helper()
+	idp := clienttest.New(t, "kipitfit", "fit-secret")
+	var a *API
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { a.ServeHTTP(w, r) }))
+	t.Cleanup(srv.Close)
+	srv.URL = strings.Replace(srv.URL, "127.0.0.1", "localhost", 1) // a host name, for passkeys
+	a, _ = newAPIWith(t, nil, func(c *config.Config) {
+		c.AppURL, c.OIDCIssuer, c.OIDCClientID, c.OIDCClientSecret, c.LocalLoginOff = srv.URL, idp.URL, "kipitfit", "fit-secret", localOff
+	})
+	return srv, a, idp
+}
+
+// browse GETs u in a browser following redirects, and returns where it landed.
+func browse(t *testing.T, b *http.Client, u string) *url.URL {
+	t.Helper()
+	res, err := b.Get(u)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, _ = io.Copy(io.Discard, res.Body)
+	_ = res.Body.Close()
+	return res.Request.URL
+}
+
+func newBrowser() *http.Client {
+	jar, _ := cookiejar.New(nil)
+	return &http.Client{Jar: jar}
+}
+
+func call(t *testing.T, b *http.Client, method, u, body string) (int, string) {
+	t.Helper()
+	req, _ := http.NewRequest(method, u, strings.NewReader(body))
+	res, err := b.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer res.Body.Close()
+	raw, _ := io.ReadAll(res.Body)
+	return res.StatusCode, string(raw)
+}
+
+// The provider's sign-in starts a session, admin by its groups; signing out answers where to sign out there too.
+func TestOIDCSignIn(t *testing.T) {
+	srv, _, idp := oidcServer(t, false)
+	idp.SignIn(&clienttest.User{Subject: "sub-ana", Email: "ana@b.c", Name: "Ana", Groups: []string{"kipitfit:admin"}})
+	b := newBrowser()
+	if at := browse(t, b, srv.URL+client.StartPath+"?next=/history"); at.Path != "/history" {
+		t.Fatalf("landed on %s", at)
+	}
+	status, body := call(t, b, "GET", srv.URL+"/api/me", "")
+	var me struct {
+		Email   string
+		IsAdmin bool
+	}
+	if _ = json.Unmarshal([]byte(body), &me); status != http.StatusOK || me.Email != "ana@b.c" || !me.IsAdmin {
+		t.Fatalf("me: %d %s", status, body)
+	}
+
+	status, body = call(t, b, "POST", srv.URL+"/api/auth/logout", "")
+	var out struct{ Redirect string }
+	if _ = json.Unmarshal([]byte(body), &out); status != http.StatusOK || !strings.HasPrefix(out.Redirect, idp.URL+"/end_session?") {
+		t.Fatalf("logout: %d %s", status, body)
+	}
+	if status, _ := call(t, b, "GET", srv.URL+"/api/me", ""); status != http.StatusUnauthorized {
+		t.Errorf("signed out of the app: %d", status)
+	}
+	if at := browse(t, b, out.Redirect); at.String() != srv.URL+"/" || idp.SignedIn() != nil || len(idp.SignedOut()) != 1 {
+		t.Errorf("signed out to %s, at the provider %+v", at, idp.SignedIn())
+	}
+}
+
+// A sign-in that fails lands on the sign-in page with its code; a password session signs out here only.
+func TestOIDCSignInFails(t *testing.T) {
+	srv, a, idp := oidcServer(t, false)
+	if at := browse(t, newBrowser(), srv.URL+client.StartPath); at.Query().Get("error") != "oidc_refused" {
+		t.Errorf("signed out at the provider: landed on %s", at)
+	}
+	admin := session(t, do(a, "POST", "/api/auth/setup", `{"setupToken":"setup","email":"admin@b.c","password":"correct horse"}`, "", ""))
+	idp.SignIn(&clienttest.User{Subject: "sub-x", Email: "Admin@b.c"})
+	if at := browse(t, newBrowser(), srv.URL+client.StartPath); at.Path != "/" || at.Query().Get("error") != "oidc_email_taken" {
+		t.Errorf("an email of an account made here: landed on %s", at)
+	}
+	if w := do(a, "POST", "/api/auth/logout", "", admin, ""); w.Code != http.StatusNoContent {
+		t.Errorf("password session's logout: %d %s", w.Code, w.Body)
+	}
+}
+
+// Local login off: the state says so, and passwords are refused by the server, not only hidden.
+func TestOIDCLocalLoginOff(t *testing.T) {
+	_, a, _ := oidcServer(t, true)
+	w := do(a, "GET", "/api/auth/state", "", "", "")
+	var st struct {
+		SetupRequired, LocalLogin bool
+		OIDC                      string
+	}
+	if _ = json.Unmarshal(w.Body.Bytes(), &st); st.SetupRequired || st.LocalLogin || !strings.HasPrefix(st.OIDC, "127.0.0.1:") {
+		t.Errorf("state = %s", w.Body)
+	}
+	for path, body := range map[string]string{
+		"/api/auth/login":  `{"email":"a@b.c","password":"correct horse"}`,
+		"/api/auth/setup":  `{"setupToken":"setup","email":"a@b.c","password":"correct horse"}`,
+		"/api/auth/forgot": `{"email":"a@b.c"}`,
+	} {
+		if w := do(a, "POST", path, body, "", ""); w.Code != http.StatusForbidden || code(t, w) != "local_login_off" {
+			t.Errorf("%s: %d %s", path, w.Code, w.Body)
+		}
+	}
+}
+
+// Without a provider, its routes don't exist and the sign-in page offers none.
+func TestOIDCOff(t *testing.T) {
+	a := newAPI(t)
+	if w := do(a, "GET", client.StartPath, "", "", ""); w.Code != http.StatusUnauthorized {
+		t.Errorf("start: %d", w.Code)
+	}
+	if w := do(a, "GET", "/api/auth/state", "", "", ""); strings.Contains(w.Body.String(), `"oidc"`) || !strings.Contains(w.Body.String(), `"localLogin":true`) {
+		t.Errorf("state = %s", w.Body)
+	}
+}

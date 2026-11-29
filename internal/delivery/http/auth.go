@@ -29,6 +29,8 @@ var publicRoutes = map[string]bool{
 	"POST /api/auth/forgot":         true,
 	"POST /api/auth/reset":          true,
 	"POST /api/auth/logout":         true,
+	"GET /api/auth/oidc/start":      true,
+	"GET /api/auth/oidc/callback":   true, // the browser's sign-in cookie and the provider's code are the credential
 	"POST /api/invites/accept":      true, // the invite token is the credential
 	"POST /api/auth/register":       true,
 }
@@ -185,12 +187,18 @@ func (a *API) acceptInvite(w http.ResponseWriter, r *http.Request) {
 	}, http.StatusCreated)
 }
 
+// logout ends the session; one signed in at the provider answers where to send the browser to sign out there too.
 func (a *API) logout(w http.ResponseWriter, r *http.Request) {
-	if err := a.auth.Logout(r.Context(), sessionToken(r)); err != nil {
+	idToken, err := a.auth.Logout(r.Context(), sessionToken(r))
+	if err != nil {
 		a.fail(w, err)
 		return
 	}
 	a.setSessionCookie(w, "", -1)
+	if u := a.signOutURL(r, idToken); u != "" {
+		writeJSON(w, http.StatusOK, map[string]string{"redirect": u})
+		return
+	}
 	w.WriteHeader(http.StatusNoContent)
 }
 

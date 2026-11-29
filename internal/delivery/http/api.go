@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/kipit-labs/kipitid/client"
 	"github.com/kipit-labs/kipitid/social"
 	"github.com/kipit-labs/kipitid/social/socialhttp"
 
@@ -64,8 +65,9 @@ type API struct {
 	cfg          config.Config
 	log          *slog.Logger
 	limiter      *failLimiter
-	mailIPs      *failLimiter // reset emails asked for, per IP
-	mailTo       *failLimiter // and per address
+	mailIPs      *failLimiter   // reset emails asked for, per IP
+	mailTo       *failLimiter   // and per address
+	oidc         *client.Client // nil: no provider
 	handler      http.Handler
 }
 
@@ -84,6 +86,11 @@ func New(s Services, cfg config.Config, log *slog.Logger) *API {
 	mux.HandleFunc("POST /api/auth/reset", a.resetPassword)
 	mux.HandleFunc("POST /api/auth/register", a.register)
 	mux.HandleFunc("POST /api/auth/logout", a.logout)
+	if cfg.OIDCIssuer != "" {
+		a.oidc = newOIDC(a)
+		mux.HandleFunc("GET "+client.StartPath, a.oidc.Start)
+		mux.HandleFunc("GET "+client.CallbackPath, a.oidc.Callback)
+	}
 	mux.HandleFunc("POST /api/invites/accept", a.acceptInvite)
 	mux.HandleFunc("GET /api/me", a.me)
 	mux.HandleFunc("PATCH /api/me", a.updateMe)

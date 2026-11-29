@@ -20,7 +20,7 @@ const pw = "correct horse"
 func newService(t *testing.T) (*Service, *fakeUsers) {
 	t.Helper()
 	users := newFakeUsers()
-	c := NewService(users, fakeHasher{}, &fakePasskeys{}, &fakeVerifier{}, &fakeMailer{}, "setup", "https://fit.example", false, slog.New(slog.NewTextHandler(io.Discard, nil)))
+	c := NewService(users, fakeHasher{}, &fakePasskeys{}, &fakeVerifier{}, &fakeMailer{}, "setup", "https://fit.example", false, OIDC{}, slog.New(slog.NewTextHandler(io.Discard, nil)))
 	if err := c.InitAuth(context.Background()); err != nil {
 		t.Fatal(err)
 	}
@@ -77,7 +77,7 @@ func TestLogin(t *testing.T) {
 	if got, err := c.Authenticate(ctx, token, ""); err != nil || got.ID != u.ID {
 		t.Fatalf("Authenticate = %+v, %v", got, err)
 	}
-	if err := c.Logout(ctx, token); err != nil {
+	if _, err := c.Logout(ctx, token); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := c.Authenticate(ctx, token, ""); !errors.Is(err, domain.ErrUnauthorized) {

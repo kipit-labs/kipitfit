@@ -92,6 +92,12 @@ func (s *Store) GetUserByEmail(ctx context.Context, email string) (domain.User, 
 	return u.domain(), mapErr(err)
 }
 
+func (s *Store) GetUserBySubject(ctx context.Context, subject string) (domain.User, error) {
+	var u userRow
+	err := s.db.NewSelect().Model(&u).Where("subject = ?", subject).Scan(ctx)
+	return u.domain(), mapErr(err)
+}
+
 func (s *Store) UpdateUser(ctx context.Context, u domain.User) error {
 	row := newUserRow(u)
 	res, err := s.db.NewUpdate().Model(&row).Column("name", "language", "unit", "visibility", "plates", "push_muted").WherePK().Exec(ctx)
@@ -106,7 +112,7 @@ func (s *Store) UpdateUser(ctx context.Context, u domain.User) error {
 
 func (s *Store) CreateSession(ctx context.Context, sess domain.Session) error {
 	row := sessionRow{TokenHash: sess.TokenHash, UserID: sess.UserID, CreatedAt: now(),
-		ExpiresAt: sess.ExpiresAt.UTC().Truncate(time.Microsecond)}
+		ExpiresAt: sess.ExpiresAt.UTC().Truncate(time.Microsecond), IDToken: sess.IDToken}
 	_, err := s.db.NewInsert().Model(&row).Exec(ctx)
 	return mapErr(err)
 }

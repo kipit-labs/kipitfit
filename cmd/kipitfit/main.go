@@ -146,7 +146,11 @@ func wire(ctx context.Context, cfg config.Config, st *sqlite.Store, m domain.Med
 		}
 		mailer = sm
 	}
-	authSvc := auth.NewService(st, security.NewBcryptHasher(0), st, verifier, mailer, cfg.SetupToken, cfg.AppURL, cfg.RegistrationEnabled, log)
+	authSvc := auth.NewService(st, security.NewBcryptHasher(0), st, verifier, mailer, cfg.SetupToken, cfg.AppURL, cfg.RegistrationEnabled,
+		auth.OIDC{Provider: cfg.OIDCProvider(), LocalOff: cfg.LocalLoginOff}, log)
+	if cfg.OIDCIssuer != "" {
+		log.Info("OpenID Connect sign-in on", "issuer", cfg.OIDCIssuer, "local_login", !cfg.LocalLoginOff)
+	}
 	if err := authSvc.InitAuth(ctx); err != nil {
 		return nil, nil, nil, err
 	}

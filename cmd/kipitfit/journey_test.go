@@ -9,6 +9,7 @@ import (
 	"encoding/json"
 	"io"
 	"log/slog"
+	"net"
 	"net/http"
 	"net/http/cookiejar"
 	"net/http/httptest"
@@ -108,7 +109,16 @@ type client struct {
 
 func (a *testApp) client(t *testing.T) *client {
 	jar, _ := cookiejar.New(nil)
-	return &client{t: t, base: a.url, http: &http.Client{Jar: jar}}
+	// Links to the app's own URL (http://kipitfit.test), where a sign-in provider sends the browser back, reach the
+	// test server too.
+	addr := strings.TrimPrefix(a.url, "http://")
+	return &client{t: t, base: a.url, http: &http.Client{Jar: jar, Transport: &http.Transport{
+		DialContext: func(ctx context.Context, network, to string) (net.Conn, error) {
+			if to == "kipitfit.test:80" {
+				to = addr
+			}
+			return (&net.Dialer{}).DialContext(ctx, network, to)
+		}}}}
 }
 
 type response struct {
