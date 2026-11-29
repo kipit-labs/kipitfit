@@ -23,6 +23,12 @@ func (a *API) updateMe(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, u)
 }
 
+// notJoined are the ids of my friends and requests not on kipitfit yet.
+func (a *API) notJoined(w http.ResponseWriter, r *http.Request) {
+	ids, err := a.auth.NotJoined(r.Context(), user(r))
+	reply(a, w, http.StatusOK, ids, err)
+}
+
 func (a *API) listInvites(w http.ResponseWriter, r *http.Request) {
 	list, err := a.auth.ListInvites(r.Context(), user(r))
 	if err != nil {

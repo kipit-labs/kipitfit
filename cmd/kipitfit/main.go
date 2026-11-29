@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"errors"
+	"fmt"
 	"log/slog"
 	"net"
 	"net/http"
@@ -12,6 +13,7 @@ import (
 	"time"
 	_ "time/tzdata" // the phone's zone for imports, wherever the server runs
 
+	kipitidclient "github.com/kipit-labs/kipitid/client"
 	"github.com/kipit-labs/kipitid/social"
 
 	"github.com/kipit-labs/kipitfit/internal/config"
@@ -19,6 +21,7 @@ import (
 	"github.com/kipit-labs/kipitfit/internal/domain"
 	"github.com/kipit-labs/kipitfit/internal/infrastructure/exercisedb"
 	"github.com/kipit-labs/kipitfit/internal/infrastructure/importer"
+	"github.com/kipit-labs/kipitfit/internal/infrastructure/kipitid"
 	"github.com/kipit-labs/kipitfit/internal/infrastructure/media"
 	"github.com/kipit-labs/kipitfit/internal/infrastructure/ogimage"
 	"github.com/kipit-labs/kipitfit/internal/infrastructure/passkeys"
@@ -95,13 +98,13 @@ func serve() error {
 	if m == nil {
 		log.Info("media off: no KIPITFIT_S3_ENDPOINT, exercises show equipment icons")
 	}
-	handler, _, wait, err := wire(ctx, cfg, st, m, webpush.Sender{}, log)
+	app, err := wire(ctx, cfg, st, m, webpush.Sender{}, log)
 	if err != nil {
 		return err
 	}
 	srv := &http.Server{
 		Addr:              cfg.Addr,
-		Handler:           handler,
+		Handler:           app.handler,
 		ReadHeaderTimeout: 10 * time.Second,
 		IdleTimeout:       2 * time.Minute,
 		BaseContext:       func(net.Listener) context.Context { return ctx },
@@ -122,15 +125,50 @@ func serve() error {
 	shutdown, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 	defer cancel()
 	err = srv.Shutdown(shutdown)
-	wait()
+	app.wait()
 	return err
+}
+
+// wired is the app wire built.
+type wired struct {
+	handler http.Handler
+	// lib is the library, for the pack import.
+	lib *librarysvc.Service
+	// wait returns once the pushes and emails on their way are sent.
+	wait func()
+	// sync pulls kipitid's changes now, nil when not connected to it.
+	sync func(context.Context) error
+}
+
+// connect is kipitid's sync, when cfg's provider is kipitid: its friends' service in place of the app's, and the
+// Kipitid the auth service sends profiles and links to. Run pulls until ctx ends. Nothing when the provider isn't
+// kipitid, or there is none; an error when it can't be told, so the app doesn't run on the wrong copy of its friends.
+func connect(ctx context.Context, cfg config.Config, st *sqlite.Store, friendships social.Repo, log *slog.Logger) (*kipitidclient.Puller, domain.Kipitid, error) {
+	if cfg.OIDCIssuer == "" {
+		return nil, nil, nil
+	}
+	// The sync's own client: the API's signs people in.
+	c := kipitidclient.New(kipitidclient.Config{Issuer: cfg.OIDCIssuer, ClientID: cfg.OIDCClientID, ClientSecret: cfg.OIDCClientSecret,
+		AppURL: cfg.AppURL, SecureCookies: cfg.CookieSecure}, nil)
+	ok, err := c.IsKipitid(ctx)
+	if err != nil {
+		return nil, nil, fmt.Errorf("can't tell whether the provider is kipitid: %w", err)
+	}
+	if !ok {
+		return nil, nil, nil
+	}
+	people := st.People(cfg.OIDCIssuer)
+	puller := c.Puller(people, friendships)
+	puller.Log = log
+	log.Info("connected to kipitid: people and friends come from it")
+	go puller.Run(ctx, func(err error) { log.Warn("kipitid sync", "err", err) })
+	return puller, kipitid.Kipitid{Puller: puller, People: people, Log: log}, nil
 }
 
 // wire builds the app on an open store: the use cases, the API and the web
 // app behind the real-IP and security-header middleware. m is nil when media
-// is off; sender delivers Web Push. It returns the library too, for the pack import, and a wait for the pushes and
-// emails on their way.
-func wire(ctx context.Context, cfg config.Config, st *sqlite.Store, m domain.MediaStore, sender domain.PushSender, log *slog.Logger) (http.Handler, *librarysvc.Service, func(), error) {
+// is off; sender delivers Web Push. Connected to kipitid, its sync runs until ctx ends.
+func wire(ctx context.Context, cfg config.Config, st *sqlite.Store, m domain.MediaStore, sender domain.PushSender, log *slog.Logger) (wired, error) {
 	var verifier domain.PasskeyVerifier // a nil interface, not a nil *passkeys.Verifier: passkeys off
 	if v, err := passkeys.New(cfg.AppURL); err != nil {
 		log.Info("passkeys off", "err", err)
@@ -142,32 +180,37 @@ func wire(ctx context.Context, cfg config.Config, st *sqlite.Store, m domain.Med
 		sm, err := smtp.New(smtp.Config{Host: cfg.SMTPHost, Port: cfg.SMTPPort, Security: cfg.SMTPSecurity, Username: cfg.SMTPUsername,
 			Password: cfg.SMTPPassword, From: cfg.SMTPFrom})
 		if err != nil {
-			return nil, nil, nil, err
+			return wired{}, err
 		}
 		mailer = sm
 	}
+	ps := push.NewService(st, st, st, sender, cfg.AppURL, log)
+	// The social rules write through these, which push kudos, comments and friend requests once stored. Connected to
+	// kipitid, its sync writes the friendships, made in any app.
+	friendships := push.Friendships{Repo: st, Push: ps}
+	puller, kipitidSvc, err := connect(ctx, cfg, st, friendships, log)
+	if err != nil {
+		return wired{}, err
+	}
 	authSvc := auth.NewService(st, security.NewBcryptHasher(0), st, verifier, mailer, cfg.SetupToken, cfg.AppURL, cfg.RegistrationEnabled,
-		auth.OIDC{Provider: cfg.OIDCIssuer, LocalOff: cfg.LocalLoginOff}, log)
+		auth.OIDC{Provider: cfg.OIDCIssuer, LocalOff: cfg.LocalLoginOff, Kipitid: kipitidSvc}, log)
 	if cfg.OIDCIssuer != "" {
 		log.Info("OpenID Connect sign-in on", "issuer", cfg.OIDCIssuer, "local_login", !cfg.LocalLoginOff)
 	}
 	if err := authSvc.InitAuth(ctx); err != nil {
-		return nil, nil, nil, err
+		return wired{}, err
 	}
 	lib := librarysvc.NewService(st, st, exercisedb.Dataset{}, m, log)
 	if err := lib.SyncExercises(ctx); err != nil {
-		return nil, nil, nil, err
+		return wired{}, err
 	}
 	ex := exercises.NewService(st)
 	rec := records.NewService(st, st, ex)
-	ps := push.NewService(st, st, st, sender, cfg.AppURL, log)
-	// The social rules write through these, which push kudos, comments and friend requests once stored.
-	soc := social.NewService(push.Friendships{Repo: st, Push: ps}, time.Now)
+	soc := social.NewService(friendships, time.Now)
 	inter := social.NewInteractions(soc, push.Interactions{InteractionRepo: st, Push: ps, Workouts: st})
 	wk := workouts.NewService(st, st, st, ogimage.Renderer{}, ex, rec, soc, inter)
 	rt, ms := routines.NewService(st, ex, wk), measurements.NewService(st)
-	mux := http.NewServeMux()
-	api := httpdelivery.New(httpdelivery.Services{
+	services := httpdelivery.Services{
 		Auth:         authSvc,
 		Exercises:    ex,
 		Exports:      exports.NewService(st, importer.Writer{}, ex, rt, ms),
@@ -180,12 +223,19 @@ func wire(ctx context.Context, cfg config.Config, st *sqlite.Store, m domain.Med
 		Social:       soc,
 		Interactions: inter,
 		Workouts:     wk,
-	}, cfg, log)
+	}
+	app := wired{lib: lib, wait: func() {
+		ps.Wait()
+		authSvc.Wait()
+	}}
+	if puller != nil {
+		services.Social, services.Poke, app.sync = puller.Friends(soc), puller.Poke, puller.Sync
+	}
+	mux := http.NewServeMux()
+	api := httpdelivery.New(services, cfg, log)
 	mux.Handle("/api/", api)
 	mux.Handle("GET /workouts/{id}", api.WorkoutPage(web.Index()))
 	mux.Handle("/", web.Handler())
-	return httpdelivery.RealIP(cfg.RealIPHeader, cfg.TrustedProxies)(httpdelivery.SecureHeaders(mux, cfg.CookieSecure)), lib, func() {
-		ps.Wait()
-		authSvc.Wait()
-	}, nil
+	app.handler = httpdelivery.RealIP(cfg.RealIPHeader, cfg.TrustedProxies)(httpdelivery.SecureHeaders(mux, cfg.CookieSecure))
+	return app, nil
 }
