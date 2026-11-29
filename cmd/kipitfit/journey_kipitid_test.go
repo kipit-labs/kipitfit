@@ -249,6 +249,8 @@ func TestJourneyKipitidImport(t *testing.T) {
 	want(t, "ana asks bo", ana.do("PUT", "/api/social/friends/"+boID, nil, nil), http.StatusOK)
 	want(t, "bo accepts", bo.do("PUT", "/api/social/friends/"+anaID, nil, nil), http.StatusOK)
 	want(t, "cy asks ana", cy.do("PUT", "/api/social/friends/"+anaID, nil, nil), http.StatusOK)
+	subscribe(t, ana, "https://web.push.apple.com/ana")
+	subscribe(t, cy, "https://web.push.apple.com/cy")
 
 	// Ana and Bo linked to the provider before it was kipitid.
 	k := clienttest.NewKipitid(t, "kipitfit", oidcSecret)
@@ -272,6 +274,7 @@ func TestJourneyKipitidImport(t *testing.T) {
 		t.Fatal(err)
 	}
 	w.pull()
+	_ = w.app.sentPushes()
 	k.SignIn(&clienttest.User{Subject: "sub-cy", Email: "cy@kipitfit.test", Name: "Cy"})
 	b := w.app.browser(t)
 	if at := b.visit(kipitid.StartPath); at.String() != appURL+"/link-account" {
@@ -288,5 +291,9 @@ func TestJourneyKipitidImport(t *testing.T) {
 	cs := connectionsOf(t, b)
 	if !slices.Equal(names(cs.Outgoing), []string{"Ana"}) || !slices.Equal(names(cs.Incoming), []string{"Di"}) {
 		t.Errorf("cy's = %+v", cs)
+	}
+	// The link moved Di's request onto Cy's account: no one was asked anything new.
+	if got := titles(w.app.sentPushes()); len(got) != 0 {
+		t.Errorf("the link pushed %v", got)
 	}
 }
