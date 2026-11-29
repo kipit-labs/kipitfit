@@ -64,6 +64,10 @@ func (s *Service) linkable(ctx context.Context, id Identity) (domain.User, error
 }
 
 func (s *Service) link(ctx context.Context, u domain.User, id Identity, by string) (domain.User, string, error) {
+	// The person kipitid's sync made knows its sign-outs: a sign-in held past one links nothing.
+	if p, err := s.users.GetUserBySubject(ctx, s.oidc.Provider, id.Subject); err == nil && revoked(p, s.authAt(id)) {
+		return domain.User{}, "", ErrSignInRevoked
+	}
 	err := s.users.LinkSubject(ctx, u.ID, s.oidc.Provider, id.Subject)
 	if errors.Is(err, domain.ErrConflict) || errors.Is(err, domain.ErrNotFound) { // linked or gone meanwhile
 		return domain.User{}, "", ErrLinkExpired

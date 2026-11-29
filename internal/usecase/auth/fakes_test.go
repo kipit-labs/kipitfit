@@ -214,6 +214,10 @@ func (f *fakeUsers) LinkSubject(_ context.Context, id, issuer, subject string) e
 	}
 	if err == nil {
 		delete(f.users, other.ID) // the person kipitid's sync made
+		u.Banned = other.Banned
+		if other.SessionsRevokedAt.After(u.SessionsRevokedAt) {
+			u.SessionsRevokedAt = other.SessionsRevokedAt
+		}
 	}
 	u.Issuer, u.Subject, u.LinkOwed = issuer, subject, true
 	f.users[id] = u

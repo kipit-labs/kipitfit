@@ -5,7 +5,6 @@ import (
 	"database/sql"
 	"errors"
 
-	"github.com/kipit-labs/kipitid/social"
 	"github.com/uptrace/bun"
 
 	"github.com/kipit-labs/kipitfit/internal/domain"
@@ -38,13 +37,16 @@ func (s *Store) SetAdmin(ctx context.Context, id string, admin bool) error {
 // friendships move onto the account, in this transaction, so no later sync has to bring them back.
 func (s *Store) LinkSubject(ctx context.Context, id, issuer, subject string) error {
 	return s.db.RunInTx(ctx, nil, func(ctx context.Context, tx bun.Tx) error {
-		visibility, err := takePerson(ctx, tx, id, issuer, subject)
+		person, err := takePerson(ctx, tx, id, issuer, subject)
 		if err != nil {
 			return err
 		}
 		q := tx.NewUpdate().Model((*userRow)(nil)).Set("issuer = ?", issuer).Set("subject = ?", subject).Set("kipitid_owed = 1")
-		if visibility != "" {
-			q = q.Set("visibility = "+stricter("visibility", "?"), visibility, visibility)
+		if person != nil {
+			q = q.Set("visibility = "+stricter("visibility", "?"), person.Visibility, person.Visibility).Set("banned = ?", person.Banned)
+			if !person.SessionsRevokedAt.IsZero() {
+				q = q.Set("sessions_revoked_at = ?", person.SessionsRevokedAt)
+			}
 		}
 		res, err := q.Where("id = ?", id).Where("subject IS NULL").Exec(ctx)
 		if err != nil {
@@ -63,19 +65,19 @@ func (s *Store) LinkSubject(ctx context.Context, id, issuer, subject string) err
 }
 
 // takePerson moves the friendships of subject's person, if the sync made one, onto account id, deletes the person,
-// and says their visibility ("" without one). Where the account has a friendship with the same person, accepted
-// wins over pending.
-func takePerson(ctx context.Context, tx bun.Tx, id, issuer, subject string) (social.Visibility, error) {
+// and returns them (nil without one). Where the account has a friendship with the same person, accepted wins over
+// pending.
+func takePerson(ctx context.Context, tx bun.Tx, id, issuer, subject string) (*userRow, error) {
 	var person userRow
 	err := tx.NewSelect().Model(&person).Where("issuer = ? AND subject = ? AND email IS NULL", issuer, subject).Scan(ctx)
 	if errors.Is(err, sql.ErrNoRows) {
-		return "", nil
+		return nil, nil
 	} else if err != nil {
-		return "", mapErr(err)
+		return nil, mapErr(err)
 	}
 	var fs []friendshipRow
 	if err := tx.NewSelect().Model(&fs).Where("? IN (user_a, user_b)", person.ID).Scan(ctx); err != nil {
-		return "", mapErr(err)
+		return nil, mapErr(err)
 	}
 	for _, f := range fs {
 		other := f.UserA
@@ -99,11 +101,11 @@ func takePerson(ctx context.Context, tx bun.Tx, id, issuer, subject string) (soc
 			_, err = tx.NewUpdate().Model(&moved).WherePK().Exec(ctx)
 		}
 		if err != nil {
-			return "", mapErr(err)
+			return nil, mapErr(err)
 		}
 	}
 	_, err = tx.NewDelete().Model((*userRow)(nil)).Where("id = ?", person.ID).Exec(ctx)
-	return person.Visibility, mapErr(err)
+	return &person, mapErr(err)
 }
 
 // stricter is the SQL of the stricter of visibilities a and b (private, then friends, then public).

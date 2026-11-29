@@ -7,6 +7,7 @@ import (
 
 	"github.com/kipit-labs/kipitid/client"
 	"github.com/kipit-labs/kipitid/social"
+	"github.com/uptrace/bun"
 
 	"github.com/kipit-labs/kipitfit/internal/domain"
 	"github.com/kipit-labs/kipitfit/internal/ids"
@@ -29,7 +30,10 @@ const cursorSetting = "kipitid_cursor"
 
 func (p People) UpsertUser(ctx context.Context, u client.User) error {
 	row := userRow{ID: ids.New(), Name: u.Name, Issuer: p.issuer, Subject: u.Subject, Language: u.Language, Unit: domain.Unit(u.Unit),
-		Visibility: u.Visibility, CreatedAt: now()}
+		Visibility: u.Visibility, CreatedAt: now(), Banned: u.Banned}
+	if u.SessionsRevokedAt != nil {
+		row.SessionsRevokedAt = stamp(*u.SessionsRevokedAt)
+	}
 	if row.Unit == "" {
 		row.Unit = domain.UnitKg
 	}
@@ -41,7 +45,8 @@ func (p People) UpsertUser(ctx context.Context, u client.User) error {
 		return col + " = CASE WHEN u.kipitid_owed = 1 THEN u." + col + " ELSE EXCLUDED." + col + " END"
 	}
 	_, err := p.s.db.NewInsert().Model(&row).On("CONFLICT (issuer, subject) DO UPDATE").
-		Set(keep("name")).Set(keep("language")).Set(keep("unit")).
+		Set(keep("name")).Set(keep("language")).Set(keep("unit")).Set("banned = EXCLUDED.banned").
+		Set("sessions_revoked_at = " + later("u.sessions_revoked_at", "EXCLUDED.sessions_revoked_at")).
 		Set("visibility = CASE WHEN u.kipitid_owed = 1 THEN " + stricter("u.visibility", "EXCLUDED.visibility") +
 			" ELSE EXCLUDED.visibility END").Exec(ctx)
 	return mapErr(err)
@@ -54,11 +59,25 @@ func (p People) DeleteUser(ctx context.Context, subject string) error {
 	return mapErr(err)
 }
 
+// RevokeSessions ends the user's sessions from before, and keeps before for the sign-ins kipitid made earlier, still
+// to start one (one waiting to link, say).
 func (p People) RevokeSessions(ctx context.Context, subject string, before time.Time) error {
-	_, err := p.s.db.NewDelete().Model((*sessionRow)(nil)).
-		Where("user_id IN (SELECT id FROM users WHERE issuer = ? AND subject = ?)", p.issuer, subject).
-		Where("created_at < ?", stamp(before)).Exec(ctx)
-	return mapErr(err)
+	return p.s.db.RunInTx(ctx, nil, func(ctx context.Context, tx bun.Tx) error {
+		if _, err := tx.NewUpdate().Model((*userRow)(nil)).Set("sessions_revoked_at = ?", stamp(before)).
+			Where("issuer = ? AND subject = ?", p.issuer, subject).
+			Where("sessions_revoked_at IS NULL OR sessions_revoked_at < ?", stamp(before)).Exec(ctx); err != nil {
+			return mapErr(err)
+		}
+		_, err := tx.NewDelete().Model((*sessionRow)(nil)).
+			Where("user_id IN (SELECT id FROM users WHERE issuer = ? AND subject = ?)", p.issuer, subject).
+			Where("created_at < ?", stamp(before)).Exec(ctx)
+		return mapErr(err)
+	})
+}
+
+// later is the SQL of the later of times a and b, either NULL for none.
+func later(a, b string) string {
+	return "CASE WHEN " + b + " IS NULL OR " + a + " >= " + b + " THEN " + a + " ELSE " + b + " END"
 }
 
 func (p People) UserID(ctx context.Context, subject string) (string, error) {

@@ -27,6 +27,8 @@ var (
 	ErrOIDCEmailTaken   = domain.Coded(domain.ErrConflict, "oidc_email_taken", "an account with this email already exists here")
 	ErrOIDCEmailMissing = domain.Coded(domain.ErrInvalid, "oidc_email_missing", "the sign-in provider sent no valid email address")
 	ErrReauthRequired   = domain.Coded(domain.ErrForbidden, "reauth_required", "sign in again at the provider first")
+	// A sign-in the provider made before it signed the user out everywhere, or while it bans them.
+	ErrSignInRevoked = domain.Coded(domain.ErrUnauthorized, "sign_in_revoked", "this sign-in was ended at the provider: sign in again")
 	// The provider holds the passkeys of the accounts it made: they sign in there, not here.
 	ErrPasskeysAtProvider = domain.Coded(domain.ErrForbidden, "passkeys_at_provider", "manage passkeys at the sign-in provider")
 )
@@ -61,6 +63,10 @@ func (s *Service) SignInOIDC(ctx context.Context, id Identity) (domain.User, str
 // startOIDCSession signs u in as the provider said id: its groups decide admin. A link kipitid didn't take yet is
 // finished first: kipitid must hold the account's friendships, or nobody could remove them.
 func (s *Service) startOIDCSession(ctx context.Context, u domain.User, id Identity) (domain.User, string, error) {
+	authAt := s.authAt(id)
+	if revoked(u, authAt) {
+		return domain.User{}, "", ErrSignInRevoked
+	}
 	if s.oidc.Kipitid != nil && u.LinkOwed {
 		if err := s.finishLink(ctx, u.ID); err != nil {
 			s.log.Warn("kipitid didn't take the profile and friendships of a linked account: no session", "user", u.ID, "err", err)
@@ -75,13 +81,23 @@ func (s *Service) startOIDCSession(ctx context.Context, u domain.User, id Identi
 		u.IsAdmin = id.Admin
 	}
 	_ = s.users.DeleteExpiredSessions(ctx)
-	// No auth time counts as checked now, and one ahead of our clock as now: never fresh for longer.
-	authAt := s.now()
-	if !id.AuthTime.IsZero() && id.AuthTime.Before(authAt) {
-		authAt = id.AuthTime
-	}
 	token, err := s.startSession(ctx, domain.Session{UserID: u.ID, IDToken: id.IDToken, AuthAt: authAt, Admin: id.Admin})
 	return u, token, err
+}
+
+// authAt is when the provider checked who signs in as id. No auth time counts as checked now, and one ahead of our
+// clock as now: never fresh for longer.
+func (s *Service) authAt(id Identity) time.Time {
+	if at := s.now(); id.AuthTime.IsZero() || !id.AuthTime.Before(at) {
+		return at
+	}
+	return id.AuthTime
+}
+
+// revoked tells whether kipitid bans u, or signed them out everywhere after a sign-in at authAt. Both are compared to
+// the second, the ID token's auth_time precision: a sign-in right after the sign-out isn't older than it.
+func revoked(u domain.User, authAt time.Time) bool {
+	return u.Banned || authAt.Before(u.SessionsRevokedAt.Truncate(time.Second))
 }
 
 // reauthWindow is how long after the provider checked who signed in an account without a password can delete itself.

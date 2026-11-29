@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"slices"
 	"testing"
+	"time"
 
 	kipitid "github.com/kipit-labs/kipitid/client"
 	"github.com/kipit-labs/kipitid/client/clienttest"
@@ -311,5 +312,51 @@ func TestJourneyKipitidImport(t *testing.T) {
 	// The link moved Di's request onto Cy's account: no one was asked anything new.
 	if got := titles(w.app.sentPushes()); len(got) != 0 {
 		t.Errorf("the link pushed %v", got)
+	}
+}
+
+// A sign-in waiting to link while kipitid bans the person, or signs them out everywhere, links nothing: the next
+// sign-in links.
+func TestJourneyKipitidHeldLink(t *testing.T) {
+	alone := newTestApp(t, nil)
+	admin := alone.setUp(t)
+	cyID := me(t, alone.join(t, admin, "cy@kipitfit.test", "Cy")).ID
+	k := clienttest.NewKipitid(t, "kipitfit", oidcSecret)
+	k.SetUser(kipitid.User{Subject: "sub-cy", Name: "Cy", Unit: "kg", Visibility: social.VisibilityFriends})
+	w := connectTo(t, k, alone.restarted(t, withOIDC(k.Provider, false)))
+	w.pull()
+	ctx := context.Background()
+
+	held := func() *client {
+		k.SignIn(&clienttest.User{Subject: "sub-cy", Email: "cy@kipitfit.test", Name: "Cy", AuthTime: time.Now().Add(-time.Minute)})
+		b := w.app.browser(t)
+		if at := b.visit(kipitid.StartPath); at.String() != appURL+"/link-account" {
+			t.Fatalf("cy landed on %s", at)
+		}
+		return b
+	}
+	b := held()
+	k.SetUser(kipitid.User{Subject: "sub-cy", Name: "Cy", Unit: "kg", Visibility: social.VisibilityFriends, Banned: true})
+	w.pull()
+	want(t, "link, banned", b.do("POST", kipitid.LinkPath, map[string]string{"password": password}, nil), http.StatusUnauthorized, "sign_in_revoked")
+	k.SetUser(kipitid.User{Subject: "sub-cy", Name: "Cy", Unit: "kg", Visibility: social.VisibilityFriends})
+	w.pull()
+	b = held()
+	k.SignOutEverywhere("sub-cy")
+	w.pull()
+	want(t, "link, signed out everywhere", b.do("POST", kipitid.LinkPath, map[string]string{"password": password}, nil), http.StatusUnauthorized, "sign_in_revoked")
+	if u, _ := w.app.st.GetUser(ctx, cyID); u.Subject != "" || u.PasswordHash == "" {
+		t.Errorf("cy = %+v", u)
+	}
+
+	k.SignIn(&clienttest.User{Subject: "sub-cy", Email: "cy@kipitfit.test", Name: "Cy"})
+	b = w.app.browser(t)
+	if at := b.visit(kipitid.StartPath); at.String() != appURL+"/link-account" {
+		t.Fatalf("cy landed on %s", at)
+	}
+	var linked user
+	want(t, "link", b.do("POST", kipitid.LinkPath, map[string]string{"password": password}, &linked), http.StatusOK)
+	if linked.ID != cyID {
+		t.Errorf("linked as %+v", linked)
 	}
 }

@@ -115,7 +115,8 @@ writer of the friendships. Every person of the world is a user here, with no ema
 kipitfit yet" in friends lists and the admin's members). Friend requests, accepts and removals go to kipitid, as do
 name, language, unit and visibility (`PATCH /api/me`; plates and notifications stay here); both answer
 `kipitid_failed` (503) when kipitid doesn't take them. A ban or a sign-out everywhere at kipitid ends the sessions here,
-a deletion there deletes the user here. On its first sync kipitfit pushes the friendships between accounts already
+and a sign-in kipitid made before it (one waiting to link, say) starts none (`sign_in_revoked`); a deletion there
+deletes the user here. On its first sync kipitfit pushes the friendships between accounts already
 linked, then each one's profile; linking an account later pushes its profile, then its friendships (the person the
 sync had made for it gives way, their friendships moving onto the account). Until kipitid took them the sync keeps
 the account's profile and never makes its visibility wider. A link kipitid doesn't take holds but signs no one in
