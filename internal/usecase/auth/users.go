@@ -86,6 +86,9 @@ func (s *Service) CreateInvite(ctx context.Context, me domain.User, email string
 	if !me.IsAdmin {
 		return InviteLink{}, ErrNotAdmin
 	}
+	if s.oidc.LocalOff { // people join at the provider
+		return InviteLink{}, ErrLocalLoginOff
+	}
 	email, err := normalizeEmail(email)
 	if err != nil {
 		return InviteLink{}, err
@@ -125,6 +128,9 @@ func (s *Service) DeleteInvite(ctx context.Context, me domain.User, id string) e
 
 // AcceptInvite creates the invited account and returns it with a session token.
 func (s *Service) AcceptInvite(ctx context.Context, token, name, password string) (domain.User, string, error) {
+	if s.oidc.LocalOff {
+		return domain.User{}, "", ErrLocalLoginOff
+	}
 	u, err := s.newUser("", name, password)
 	if err != nil {
 		return domain.User{}, "", err

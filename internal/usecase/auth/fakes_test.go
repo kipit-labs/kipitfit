@@ -40,6 +40,9 @@ func (f *fakeUsers) CreateUser(_ context.Context, u domain.User) (domain.User, e
 	if _, err := f.GetUserByEmail(context.Background(), u.Email); err == nil {
 		return domain.User{}, domain.ErrConflict
 	}
+	if _, err := f.GetUserBySubject(context.Background(), u.Subject); err == nil {
+		return domain.User{}, domain.ErrConflict
+	}
 	u.ID, u.CreatedAt = f.id(), time.Now()
 	if u.Unit == "" {
 		u.Unit = domain.UnitKg
@@ -59,6 +62,15 @@ func (f *fakeUsers) GetUser(_ context.Context, id string) (domain.User, error) {
 func (f *fakeUsers) GetUserByEmail(_ context.Context, email string) (domain.User, error) {
 	for _, u := range f.users {
 		if u.Email == email {
+			return u, nil
+		}
+	}
+	return domain.User{}, domain.ErrNotFound
+}
+
+func (f *fakeUsers) GetUserBySubject(_ context.Context, subject string) (domain.User, error) {
+	for _, u := range f.users {
+		if subject != "" && u.Subject == subject {
 			return u, nil
 		}
 	}

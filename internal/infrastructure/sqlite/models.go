@@ -18,6 +18,7 @@ type userRow struct {
 	Email        string
 	Name         string
 	PasswordHash string
+	Subject      string `bun:"subject,nullzero"`
 	IsAdmin      bool
 	Language     string
 	Unit         domain.Unit
@@ -28,12 +29,12 @@ type userRow struct {
 }
 
 func newUserRow(u domain.User) userRow {
-	return userRow{ID: u.ID, Email: u.Email, Name: u.Name, PasswordHash: u.PasswordHash, IsAdmin: u.IsAdmin,
+	return userRow{ID: u.ID, Email: u.Email, Name: u.Name, PasswordHash: u.PasswordHash, Subject: u.Subject, IsAdmin: u.IsAdmin,
 		Language: u.Language, Unit: u.Unit, Visibility: u.Visibility, Plates: u.Plates, PushMuted: u.PushMuted, CreatedAt: u.CreatedAt}
 }
 
 func (r userRow) domain() domain.User {
-	return domain.User{ID: r.ID, Email: r.Email, Name: r.Name, PasswordHash: r.PasswordHash, IsAdmin: r.IsAdmin,
+	return domain.User{ID: r.ID, Email: r.Email, Name: r.Name, PasswordHash: r.PasswordHash, Subject: r.Subject, IsAdmin: r.IsAdmin,
 		Language: r.Language, Unit: r.Unit, Visibility: r.Visibility, Plates: r.Plates, PushMuted: r.PushMuted, CreatedAt: r.CreatedAt}
 }
 
@@ -46,11 +47,12 @@ type sessionRow struct {
 	ExpiresAt  time.Time
 	UserAgent  string
 	LastSeenAt bun.NullTime
+	IDToken    string
 }
 
 func (r sessionRow) domain() domain.Session {
 	return domain.Session{TokenHash: r.TokenHash, UserID: r.UserID, CreatedAt: r.CreatedAt, ExpiresAt: r.ExpiresAt, UserAgent: r.UserAgent,
-		LastSeenAt: r.LastSeenAt.Time}
+		LastSeenAt: r.LastSeenAt.Time, IDToken: r.IDToken}
 }
 
 type inviteRow struct {

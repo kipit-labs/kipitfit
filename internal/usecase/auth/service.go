@@ -32,6 +32,7 @@ type Service struct {
 	appURL          string
 	// registration lets anyone sign up once the admin exists.
 	registration bool
+	oidc         OIDC
 	log          *slog.Logger
 	// dummyHash keeps login timing the same whether or not the user exists.
 	dummyHash func() string
@@ -43,11 +44,11 @@ type Service struct {
 // NewService builds the service. verifier is nil when passkeys can't work at appURL, mailer when the hoster set no
 // SMTP server; setupToken replaces the random
 // token the first admin needs when set; appURL starts invite links; registration lets anyone sign up, else only
-// invites do.
+// invites do; oidc is the provider people sign in at, if any.
 func NewService(users domain.UserRepository, hasher domain.PasswordHasher, passkeys domain.PasskeyRepository, verifier domain.PasskeyVerifier,
-	mailer domain.Mailer, setupToken, appURL string, registration bool, log *slog.Logger) *Service {
+	mailer domain.Mailer, setupToken, appURL string, registration bool, oidc OIDC, log *slog.Logger) *Service {
 	return &Service{users: users, hasher: hasher, passkeys: passkeys, verifier: verifier, mailer: mailer, ceremonies: ceremonies{now: time.Now, open: map[string]ceremony{}},
-		configuredToken: setupToken, appURL: appURL, registration: registration, log: log,
+		configuredToken: setupToken, appURL: appURL, registration: registration, oidc: oidc, log: log,
 		dummyHash: sync.OnceValue(func() string {
 			hash, _ := hasher.Hash("kipitfit-dummy-password")
 			return hash
@@ -67,15 +68,21 @@ type AuthState struct {
 	// RegistrationOpen is whether the sign-up form takes new accounts.
 	RegistrationOpen bool `json:"registrationOpen"`
 	// Passkeys and Mail are whether the server can use them: the sign-in page offers them.
-	Passkeys bool         `json:"passkeys"`
-	Mail     bool         `json:"mail"`
-	User     *domain.User `json:"user,omitempty"`
+	Passkeys bool `json:"passkeys"`
+	Mail     bool `json:"mail"`
+	// OIDC names the provider to sign in at, "" when there is none; LocalLogin is whether passwords sign in too.
+	OIDC       string       `json:"oidc,omitempty"`
+	LocalLogin bool         `json:"localLogin"`
+	User       *domain.User `json:"user,omitempty"`
 }
 
 // InitAuth creates the one-time token required to create the first admin,
 // so whoever reaches a fresh instance first can't claim it without access to
 // the server logs.
 func (s *Service) InitAuth(ctx context.Context) error {
+	if s.oidc.LocalOff { // admins come from the provider's groups
+		return nil
+	}
 	n, err := s.users.CountUsers(ctx)
 	if err != nil || n > 0 {
 		return err
@@ -96,10 +103,12 @@ func (s *Service) AuthState(ctx context.Context, sessionToken string) (AuthState
 	if err != nil {
 		return AuthState{}, err
 	}
-	if n == 0 {
-		return AuthState{SetupRequired: true}, nil
+	local := !s.oidc.LocalOff
+	if n == 0 && local {
+		return AuthState{SetupRequired: true, OIDC: s.oidc.Provider, LocalLogin: true}, nil
 	}
-	st := AuthState{RegistrationOpen: s.registration, Passkeys: s.verifier != nil, Mail: s.mailer != nil}
+	st := AuthState{RegistrationOpen: s.registration && local, Passkeys: s.verifier != nil && local, Mail: s.mailer != nil,
+		OIDC: s.oidc.Provider, LocalLogin: local}
 	u, err := s.Authenticate(ctx, sessionToken, "")
 	if errors.Is(err, domain.ErrUnauthorized) {
 		return st, nil
@@ -113,6 +122,9 @@ func (s *Service) AuthState(ctx context.Context, sessionToken string) (AuthState
 
 // Setup creates the first admin account and returns a session token.
 func (s *Service) Setup(ctx context.Context, setupToken, email, name, password string) (domain.User, string, error) {
+	if s.oidc.LocalOff {
+		return domain.User{}, "", ErrLocalLoginOff
+	}
 	s.setupMu.Lock()
 	defer s.setupMu.Unlock()
 
@@ -145,6 +157,9 @@ func (s *Service) Setup(ctx context.Context, setupToken, email, name, password s
 // admin exists (the first account needs the setup token), and returns it with
 // a session token. There is no mail yet, so the email isn't verified.
 func (s *Service) Register(ctx context.Context, email, name, password string) (domain.User, string, error) {
+	if s.oidc.LocalOff {
+		return domain.User{}, "", ErrLocalLoginOff
+	}
 	if !s.registration {
 		return domain.User{}, "", ErrRegistrationClosed
 	}
@@ -179,6 +194,9 @@ func (s *Service) Register(ctx context.Context, email, name, password string) (d
 
 // Login checks an email and password and returns the user and a new session token.
 func (s *Service) Login(ctx context.Context, email, password string) (domain.User, string, error) {
+	if s.oidc.LocalOff {
+		return domain.User{}, "", ErrLocalLoginOff
+	}
 	u, err := s.users.GetUserByEmail(ctx, strings.ToLower(strings.TrimSpace(email)))
 	if errors.Is(err, domain.ErrNotFound) {
 		_ = s.hasher.Compare(s.dummyHash(), password)
@@ -216,19 +234,31 @@ func (s *Service) Authenticate(ctx context.Context, sessionToken, userAgent stri
 	return u, err
 }
 
-func (s *Service) Logout(ctx context.Context, sessionToken string) error {
+// Logout ends the session, and returns the provider's ID token it was signed in with ("" for any other), to sign out
+// there too.
+func (s *Service) Logout(ctx context.Context, sessionToken string) (string, error) {
 	if sessionToken == "" {
-		return nil
+		return "", nil
 	}
-	return s.users.DeleteSession(ctx, hashToken(sessionToken))
+	sess, err := s.users.GetSession(ctx, hashToken(sessionToken))
+	if err != nil && !errors.Is(err, domain.ErrNotFound) {
+		return "", err
+	}
+	return sess.IDToken, s.users.DeleteSession(ctx, hashToken(sessionToken))
 }
 
 func (s *Service) newSession(ctx context.Context, userID string) (string, error) {
+	return s.startSession(ctx, userID, "")
+}
+
+// startSession signs userID in; idToken is the provider's, for a sign-in there.
+func (s *Service) startSession(ctx context.Context, userID, idToken string) (string, error) {
 	token := randomToken(32)
 	err := s.users.CreateSession(ctx, domain.Session{
 		TokenHash: hashToken(token),
 		UserID:    userID,
 		ExpiresAt: time.Now().Add(SessionTTL),
+		IDToken:   idToken,
 	})
 	return token, err
 }

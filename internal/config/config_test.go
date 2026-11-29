@@ -39,3 +39,23 @@ func TestSMTPPort(t *testing.T) {
 		t.Error("a port that isn't a number")
 	}
 }
+
+// The provider's three settings go together, and only a provider lets local sign-in go.
+func TestOIDC(t *testing.T) {
+	if c, err := Load(); err != nil || c.OIDCIssuer != "" || c.LocalLoginOff {
+		t.Errorf("defaults: %+v %v", c, err)
+	}
+	t.Setenv("KIPITFIT_LOCAL_LOGIN", "false")
+	if _, err := Load(); err == nil {
+		t.Error("local login off with no provider")
+	}
+	t.Setenv("KIPITFIT_OIDC_ISSUER", "https://id.example.com/")
+	if _, err := Load(); err == nil {
+		t.Error("an issuer with no client")
+	}
+	t.Setenv("KIPITFIT_OIDC_CLIENT_ID", "kipitfit")
+	t.Setenv("KIPITFIT_OIDC_CLIENT_SECRET", "secret")
+	if c, err := Load(); err != nil || c.OIDCIssuer != "https://id.example.com" || !c.LocalLoginOff {
+		t.Errorf("connected: %+v %v", c, err)
+	}
+}

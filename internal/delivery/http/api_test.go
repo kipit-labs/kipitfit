@@ -15,6 +15,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/kipit-labs/kipitid/client"
 	"github.com/kipit-labs/kipitid/social"
 
 	"github.com/kipit-labs/kipitfit/internal/config"
@@ -63,19 +64,27 @@ func newAPIMedia(t *testing.T) (*API, *media.Memory) {
 // newAPIMailer is newAPIMedia sending email with mailer.
 func newAPIMailer(t *testing.T, mailer domain.Mailer) (*API, *media.Memory) {
 	t.Helper()
+	return newAPIWith(t, mailer, func(*config.Config) {})
+}
+
+// newAPIWith is newAPIMailer with set changing the config.
+func newAPIWith(t *testing.T, mailer domain.Mailer, set func(*config.Config)) (*API, *media.Memory) {
+	t.Helper()
 	st, err := sqlite.Open(context.Background(), filepath.Join(t.TempDir(), "kipitfit.db"))
 	if err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = st.Close() })
 	cfg := config.Config{SetupToken: "setup", AppURL: "http://example.com"}
+	set(&cfg)
 	log := slog.New(slog.NewTextHandler(io.Discard, nil))
 	m := media.NewMemory()
 	pk, err := passkeys.New(cfg.AppURL)
 	if err != nil {
 		t.Fatal(err)
 	}
-	authSvc := auth.NewService(st, security.NewBcryptHasher(0), st, pk, mailer, cfg.SetupToken, cfg.AppURL, cfg.RegistrationEnabled, log)
+	authSvc := auth.NewService(st, security.NewBcryptHasher(0), st, pk, mailer, cfg.SetupToken, cfg.AppURL, cfg.RegistrationEnabled,
+		auth.OIDC{Provider: cfg.OIDCProvider(), LocalOff: cfg.LocalLoginOff}, log)
 	if err := authSvc.InitAuth(context.Background()); err != nil {
 		t.Fatal(err)
 	}
@@ -209,7 +218,7 @@ func TestErrorCodesTranslated(t *testing.T) {
 		if err := json.Unmarshal(raw, &cat); err != nil {
 			t.Fatalf("%s.json: %v", lang, err)
 		}
-		for _, c := range slices.Concat(domain.Codes, social.Codes, apiCodes) {
+		for _, c := range slices.Concat(domain.Codes, social.Codes, client.Codes, apiCodes) {
 			if cat.Errors[c] == "" {
 				t.Errorf("%s.json: missing errors.%s", lang, c)
 			}

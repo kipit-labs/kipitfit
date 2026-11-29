@@ -20,7 +20,9 @@ type User struct {
 	Email        string `json:"email"`
 	Name         string `json:"name"`
 	PasswordHash string `json:"-"`
-	IsAdmin      bool   `json:"isAdmin"`
+	// Subject is who the user is at the OpenID Connect provider; "" for an account made here.
+	Subject string `json:"-"`
+	IsAdmin bool   `json:"isAdmin"`
 	// Language is "en", "fr", or "" until picked.
 	Language   string            `json:"language"`
 	Unit       Unit              `json:"unit"`
@@ -76,6 +78,8 @@ type Session struct {
 	UserAgent string
 	// LastSeenAt is when it was last used, give or take a few minutes; zero until then.
 	LastSeenAt time.Time
+	// IDToken is the provider's, for a session signed in there: signing out sends it back. "" for any other.
+	IDToken string
 }
 
 type Invite struct {
@@ -101,6 +105,7 @@ type UserRepository interface {
 	CreateUser(ctx context.Context, u User) (User, error)
 	GetUser(ctx context.Context, id string) (User, error)
 	GetUserByEmail(ctx context.Context, email string) (User, error)
+	GetUserBySubject(ctx context.Context, subject string) (User, error)
 	// UpdateUser saves u's name, language, unit, visibility, plates and muted notifications.
 	UpdateUser(ctx context.Context, u User) error
 	// ListUsers returns every account, by name.

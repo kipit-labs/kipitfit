@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/kipit-labs/kipitid/client/clienttest"
 	"github.com/kipit-labs/kipitid/social/socialhttp"
 )
 
@@ -30,6 +31,8 @@ var routeAccess = map[string]access{
 	"POST /api/auth/reset":                           public,
 	"POST /api/auth/register":                        public,
 	"POST /api/auth/logout":                          public,
+	"GET /api/auth/oidc/start":                       public,
+	"GET /api/auth/oidc/callback":                    public,
 	"POST /api/invites/accept":                       public,
 	"GET /api/me":                                    member,
 	"PATCH /api/me":                                  member,
@@ -113,7 +116,7 @@ func path(pattern string) string {
 
 // Signed out, only public and optional routes answer; members are refused admin routes.
 func TestRoutesRefuseWhoMayNotCallThem(t *testing.T) {
-	app := newTestApp(t, nil)
+	app := newTestAppWith(t, nil, withOIDC(clienttest.New(t, "kipitfit", oidcSecret), false))
 	adm := app.setUp(t)
 	mem := app.join(t, adm, "member@kipitfit.test", "Member")
 	anon := app.client(t)

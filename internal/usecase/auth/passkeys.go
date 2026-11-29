@@ -133,6 +133,9 @@ func (s *Service) DeletePasskey(ctx context.Context, me domain.User, id string) 
 
 // BeginPasskeyLogin starts a sign-in without an email: the browser offers the passkeys it holds for the app.
 func (s *Service) BeginPasskeyLogin(context.Context) (PasskeyPrompt, error) {
+	if s.oidc.LocalOff {
+		return PasskeyPrompt{}, ErrLocalLoginOff
+	}
 	if s.verifier == nil {
 		return PasskeyPrompt{}, ErrPasskeysOff
 	}
@@ -145,6 +148,9 @@ func (s *Service) BeginPasskeyLogin(context.Context) (PasskeyPrompt, error) {
 
 // FinishPasskeyLogin signs in the passkey's owner and returns a new session token.
 func (s *Service) FinishPasskeyLogin(ctx context.Context, ceremonyID string, response []byte) (domain.User, string, error) {
+	if s.oidc.LocalOff {
+		return domain.User{}, "", ErrLocalLoginOff
+	}
 	c, ok := s.ceremonies.take(ceremonyID)
 	if !ok || c.userID != "" || s.verifier == nil {
 		return domain.User{}, "", ErrPasskeyUnknown
