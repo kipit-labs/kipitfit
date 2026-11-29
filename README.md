@@ -143,6 +143,8 @@ summary, `card.png`, URLs from `KIPITFIT_APP_URL`), so chat apps show a preview.
 | GET | `/api/admin/invites` | admin | Pending invites, newest first. |
 | POST | `/api/admin/invites` | admin | `{email}`: returns the invite with its `link`, shown only once. |
 | DELETE | `/api/admin/invites/{id}` | admin | Revokes an invite. |
+| GET | `/api/admin/users` | admin | Every account, by name: `[{id, name, email, isAdmin, createdAt}]`. |
+| PUT | `/api/admin/users/{id}/admin` | admin | Makes that member admin: they invite people and make others admin too. |
 | GET | `/api/exercises` | session | The library and your own exercises, by name, without instructions. Search and filters run in the app. |
 | GET | `/api/exercises/{id}` | session | One exercise with its instructions. Another user's exercise is a 404. |
 | POST | `/api/exercises` | session | `{name, kind, category?, equipment?, primaryMuscles, secondaryMuscles?}`: creates your own exercise. |

@@ -1,4 +1,4 @@
-import { expect, inviteLink, PASSWORD, tab, test } from "./fixtures";
+import { ADMIN, expect, inviteLink, PASSWORD, tab, test } from "./fixtures";
 
 test("a member joins through an invite, signs out and back in", async ({ page, account }) => {
   await tab(page, "Me").click();
@@ -64,4 +64,26 @@ test("the profile keeps its weight unit", async ({ page, account: _ }) => {
   await expect(page.getByRole("radio", { name: "lb" })).toBeChecked();
   await page.reload();
   await expect(page.getByRole("radio", { name: "lb" })).toBeChecked();
+});
+
+// The admin makes a member admin from Me; the member then has the admin's sections.
+test("an admin makes a member admin", async ({ page, account, guest: admin }) => {
+  await tab(page, "Me").click();
+  await expect(page.getByRole("heading", { name: "Me", level: 1 })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Invite", exact: true })).toHaveCount(0);
+
+  await admin.goto("/");
+  await admin.getByLabel("Email").fill(ADMIN);
+  await admin.getByLabel("Password").fill(PASSWORD);
+  await admin.getByRole("button", { name: "Sign in" }).click();
+  await tab(admin, "Me").click();
+  const row = admin.getByRole("list", { name: "Members" }).getByRole("listitem").filter({ hasText: account.email });
+  await row.getByRole("button", { name: "Make admin" }).click();
+  await admin.getByRole("alertdialog", { name: "Make Ana admin?" }).getByRole("button", { name: "Make admin" }).click();
+  await expect(admin.getByText("Ana is now admin.")).toBeVisible();
+  await expect(row.getByText("Admin", { exact: true })).toBeVisible();
+
+  await page.reload();
+  await expect(page.getByRole("list", { name: "Members" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Invite", exact: true })).toBeVisible();
 });

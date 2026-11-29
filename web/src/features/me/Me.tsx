@@ -20,6 +20,7 @@ import { install, useInstall } from "@/lib/install";
 
 import { PageTitle } from "@/features/layout/Layout";
 import { VisibilityPicker } from "@/features/friends/Visibility";
+import { Members } from "@/features/me/Members";
 import { Notifications } from "@/features/me/Notifications";
 
 export function Me() {
@@ -37,6 +38,7 @@ export function Me() {
         <FriendsLink />
         <ImportLink />
         {me.isAdmin && <Invites />}
+        {me.isAdmin && <Members me={me} />}
         <About />
         <Button variant="outline" className="w-full" loading={logout.isPending} onClick={() => logout.mutate()}>
           <LogOut data-icon="inline-start" />

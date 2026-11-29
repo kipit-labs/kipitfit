@@ -87,7 +87,16 @@
     "revokeFailed": "Couldn't revoke the invite",
     "about": "About",
     "signOut": "Sign out",
-    "visibility": "Who sees your workouts"
+    "visibility": "Who sees your workouts",
+    "members": "Members",
+    "membersDescription": "Everyone with an account here. Admins invite people and make others admin.",
+    "admin": "Admin",
+    "you": "You",
+    "makeAdmin": "Make admin",
+    "makeAdminTitle": "Make {{name}} admin?",
+    "makeAdminDescription": "They'll invite people and make others admin, as you do.",
+    "makeAdminFailed": "Couldn't make them admin.",
+    "madeAdmin": "{{name}} is now admin."
   },
   "exercises": {
     "title": "Exercises",

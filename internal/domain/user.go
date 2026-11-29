@@ -90,6 +90,9 @@ type UserRepository interface {
 	GetUserByEmail(ctx context.Context, email string) (User, error)
 	// UpdateUser saves u's name, language, unit, visibility, plates and muted notifications.
 	UpdateUser(ctx context.Context, u User) error
+	// ListUsers returns every account, by name.
+	ListUsers(ctx context.Context) ([]User, error)
+	SetAdmin(ctx context.Context, id string, admin bool) error
 
 	CreateSession(ctx context.Context, s Session) error
 	// GetSession returns ErrNotFound for unknown or expired sessions.

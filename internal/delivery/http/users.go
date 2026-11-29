@@ -54,3 +54,12 @@ func (a *API) deleteInvite(w http.ResponseWriter, r *http.Request) {
 	}
 	w.WriteHeader(http.StatusNoContent)
 }
+
+func (a *API) members(w http.ResponseWriter, r *http.Request) {
+	ms, err := a.auth.Members(r.Context(), user(r))
+	reply(a, w, http.StatusOK, ms, err)
+}
+
+func (a *API) makeAdmin(w http.ResponseWriter, r *http.Request) {
+	noContent(a, w, a.auth.MakeAdmin(r.Context(), user(r), r.PathValue("id")))
+}

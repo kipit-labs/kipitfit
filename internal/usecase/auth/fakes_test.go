@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"maps"
 	"slices"
 	"strings"
 	"time"
@@ -150,5 +151,21 @@ func (fakeHasher) Compare(hash, password string) error {
 	if !strings.HasPrefix(hash, "hashed:") || hash != "hashed:"+password {
 		return errors.New("wrong password")
 	}
+	return nil
+}
+
+func (f *fakeUsers) ListUsers(context.Context) ([]domain.User, error) {
+	out := slices.Collect(maps.Values(f.users))
+	slices.SortFunc(out, func(a, b domain.User) int { return strings.Compare(strings.ToLower(a.Name), strings.ToLower(b.Name)) })
+	return out, nil
+}
+
+func (f *fakeUsers) SetAdmin(_ context.Context, id string, admin bool) error {
+	u, ok := f.users[id]
+	if !ok {
+		return domain.ErrNotFound
+	}
+	u.IsAdmin = admin
+	f.users[id] = u
 	return nil
 }
