@@ -334,7 +334,7 @@ export const api = {
     return send<User>("POST", "/auth/passkey/finish", { ceremony, credential: await getPasskey(options) });
   },
   /** The email of the provider's sign-in waiting in this browser to be linked to its account here. */
-  pendingLink: () => request<{ email: string }>("/auth/oidc/link"),
+  pendingLink: () => request<{ email: string; passkeys: boolean }>("/auth/oidc/link"),
   linkAccount: (password: string) => send<User>("POST", "/auth/oidc/link", { password }),
   linkPasskey: async () => {
     const { ceremony, options } = await send<Prompt<RequestOptionsJSON>>("POST", "/auth/oidc/link/passkey/begin", {});

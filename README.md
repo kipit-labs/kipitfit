@@ -86,7 +86,7 @@ Environment variables, all optional:
 | `KIPITFIT_SMTP_FROM` | none | The sender, e.g. `kipitfit <fit@example.com>`; required with a host. |
 | `KIPITFIT_OIDC_ISSUER` | none | An OpenID Connect provider to sign in at, e.g. kipitid's `https://id.example.com`. The sign-in page then has a "Sign in with id.example.com" button. |
 | `KIPITFIT_OIDC_CLIENT_ID`, `KIPITFIT_OIDC_CLIENT_SECRET` | none | kipitfit's client at the provider; required with an issuer. Register `<KIPITFIT_APP_URL>/api/auth/oidc/callback` as its redirect URI and `<KIPITFIT_APP_URL>/` as its post-logout one. |
-| `KIPITFIT_LOCAL_LOGIN` | `true` | `false` hides the password form and refuses password and passkey sign-in, setup, invites and resets: the provider is the only way in. Needs an issuer. |
+| `KIPITFIT_LOCAL_LOGIN` | `true` | `false` hides the password form and refuses password and passkey sign-in, setup, invites and resets, and ends the sessions they made: the provider is the only way in. Linking an account made before still takes its password or a passkey, once. Needs an issuer. |
 
 **Signing in with kipitid.** The first sign-in makes the account, keyed by the provider's issuer and subject
 (`users.issuer`, `users.subject`). The `groups` claim makes the person admin (`admin` or `kipitfit:admin`) or not, for
@@ -97,9 +97,10 @@ admins can be in those groups. Signing out of kipitfit signs out of the
 provider too. kipitid doesn't verify emails yet, so a first sign-in with the email of an account made here never
 links the two by itself: it lands on "Link your existing account", which waits 5 minutes, in that browser only, for
 that account's password or one of its passkeys. Either links the account to kipitid once, as the same account with
-its workouts; from then on it signs in at kipitid only (its password and passkeys here stop working), and kipitid's
-groups decide whether it is admin, as for any account kipitid signs in. Wrong passwords count against the IP like
-failed sign-ins; "Don't link, cancel" leaves the account as it was. Each link is logged (`account linked to the
+its workouts; from then on it signs in at kipitid only (its password and passkeys here are deleted, and its other
+sessions end), and kipitid's groups decide whether it is admin, as for any account kipitid signs in. Wrong passwords
+count against the IP like failed sign-ins, and against the account: 5 in 15 minutes from any address, then
+`too_many_attempts`; "Don't link, cancel" leaves the account as it was. Each link is logged (`account linked to the
 sign-in provider`). shortcut: the waiting sign-in is kept in memory (the kipitid client module), so a restart forgets
 it, and fit stays one process anyway. An account kipitid made has no password and signs in only there (password sign-in refuses it, and a reset sends
 nothing for it): its passkeys are kipitid's
@@ -161,15 +162,15 @@ summary, `card.png`, URLs from `KIPITFIT_APP_URL`), so chat apps show a preview.
 | GET | `/api/health` | none | 204 when up. |
 | GET | `/api/auth/state` | none | `{setupRequired, registrationOpen, passkeys, mail, oidc?, localLogin, user?}`; `oidc` is the provider's issuer URL. |
 | POST | `/api/auth/setup` | setup token | `{setupToken, email, name, password}`: creates the first admin and signs in. |
-| POST | `/api/auth/login` | none | `{email, password}`: signs in. 10 failures per IP per 15 minutes, then 429. |
+| POST | `/api/auth/login` | none | `{email, password}`: signs in. 10 failures per IP per 15 minutes, then 429; signing in doesn't clear them. |
 | POST | `/api/auth/passkey/begin` | none | Starts a passkey sign-in: `{ceremony, options}`, options for `navigator.credentials.get`. `400` `passkeys_off` at an IP address. |
 | POST | `/api/auth/passkey/finish` | none | `{ceremony, credential}`: signs in the passkey's owner; `401` `passkey_unknown`. Same limiter as sign-in. |
 | POST | `/api/auth/register` | none | `{email, name, password}`: creates an account and signs in; `403` `registration_closed` unless `KIPITFIT_REGISTRATION_ENABLED` (and before the admin exists). Same limiter as sign-in. |
 | POST | `/api/auth/logout` | none | Ends the session: `204`, or `200` `{redirect}` for a session signed in at the provider, where the page sends the browser to sign out there too. |
 | GET | `/api/auth/oidc/start` | none | `?next=/page`: sends the browser to the provider to sign in; `&prompt=login` asks it to check who it is again. |
 | GET | `/api/auth/oidc/callback` | the provider's code | Signs in or makes the account, then lands on `next`; the email of an account made here lands on `/link-account`; a failure lands on `/?error=<code>`. A refused or expired sign-in counts against the IP like a failed password sign-in (then `too_many_attempts`): each code fit redeems counts at the provider against fit's own address. |
-| GET | `/api/auth/oidc/link` | the waiting sign-in's cookie | `{email}` of the sign-in waiting in this browser to be linked; else `400` `link_expired`. |
-| POST | `/api/auth/oidc/link` | the waiting sign-in's cookie | `{password}` of the account with that email: links it to the provider and signs in (the user, and the session cookie). `401` `invalid_credentials` keeps the sign-in waiting and counts against the IP like a failed sign-in. |
+| GET | `/api/auth/oidc/link` | the waiting sign-in's cookie | `{email, passkeys}` of the sign-in waiting in this browser to be linked (`passkeys`: whether one can link it, with local login off too); else `400` `link_expired`. |
+| POST | `/api/auth/oidc/link` | the waiting sign-in's cookie | `{password}` of the account with that email: links it to the provider and signs in (the user, and the session cookie). `401` `invalid_credentials` keeps the sign-in waiting and counts against the IP like a failed sign-in, and against the account (5 in 15 minutes, then `429` `too_many_attempts`). |
 | POST | `/api/auth/oidc/link/passkey/begin` | the waiting sign-in's cookie | A passkey prompt, as `/api/auth/passkey/begin`, with local login off too. |
 | POST | `/api/auth/oidc/link/passkey` | the waiting sign-in's cookie | `{ceremony, credential}`: links with one of the account's passkeys, as `POST /api/auth/oidc/link` does with its password; another's answers `401` `passkey_unknown`. |
 | DELETE | `/api/auth/oidc/link` | none | Don't link: forgets the waiting sign-in. `204`. |

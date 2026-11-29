@@ -94,7 +94,14 @@ func TestJourneyOIDCLinkPasskey(t *testing.T) {
 	want(t, "pending after", b.do("GET", kipitid.LinkPath, nil, nil), http.StatusBadRequest, "link_expired")
 	want(t, "the admin still in", admin.do("GET", "/api/admin/users", nil, nil), http.StatusOK)
 
+	// With local login off, the page still offers the passkey: it links, it doesn't sign in.
+	b = app.restarted(t, withOIDC(idp, true)).browser(t)
 	b.visit(kipitid.StartPath)
+	var pending struct{ Passkeys bool }
+	want(t, "pending, local login off", b.do("GET", kipitid.LinkPath, nil, &pending), http.StatusOK)
+	if !pending.Passkeys {
+		t.Error("no passkey to link with, local login off")
+	}
 	want(t, "begin linking", b.do("POST", kipitid.LinkPath+"/passkey/begin", nil, &p), http.StatusOK)
 	if answer, err = key.Get(p.Options); err != nil {
 		t.Fatal(err)

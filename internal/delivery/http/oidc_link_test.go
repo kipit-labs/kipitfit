@@ -48,7 +48,7 @@ func TestOIDCLink(t *testing.T) {
 	if sessionOf(b, srv.URL) != "" {
 		t.Fatal("signed in before linking")
 	}
-	if status, body := call(t, b, "GET", srv.URL+client.LinkPath, ""); status != http.StatusOK || body != `{"email":"ana@b.c"}`+"\n" {
+	if status, body := call(t, b, "GET", srv.URL+client.LinkPath, ""); status != http.StatusOK || body != `{"email":"ana@b.c","passkeys":true}`+"\n" {
 		t.Errorf("pending: %d %s", status, body)
 	}
 	if status, body := call(t, newBrowser(), "GET", srv.URL+client.LinkPath, ""); status != http.StatusBadRequest || !strings.Contains(body, "link_expired") {
