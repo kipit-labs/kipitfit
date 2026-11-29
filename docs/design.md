@@ -142,7 +142,7 @@ internal/
   config/            env → Config (KIPITFIT_*)
   ids/               ULIDs
   domain/            entities, repository and service ports, coded errors, shared rules
-  usecase/           auth, exercises, library, routines, workouts, records, social, measurements, imports
+  usecase/           auth, exercises, library, routines, workouts, records, social, measurements, imports, exports
   infrastructure/
     sqlite/          bun models and repositories; WAL, 1 conn, goose, pre-migrate snapshot
       migrations/    00001_init.sql …
@@ -150,7 +150,7 @@ internal/
     media/           S3 bucket for pack pictures
     pack/            exercise pack readers (repdb-free)
     security/        bcrypt password hashing
-    importer/        Hevy / Strong CSV parsers
+    importer/        Hevy / Strong CSV parsers, Hevy CSV writer
     mail/            verification + invite emails            (later)
     notify/          Web Push: rest timer, kudos, comments  (later)
   delivery/http/     net/http ServeMux, JSON, auth middleware
@@ -221,7 +221,7 @@ simplest for a reorderable editor; `PUT /api/routines/order` reorders folders an
 | PUT DELETE | `/api/friends/{id}` · `/api/workouts/{id}/kudos` | built: request/accept, unfriend; kudos |
 | GET POST DELETE | `/api/workouts/{id}/comments` | built: a comment goes away by its author or the workout's owner |
 | POST | `/api/import/preview` → `/api/import` (multipart) | built: parse and propose exercise matches; then the app sends the file again with the changed picks. Stateless: nothing staged, only the mapping is kept for the next import |
-| GET | `/api/export.csv` · `/api/export.json` | all your data |
+| GET | `/api/export.csv` · `/api/export.json` | built: your workouts as a Hevy CSV (what Hevy, Strong and the import read), or everything as JSON |
 | POST | `/api/push/subscribe` · `/api/push/rest` | Web Push; schedule a "rest over" push at a time |
 
 ## Rules of the domain
@@ -323,7 +323,8 @@ One PR stack per phase.
 7. **Import, measurements, tools** — Hevy and Strong CSV import with matching, export, body measurements, plate
    calculator, warm-up ramp, e1RM calculator. *Body measurements built, with the bodyweight in volume and records.
    Tools built: plate calculator (from the Tools page and a barbell exercise's menu in a live workout), warm-up ramp
-   (45/70/88 % rounded to four of the smallest plate), e1RM calculator with weights for 1 to 10 reps.*
+   (45/70/88 % rounded to four of the smallest plate), e1RM calculator with weights for 1 to 10 reps. Import built: Hevy and Strong CSV, a stateless preview, the
+   picks kept for the next import, imported workouts private. Export built: a Hevy CSV and a JSON of everything.*
 8. **PWA polish** — Web Push for rest timer, kudos and comments; wake lock; offline app shell; install prompt.
 
 ## UI kit

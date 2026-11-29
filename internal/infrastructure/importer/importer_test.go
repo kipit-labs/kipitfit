@@ -2,6 +2,7 @@ package importer
 
 import (
 	"errors"
+	"strings"
 	"testing"
 	"time"
 
@@ -112,5 +113,33 @@ func TestNotAnExport(t *testing.T) {
 	bad := "Date,Workout Name,Duration,Exercise Name,Set Order,Weight,Reps\nyesterday,Legs,1h,Squat,1,100,5\n"
 	if _, err := (Parser{}).ParseWorkouts([]byte(bad), domain.UnitKg, time.UTC); !errors.Is(err, domain.ErrImportFormat) {
 		t.Errorf("bad date: %v", err)
+	}
+}
+
+func ptr[T any](v T) *T { return &v }
+
+// Strong labels newer columns: pounds and metres read as such whatever the unit.
+func TestStrongLabelled(t *testing.T) {
+	csv := "Date,Workout Name,Duration,Exercise Name,Set Order,Weight (lbs),Reps,Distance (meters),Seconds\n" +
+		"2026-11-21 18:00:00,Legs,45m,Squat (Barbell),1,225,5,,\n" +
+		"2026-11-21 18:00:00,Legs,45m,Sled,1,,,40,30\n"
+	f, err := Parser{}.ParseWorkouts([]byte(csv), domain.UnitKg, time.UTC)
+	if err != nil {
+		t.Fatal(err)
+	}
+	w := f.Workouts[0]
+	if w.EndedAt.Sub(w.StartedAt) != 45*time.Minute || *w.Exercises[0].Sets[0].WeightG != 102058 || *w.Exercises[1].Sets[0].DistanceM != 40 {
+		t.Errorf("workout = %+v", w)
+	}
+}
+
+// A value that isn't a number fails the file, naming its line.
+func TestBadNumber(t *testing.T) {
+	csv := "Date,Workout Name,Duration,Exercise Name,Set Order,Weight,Reps\n" +
+		"2026-11-21 18:00:00,Legs,1h,Squat,1,100,5\n" +
+		"2026-11-21 18:00:00,Legs,1h,Squat,2,heavy,5\n"
+	_, err := Parser{}.ParseWorkouts([]byte(csv), domain.UnitKg, time.UTC)
+	if !errors.Is(err, domain.ErrImportFormat) || !strings.Contains(err.Error(), "line 3") {
+		t.Errorf("err = %v", err)
 	}
 }

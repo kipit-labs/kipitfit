@@ -177,6 +177,8 @@ summary, `card.png`, URLs from `KIPITFIT_APP_URL`), so chat apps show a preview.
 | DELETE | `/api/measurements/{id}` | session | Deletes one of yours; anyone else's is 404. |
 | POST | `/api/import/preview` | session | Multipart `file` (a Hevy or Strong CSV, ≤ 10 MB, else `file_too_large`), `unit` (`kg`/`lb`: Strong's unlabelled weights), `tz` (IANA, the phone's): `{source, workouts, new, exercises: [{name, sets, exercise, kind}]}`, `exercise` `null` for a new custom one of `kind`. `import_format`, `import_empty`. |
 | POST | `/api/import` | session | The same form plus `mapping` (JSON `{name: exerciseId or ""}` for a new exercise, the names whose match you changed): imports the workouts not in your history yet (same start minute), private. `{imported, skipped, exercises}` (created); the picks are kept for the next import. |
+| GET | `/api/export.csv?tz=` | session | Your workouts as a Hevy CSV download (`weight_kg`, `distance_km`), local times in `tz` (IANA, UTC when none): what Hevy, Strong and `/api/import` read. |
+| GET | `/api/export.json` | session | Everything kipitfit keeps of you as a JSON download: `{exportedAt, account, exercises (your own), routines, workouts, measurements}`; no password or sessions. |
 | GET | `/api/previous?exercise=a,b,c` | session | `{exerciseId: sets}`: each exercise's sets in your latest workout that has it (at most 50 exercises). |
 | GET | `/api/bests?exercise=a,b,c` | session | `{exerciseId: {kind: value}}`: your current bests, for spotting records while logging (at most 50 exercises; never-done ones left out). |
 | GET | `/api/stats?from=<RFC 3339>` | session | each workout since `from` (≤ 400 days back), oldest first: `{id, startedAt, endedAt, volumeG, sets, muscles: {muscle: working sets}}` |

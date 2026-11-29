@@ -536,8 +536,8 @@
     "sizes": "Plate sizes you have"
   },
   "import": {
-    "title": "Import a history",
-    "description": "Bring your workouts from Hevy or Strong.",
+    "title": "Your data",
+    "description": "Import from Hevy or Strong, or download your workouts.",
     "file": "Export file",
     "intro": "In Hevy or Strong, export your data as CSV from the settings, then pick the file here. Imported workouts stay private.",
     "pick": "Pick a CSV file",
@@ -560,6 +560,11 @@
     "nothingNew": "Nothing new to import",
     "done_one": "{{count}} workout imported",
     "done_other": "{{count}} workouts imported",
+    "importTitle": "Import a history",
+    "export": "Download your data",
+    "exportDescription": "Your workouts as a CSV that Hevy, Strong and kipitfit import, or everything as JSON.",
+    "exportCSV": "Workouts (CSV)",
+    "exportJSON": "Everything (JSON)",
     "pickExercise": "Pick an exercise"
   }
 }

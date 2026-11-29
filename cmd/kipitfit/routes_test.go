@@ -60,6 +60,8 @@ var routeAccess = map[string]access{
 	"DELETE /api/measurements/{id}":                  member,
 	"POST /api/import/preview":                       member,
 	"POST /api/import":                               member,
+	"GET /api/export.csv":                            member,
+	"GET /api/export.json":                           member,
 	"GET /api/friends":                               member,
 	"PUT /api/friends/{id}":                          member,
 	"DELETE /api/friends/{id}":                       member,
