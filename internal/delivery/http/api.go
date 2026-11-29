@@ -133,6 +133,10 @@ func (a *API) fail(w http.ResponseWriter, err error) {
 		writeError(w, http.StatusNotFound, "not_found", "not found", nil)
 	case errors.Is(err, domain.ErrConflict):
 		writeError(w, http.StatusConflict, "conflict", "already exists", nil)
+	case errors.Is(err, context.Canceled):
+		// The client went away (a reload, a closed tab): nobody reads the answer.
+		a.log.Debug("request canceled", "err", err)
+		w.WriteHeader(499)
 	default:
 		a.log.Error("request failed", "err", err)
 		writeError(w, http.StatusInternalServerError, "internal", "internal error", nil)
