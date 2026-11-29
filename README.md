@@ -124,7 +124,8 @@ the account's profile and never makes its visibility wider. A link kipitid doesn
 Friend requests and accepts push to the browsers from the sync, wherever they were made (another app's too), unless
 older than 15 minutes (a snapshot storing old ones again). Deleting the account only leaves kipitfit: everything of
 yours here goes, but you stay a person of the world with your friendships (the account is kipitid's to delete). If
-kipitfit can't reach the issuer at start to tell whether it is kipitid, it doesn't start.
+kipitfit can't reach the issuer at start to tell whether it is kipitid, it doesn't start; nor does a database kipitid's
+sync wrote, with no issuer or one that isn't kipitid.
 
 ## Exercise pictures
 

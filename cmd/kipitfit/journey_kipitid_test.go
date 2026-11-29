@@ -5,6 +5,7 @@ package main
 
 import (
 	"context"
+	"log/slog"
 	"net/http"
 	"slices"
 	"testing"
@@ -13,6 +14,8 @@ import (
 	kipitid "github.com/kipit-labs/kipitid/client"
 	"github.com/kipit-labs/kipitid/client/clienttest"
 	"github.com/kipit-labs/kipitid/social"
+
+	"github.com/kipit-labs/kipitfit/internal/config"
 )
 
 type world struct {
@@ -384,5 +387,23 @@ func TestJourneyKipitidRemoveLocalFriend(t *testing.T) {
 	want(t, "ana declines lo", b.do("DELETE", "/api/social/friends/"+loID, nil, nil), http.StatusNoContent)
 	if cs := connectionsOf(t, b); len(cs.Incoming) != 0 {
 		t.Errorf("ana's = %+v", cs)
+	}
+}
+
+// A database holding kipitid's world doesn't run disconnected from kipitid: its friendships and people are kipitid's.
+func TestKipitidDataNeedsKipitid(t *testing.T) {
+	w := connected(t)
+	w.signIn("sub-ana", "Ana")
+	w.pull()
+	plain := clienttest.New(t, "kipitfit", oidcSecret)
+	for name, set := range map[string]func(*config.Config){
+		"no provider":            func(*config.Config) {},
+		"a provider not kipitid": withOIDC(plain, false),
+	} {
+		cfg := config.Config{SetupToken: setupToken, AppURL: "http://kipitfit.test"}
+		set(&cfg)
+		if _, err := wire(t.Context(), cfg, w.app.st, nil, &fakePush{gone: map[string]bool{}}, slog.New(slog.DiscardHandler)); err == nil {
+			t.Errorf("%s: started", name)
+		}
 	}
 }
