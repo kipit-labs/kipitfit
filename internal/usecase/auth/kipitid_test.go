@@ -240,9 +240,9 @@ type syncAfterRead struct {
 
 func (r *syncAfterRead) GetUser(ctx context.Context, id string) (domain.User, error) {
 	u, err := r.fakeUsers.GetUser(ctx, id)
-	synced := r.fakeUsers.users[id]
+	synced := r.users[id]
 	synced.Name = r.name
-	r.fakeUsers.users[id] = synced
+	r.users[id] = synced
 	return u, err
 }
 
