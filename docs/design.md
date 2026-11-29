@@ -11,7 +11,7 @@ embedded.
 | Exercises | open dataset seed, or an imported pack with pictures; + custom |
 | v1 extras | Hevy/Strong import, body measurements, supersets + set types, plate calc + 1RM |
 | Languages | English + French from day one |
-| UI | `@kipit-labs/kipitidy` |
+| UI | `@kipit-labs/kipitidy`; friends, kudos and comments from `@kipit-labs/social` |
 | Deploy | homelab k3s, ArgoCD |
 | Sign-up | invite-only, or open when the hoster enables registration (as kipitrek) |
 | Units | kg and lb |

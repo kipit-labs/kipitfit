@@ -1,21 +1,19 @@
-import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { CopyField } from "@kipit-labs/kipitidy/copy-button";
 import { FloatingInput } from "@kipit-labs/kipitidy/floating-input";
-import { Loading } from "@kipit-labs/kipitidy/loading";
+import { PersonRow } from "@kipit-labs/kipitidy/person-row";
 import { Section } from "@kipit-labs/kipitidy/section";
 import { Skeleton } from "@kipit-labs/kipitidy/skeleton";
+import { ConnectionsList, FriendButton, PersonLink, useProfile } from "@kipit-labs/social";
 
-import { api, ApiError, type Person } from "@/lib/api";
+import { ApiError } from "@/lib/api";
 import { useMe } from "@/lib/auth";
 import { errorMessage } from "@/lib/errors";
-import { friendsQuery } from "@/lib/friends";
 
 import { Back } from "@/features/history/History";
 import { PageTitle } from "@/features/layout/Layout";
-import { FriendActions, PersonRow } from "@/features/friends/People";
 
 // A user id is a ULID: in a pasted profile link or on its own.
 const idPattern = /[0-9A-HJKMNP-TV-Z]{26}/i;
@@ -23,8 +21,6 @@ const idPattern = /[0-9A-HJKMNP-TV-Z]{26}/i;
 /** Your link to share, a friend's to paste, and your friends and requests. */
 export function Friends() {
   const { t } = useTranslation();
-  const friends = useQuery(friendsQuery);
-  const c = friends.data;
   return (
     <>
       <Back to="/me" label={t("nav.me")} />
@@ -32,39 +28,9 @@ export function Friends() {
       <div className="space-y-4">
         <MyLink />
         <AddFriend />
-        {friends.isPending ? (
-          <Loading className="py-6" />
-        ) : friends.isError ? (
-          <p role="alert" className="text-sm text-destructive">
-            {errorMessage(friends.error)}
-          </p>
-        ) : (
-          <>
-            {c!.incoming.length > 0 && <People title={t("friends.requests")} people={c!.incoming} relation="incoming" />}
-            <People title={t("friends.count", { count: c!.friends.length })} people={c!.friends} relation="friends" empty={t("friends.none")} />
-            {c!.outgoing.length > 0 && <People title={t("friends.sent")} people={c!.outgoing} relation="outgoing" />}
-          </>
-        )}
+        <ConnectionsList />
       </div>
     </>
-  );
-}
-
-function People({ title, people, relation, empty }: { title: string; people: Person[]; relation: "incoming" | "friends" | "outgoing"; empty?: string }) {
-  return (
-    <Section title={title}>
-      {people.length === 0 ? (
-        <p className="text-sm text-muted-foreground">{empty}</p>
-      ) : (
-        <ul aria-label={title}>
-          {people.map((p) => (
-            <PersonRow key={p.id} person={p}>
-              {relation !== "friends" && <FriendActions person={p} relation={relation} />}
-            </PersonRow>
-          ))}
-        </ul>
-      )}
-    </Section>
   );
 }
 
@@ -85,7 +51,7 @@ function AddFriend() {
   const [input, setInput] = useState("");
   const id = input.match(idPattern)?.[0].toUpperCase();
   const own = id === me.id;
-  const profile = useQuery({ queryKey: ["users", id], queryFn: () => api.profile(id!), enabled: !!id && !own, retry: false });
+  const profile = useProfile(id && !own ? id : undefined);
   let result = null;
   if (own) result = <p className="text-sm text-muted-foreground">{t("friends.ownId")}</p>;
   else if (profile.isError)
@@ -96,11 +62,12 @@ function AddFriend() {
     );
   else if (profile.data)
     result = (
-      <ul>
-        <PersonRow person={profile.data.user}>
-          <FriendActions person={profile.data.user} relation={profile.data.relation} />
-        </PersonRow>
-      </ul>
+      <div className="flex items-center gap-3">
+        <PersonLink person={profile.data.user} className="min-w-0 flex-1 rounded-md">
+          <PersonRow person={{ ...profile.data.user, name: profile.data.user.name || t("friends.noName") }} />
+        </PersonLink>
+        <FriendButton person={profile.data.user} relation={profile.data.relation} />
+      </div>
     );
   else if (id) result = <Skeleton className="h-9" />;
   else if (input.trim()) result = <p className="text-sm text-muted-foreground">{t("friends.notAnId")}</p>;

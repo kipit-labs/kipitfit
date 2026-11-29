@@ -8,6 +8,7 @@ import { ConfirmDialog } from "@kipit-labs/kipitidy/confirm-dialog";
 import { EmptyState } from "@kipit-labs/kipitidy/empty-state";
 import { Loading } from "@kipit-labs/kipitidy/loading";
 import { Section } from "@kipit-labs/kipitidy/section";
+import { CommentsPanel, KudosButton } from "@kipit-labs/social";
 
 import { api, type LoggedWorkout, type Unit } from "@/lib/api";
 import { useMe, useSignedIn } from "@/lib/auth";
@@ -18,7 +19,6 @@ import { formatDuration, formatWeight, formatWhen as when } from "@/lib/units";
 import { ExerciseThumb } from "@/features/exercises/ExerciseMedia";
 import { PageTitle } from "@/features/layout/Layout";
 import { RecordBadge, RecordMark } from "@/features/progress/RecordBadge";
-import { Comments, KudosButton } from "@/features/friends/Interactions";
 import { useStartWorkout } from "@/features/workout/StartWorkout";
 import { exerciseName } from "@/lib/exercises";
 
@@ -127,7 +127,7 @@ export function Facts({ workout: w, unit }: { workout: LoggedWorkout; unit: Unit
 export function WorkoutDetail() {
   const { t } = useTranslation();
   const { id = "" } = useParams();
-  const { unit } = useMe();
+  const { unit, id: myId } = useMe();
   const signedIn = useSignedIn();
   const qc = useQueryClient();
   const navigate = useNavigate();
@@ -186,7 +186,7 @@ export function WorkoutDetail() {
         </p>
         <Facts workout={d} unit={unit} />
         <div className="-ml-2 mt-2">
-          <KudosButton workout={d} />
+          <KudosButton path={`/api/workouts/${d.id}`} kudos={d.kudos} kudoed={d.kudoed} />
         </div>
       </div>
       {!owner && (
@@ -264,7 +264,7 @@ export function WorkoutDetail() {
           </Section>
         );
       })}
-      <Comments workout={d} />
+      <CommentsPanel path={`/api/workouts/${d.id}`} ownerId={owner?.id ?? myId} />
     </div>
   );
 }

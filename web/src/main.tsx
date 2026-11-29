@@ -9,7 +9,7 @@ import { TooltipProvider } from "@kipit-labs/kipitidy/tooltip";
 
 import "./index.css";
 import i18n from "./i18n";
-import { App, Home } from "./App";
+import { App, Home, Social } from "./App";
 import { ApiError } from "./lib/api";
 import { errorMessage } from "./lib/errors";
 import { ExerciseDetail } from "./features/exercises/ExerciseDetail";
@@ -55,7 +55,11 @@ const queryClient: QueryClient = new QueryClient({
 const router = createBrowserRouter([
   {
     path: "/",
-    element: <App />,
+    element: (
+      <Social>
+        <App />
+      </Social>
+    ),
     children: [
       { index: true, element: <Home /> },
       { path: "feed", element: <Feed /> },

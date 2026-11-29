@@ -1,18 +1,18 @@
 import { useInfiniteQuery } from "@tanstack/react-query";
-import { Rss, SearchX, Trophy, UserPlus } from "lucide-react";
+import { MessageCircle, Rss, SearchX, Trophy, UserPlus } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { Button } from "@kipit-labs/kipitidy/button";
 import { EmptyState } from "@kipit-labs/kipitidy/empty-state";
 import { Loading } from "@kipit-labs/kipitidy/loading";
+import { PersonAvatar } from "@kipit-labs/kipitidy/person-avatar";
+import { KudosButton } from "@kipit-labs/social";
 
 import { api, type LoggedWorkout, type Unit } from "@/lib/api";
 import { useMe } from "@/lib/auth";
 import { errorMessage } from "@/lib/errors";
 import { formatWhen } from "@/lib/units";
 
-import { InteractionBar } from "@/features/friends/Interactions";
-import { PersonAvatar } from "@/features/friends/People";
 import { Facts } from "@/features/history/History";
 import { PageTitle } from "@/features/layout/Layout";
 import { exerciseName } from "@/lib/exercises";
@@ -78,7 +78,7 @@ function FeedCard({ workout: w, unit }: { workout: LoggedWorkout; unit: Unit }) 
       <Link to={`/workouts/${w.id}`} className="block p-4 transition-colors hover:bg-muted">
         {w.owner && (
           <div className="mb-3 flex items-center gap-2">
-            <PersonAvatar person={w.owner} size="sm" />
+            <PersonAvatar person={w.owner} size="sm" aria-hidden />
             <span className="min-w-0 flex-1">
               <span className="block truncate text-sm font-medium">{w.owner.name || t("friends.noName")}</span>
               <span className="block text-xs text-muted-foreground">{formatWhen(w.startedAt)}</span>
@@ -104,7 +104,15 @@ function FeedCard({ workout: w, unit }: { workout: LoggedWorkout; unit: Unit }) 
           {more > 0 && <li>{t("feed.moreExercises", { count: more })}</li>}
         </ul>
       </Link>
-      <InteractionBar workout={w} />
+      <div className="flex items-center gap-1 border-t px-2 py-1">
+        <KudosButton path={`/api/workouts/${w.id}`} kudos={w.kudos} kudoed={w.kudoed} />
+        <Button variant="ghost" size="sm" asChild>
+          <Link to={`/workouts/${w.id}#comments`} aria-label={t("interactions.commentCount", { count: w.comments })}>
+            <MessageCircle data-icon="inline-start" />
+            <span className="tabular-nums">{w.comments}</span>
+          </Link>
+        </Button>
+      </div>
     </article>
   );
 }
