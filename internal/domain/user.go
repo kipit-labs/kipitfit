@@ -119,8 +119,8 @@ type UserRepository interface {
 	// ListUsers returns every account, by name.
 	ListUsers(ctx context.Context) ([]User, error)
 	SetAdmin(ctx context.Context, id string, admin bool) error
-	// LinkSubject links an account made here to subject at issuer: ErrConflict if it is linked already or subject has
-	// an account.
+	// LinkSubject links an account made here to subject at issuer, dropping its password and passkeys: the provider
+	// signs it in from now on. ErrConflict if it is linked already or subject has an account.
 	LinkSubject(ctx context.Context, id, issuer, subject string) error
 	// DeleteUser removes the account and everything of it: sessions, exercises, routines, workouts, friendships,
 	// kudos, comments, measurements, push subscriptions.
