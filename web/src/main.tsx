@@ -9,7 +9,7 @@ import { TooltipProvider } from "@kipit-labs/kipitidy/tooltip";
 
 import "./index.css";
 import i18n from "./i18n";
-import { App } from "./App";
+import { App, Home } from "./App";
 import { ApiError } from "./lib/api";
 import { errorMessage } from "./lib/errors";
 import { ExerciseDetail } from "./features/exercises/ExerciseDetail";
@@ -54,7 +54,7 @@ const router = createBrowserRouter([
     path: "/",
     element: <App />,
     children: [
-      { index: true, element: <Navigate to="/workout" replace /> },
+      { index: true, element: <Home /> },
       { path: "feed", element: <Feed /> },
       { path: "workout", element: <Workout /> },
       { path: "live", element: <Live /> },

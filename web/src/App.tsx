@@ -15,6 +15,13 @@ import { PublicLayout } from "./features/layout/PublicLayout";
 /** Pages a shared link opens without an account: a public workout, a public profile. */
 const publicPage = /^\/(workouts|users)\/[^/]+$/;
 
+/** Where "/" leads: the page a shared link opened before signing in, else the Workout tab. */
+export function Home() {
+  // Router state, never the URL: a link can't send someone off the site.
+  const from = (useLocation().state as { from?: string } | null)?.from;
+  return <Navigate to={from ?? "/workout"} replace />;
+}
+
 /** Shows the sign-in screen the auth state calls for, else the app. */
 export function App() {
   const { t } = useTranslation();
