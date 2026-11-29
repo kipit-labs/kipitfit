@@ -84,6 +84,15 @@ Environment variables, all optional:
 | `KIPITFIT_SMTP_PORT`, `KIPITFIT_SMTP_SECURITY` | `587`, `starttls` | `starttls` (587), `tls` (465) or `none` (a relay on the same network, never with a password). |
 | `KIPITFIT_SMTP_USERNAME`, `KIPITFIT_SMTP_PASSWORD` | none | The sign-in, if the server wants one (PLAIN or LOGIN). |
 | `KIPITFIT_SMTP_FROM` | none | The sender, e.g. `kipitfit <fit@example.com>`; required with a host. |
+| `KIPITFIT_OIDC_ISSUER` | none | An OpenID Connect provider to sign in at, e.g. kipitid's `https://id.example.com`. The sign-in page then has a "Sign in with id.example.com" button. |
+| `KIPITFIT_OIDC_CLIENT_ID`, `KIPITFIT_OIDC_CLIENT_SECRET` | none | kipitfit's client at the provider; required with an issuer. Register `<KIPITFIT_APP_URL>/api/auth/oidc/callback` as its redirect URI and `<KIPITFIT_APP_URL>/` as its post-logout one. |
+| `KIPITFIT_LOCAL_LOGIN` | `true` | `false` hides the password form and refuses password and passkey sign-in, setup, invites and resets: the provider is the only way in. Needs an issuer. |
+
+**Signing in with kipitid.** The first sign-in makes the account, keyed by the provider's subject (`users.subject`);
+the `groups` claim makes the person admin (`admin` or `kipitfit:admin`) or not at every sign-in. Signing out of
+kipitfit signs out of the provider too. kipitid doesn't verify emails yet, so a first sign-in with the email of an
+account made here is refused ("an account with this email already exists here") instead of linking the two; linking
+an existing account by its password comes later.
 
 ## Exercise pictures
 
@@ -137,13 +146,15 @@ summary, `card.png`, URLs from `KIPITFIT_APP_URL`), so chat apps show a preview.
 | Method | Path | Auth | Does |
 |---|---|---|---|
 | GET | `/api/health` | none | 204 when up. |
-| GET | `/api/auth/state` | none | `{setupRequired, registrationOpen, user?}`. |
+| GET | `/api/auth/state` | none | `{setupRequired, registrationOpen, passkeys, mail, oidc?, localLogin, user?}`; `oidc` is the provider's host. |
 | POST | `/api/auth/setup` | setup token | `{setupToken, email, name, password}`: creates the first admin and signs in. |
 | POST | `/api/auth/login` | none | `{email, password}`: signs in. 10 failures per IP per 15 minutes, then 429. |
 | POST | `/api/auth/passkey/begin` | none | Starts a passkey sign-in: `{ceremony, options}`, options for `navigator.credentials.get`. `400` `passkeys_off` at an IP address. |
 | POST | `/api/auth/passkey/finish` | none | `{ceremony, credential}`: signs in the passkey's owner; `401` `passkey_unknown`. Same limiter as sign-in. |
 | POST | `/api/auth/register` | none | `{email, name, password}`: creates an account and signs in; `403` `registration_closed` unless `KIPITFIT_REGISTRATION_ENABLED` (and before the admin exists). Same limiter as sign-in. |
-| POST | `/api/auth/logout` | none | Ends the session. |
+| POST | `/api/auth/logout` | none | Ends the session: `204`, or `200` `{redirect}` for a session signed in at the provider, where the page sends the browser to sign out there too. |
+| GET | `/api/auth/oidc/start` | none | `?next=/page`: sends the browser to the provider to sign in. |
+| GET | `/api/auth/oidc/callback` | the provider's code | Signs in or makes the account, then lands on `next`; a failure lands on `/?error=<code>`. |
 | POST | `/api/auth/forgot` | none | `{email}`: mails a one-hour reset link if an account uses it; `204` either way. 3 per address and 30 per IP an hour, then 429. `400` `mail_off` without SMTP. |
 | POST | `/api/auth/reset` | none | `{token, password}`: sets the new password, signs out every session and signs in; `400` `invalid_reset`. Same limiter as sign-in. |
 | POST | `/api/invites/accept` | invite token | `{token, name, password}`: creates the invited account and signs in. |
