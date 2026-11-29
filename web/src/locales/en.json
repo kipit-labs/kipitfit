@@ -552,13 +552,14 @@
     "new": "New exercise · {{kind}}",
     "sets_one": "{{count}} set",
     "sets_other": "{{count}} sets",
-    "useNew": "New",
+    "useNew": "Import as a new exercise",
     "changeShort": "Change",
     "change": "Change what {{name}} is imported as",
     "run_one": "Import {{count}} workout",
     "run_other": "Import {{count}} workouts",
     "nothingNew": "Nothing new to import",
     "done_one": "{{count}} workout imported",
-    "done_other": "{{count}} workouts imported"
+    "done_other": "{{count}} workouts imported",
+    "pickExercise": "Pick an exercise"
   }
 }
