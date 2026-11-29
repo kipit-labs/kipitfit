@@ -42,6 +42,9 @@ type Fixtures = {
 };
 
 export const test = base.extend<Fixtures & { errors: string[] }>({
+  // Each test signs in from an address of its own: failed sign-ins count per address, and signing in doesn't clear
+  // them, so the suite's wrong passwords would add up to the limit.
+  extraHTTPHeaders: async ({}, use) => use({ "X-Real-IP": `10.${[...crypto.getRandomValues(new Uint8Array(3))].join(".")}` }),
   errors: async ({}, use) => {
     const errors: string[] = [];
     await use(errors);
