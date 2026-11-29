@@ -2,7 +2,10 @@
 // a sign-in form (email, name, admin of kipitfit, signed in an hour ago), a session cookie of its own, prompt=login,
 // and sign-out. kipitid's own suite
 // runs the client module against the real kipitid; this one tests kipitfit's side in a browser.
-// Usage: node e2e/oidc.mjs <port> <app URL>
+// With "kipitid" last, it also serves kipitid's sync to the app (/api/v1, as clienttest.NewKipitid): the people who
+// signed in here and their friendships, an event per change, a poke to the app after each, and POST /e2e/befriend
+// for a test to make someone of the world, not on the app, ask one of its people.
+// Usage: node e2e/oidc.mjs <port> <app URL> [kipitid]
 import { createHash, createSign, generateKeyPairSync, randomBytes } from "node:crypto";
 import { createServer } from "node:http";
 
@@ -11,6 +14,7 @@ const app = process.argv[3];
 const issuer = `http://localhost:${port}`;
 const client = { id: "kipitfit", secret: "e2e-oidc-secret-0123456789abcdef" };
 const callback = `${app}/api/auth/oidc/callback`;
+const kipitid = process.argv[4] === "kipitid";
 
 const { privateKey, publicKey } = generateKeyPairSync("rsa", { modulusLength: 2048 });
 const jwk = { ...publicKey.export({ format: "jwk" }), kid: "e2e", alg: "RS256", use: "sig" };
@@ -45,11 +49,13 @@ function grant(res, q, person, headers = {}) {
   send(res, 302, "text/plain", "", { Location: back.toString(), ...headers });
 }
 
-async function body(req) {
+async function raw(req) {
   let raw = "";
   for await (const chunk of req) raw += chunk;
-  return new URLSearchParams(raw);
+  return raw;
 }
+
+const body = async (req) => new URLSearchParams(await raw(req));
 
 async function handle(req, res) {
   const url = new URL(req.url, issuer);
@@ -65,6 +71,7 @@ async function handle(req, res) {
       id_token_signing_alg_values_supported: ["RS256"],
       code_challenge_methods_supported: ["S256"],
       authorization_response_iss_parameter_supported: true,
+      ...(kipitid && { kipitid_changes_endpoint: `${issuer}/api/v1/changes` }),
     }));
   }
   if (url.pathname === "/keys") return send(res, 200, "application/json", JSON.stringify({ keys: [jwk] }));
@@ -80,6 +87,7 @@ async function handle(req, res) {
       const person = { sub: `sub-${email}`, email, name: q.get("name"), groups: q.get("admin") ? ["kipitfit:admin"] : [], auth_time: authTime };
       const sid = random();
       sessions.set(sid, person);
+      if (kipitid) upsertUser(person.sub, person.name ?? "");
       return grant(res, q, person, { "Set-Cookie": `e2e_idp=${sid}; Path=/; HttpOnly; SameSite=Lax` });
     }
     const person = sessions.get(cookie(req));
@@ -108,6 +116,14 @@ async function handle(req, res) {
     const idToken = sign({ iss: issuer, aud: client.id, iat: now, exp: now + 600, nonce: g.nonce, email_verified: false, ...g.person });
     return send(res, 200, "application/json", JSON.stringify({ access_token: random(), token_type: "Bearer", expires_in: 600, id_token: idToken }));
   }
+  if (kipitid && url.pathname.startsWith("/api/v1/")) return sync(req, res, url);
+  if (kipitid && url.pathname === "/e2e/befriend" && req.method === "POST") {
+    const b = JSON.parse(await raw(req));
+    const from = `sub-${random()}`;
+    upsertUser(from, b.name);
+    befriend(from, `sub-${b.to}`);
+    return send(res, 204, "text/plain", "");
+  }
   if (url.pathname === "/end_session") {
     // As kipitid: only an ID token of the app signs the browser out.
     const hint = url.searchParams.get("id_token_hint") ?? "";
@@ -116,6 +132,83 @@ async function handle(req, res) {
     return send(res, 302, "text/plain", "", { Location: url.searchParams.get("post_logout_redirect_uri") ?? app });
   }
   send(res, 404, "text/plain", "not found");
+}
+
+// kipitid's world: people by subject, friendships by pair, and the event log the app pulls.
+const epoch = random();
+const people = new Map();
+const friendships = new Map();
+const events = [];
+const pair = (a, b) => (a < b ? `${a} ${b}` : `${b} ${a}`);
+
+function event(kind, subject, other) {
+  events.push({ seq: events.length + 1, at: new Date().toISOString(), kind, subject, other });
+  // As kipitid: an empty POST, answered at once; the app pulls.
+  fetch(`${app}/api/kipitid/poke`, { method: "POST" }).catch(() => {});
+}
+
+function upsertUser(subject, name) {
+  const had = people.get(subject);
+  if (had && had.name === name) return;
+  people.set(subject, { ...(had ?? { language: "", unit: "kg", visibility: "friends", banned: false }), subject, name });
+  event("user.upserted", subject);
+}
+
+/** from asks to, or accepts to's request; the relation from from's side. */
+function befriend(from, to) {
+  const f = friendships.get(pair(from, to));
+  if (f?.accepted) return "friends";
+  if (f?.requester === from) return "outgoing";
+  const now = new Date().toISOString();
+  const row = f ? { ...f, accepted: true, acceptedAt: now } : { requester: from, addressee: to, accepted: false, createdAt: now };
+  friendships.set(pair(from, to), row);
+  event("friendship.upserted", row.requester, row.addressee);
+  return row.accepted ? "friends" : "outgoing";
+}
+
+async function sync(req, res, url) {
+  const json = (status, v) => send(res, status, "application/json", v === undefined ? "" : JSON.stringify(v));
+  const auth = Buffer.from((req.headers.authorization ?? "").replace(/^Basic /, ""), "base64").toString();
+  if (auth !== `${client.id}:${client.secret}`) return json(401, { error: "unauthorized", code: "unauthorized" });
+  const path = `${req.method} ${url.pathname.slice("/api/v1".length)}`;
+  const last = events.length;
+  if (path === "GET /snapshot") {
+    return json(200, { epoch, cursor: last, users: [...people.values()], friendships: [...friendships.values()], deleted: [] });
+  }
+  if (path === "GET /changes") {
+    const after = Number(url.searchParams.get("after"));
+    const page = events.filter((e) => e.seq > after).map((e) => ({
+      ...e,
+      ...(e.kind.startsWith("user.") ? { user: people.get(e.subject) } : { friendship: friendships.get(pair(e.subject, e.other)) }),
+    }));
+    return json(200, { epoch, cursor: Math.max(after, last), more: false, events: page });
+  }
+  let b = {};
+  try {
+    b = JSON.parse((await raw(req)) || "{}");
+  } catch {
+    return json(400, { error: "invalid body", code: "invalid_body" });
+  }
+  if (path === "POST /friendships" || path === "DELETE /friendships") {
+    if (!people.has(b.from) || !people.has(b.to)) return json(404, { error: "unknown user", code: "unknown_user" });
+    if (b.from === b.to) return json(400, { error: "self", code: "self_friend" });
+    if (req.method === "POST") return json(200, { relation: befriend(b.from, b.to) });
+    if (!friendships.delete(pair(b.from, b.to))) return json(404, { error: "no friendship", code: "not_found" });
+    event("friendship.deleted", b.from, b.to);
+    return send(res, 204, "text/plain", "");
+  }
+  const user = /^PATCH \/users\/(.+)$/.exec(path)?.[1];
+  if (user && people.has(decodeURIComponent(user))) {
+    const subject = decodeURIComponent(user);
+    const u = { ...people.get(subject) };
+    for (const k of ["name", "language", "unit", "visibility"]) if (b[k] !== undefined) u[k] = b[k];
+    people.set(subject, u);
+    event("user.upserted", subject);
+    return json(200, u);
+  }
+  // The app's import: its people here sign in at kipitid first, so it has nothing to merge.
+  if (path === "POST /import/friendships") return json(200, { merged: 0 });
+  return json(404, { error: "not found", code: "not_found" });
 }
 
 createServer((req, res) => {
