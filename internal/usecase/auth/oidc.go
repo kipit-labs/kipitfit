@@ -20,7 +20,7 @@ type OIDC struct {
 
 var (
 	ErrLocalLoginOff = domain.Coded(domain.ErrForbidden, "local_login_off", "sign in with the provider: password sign-in is off here")
-	// Emails at kipitid aren't verified: an account made here is never taken over by someone using its email there.
+	// The email of an account the provider signs in as someone else.
 	ErrOIDCEmailTaken   = domain.Coded(domain.ErrConflict, "oidc_email_taken", "an account with this email already exists here")
 	ErrOIDCEmailMissing = domain.Coded(domain.ErrInvalid, "oidc_email_missing", "the sign-in provider sent no valid email address")
 	ErrReauthRequired   = domain.Coded(domain.ErrForbidden, "reauth_required", "sign in again at the provider first")
@@ -39,8 +39,8 @@ type Identity struct {
 }
 
 // SignInOIDC signs in the user the provider knows as id.Subject, creating them on their first sign-in, and returns
-// them with a new session token. A first sign-in with the email of an account made here is refused: the provider
-// doesn't verify emails, so the email proves nothing.
+// them with a new session token. A first sign-in with the email of an account made here waits for LinkOIDC
+// (ErrLinkRequired): the provider doesn't verify emails, so the email proves nothing.
 func (s *Service) SignInOIDC(ctx context.Context, id Identity) (domain.User, string, error) {
 	u, err := s.users.GetUserBySubject(ctx, s.oidc.Provider, id.Subject)
 	if errors.Is(err, domain.ErrNotFound) {
@@ -49,6 +49,11 @@ func (s *Service) SignInOIDC(ctx context.Context, id Identity) (domain.User, str
 	if err != nil {
 		return domain.User{}, "", err
 	}
+	return s.startOIDCSession(ctx, u, id)
+}
+
+// startOIDCSession signs u in as the provider said id: its groups decide admin.
+func (s *Service) startOIDCSession(ctx context.Context, u domain.User, id Identity) (domain.User, string, error) {
 	if u.IsAdmin != id.Admin {
 		if err := s.users.SetAdmin(ctx, u.ID, id.Admin); err != nil {
 			return domain.User{}, "", err
@@ -92,7 +97,9 @@ func (s *Service) createOIDCUser(ctx context.Context, id Identity) (domain.User,
 	if err != nil {
 		return domain.User{}, ErrOIDCEmailMissing
 	}
-	if _, err := s.users.GetUserByEmail(ctx, email); err == nil {
+	if other, err := s.users.GetUserByEmail(ctx, email); err == nil && other.Subject == "" {
+		return domain.User{}, ErrLinkRequired
+	} else if err == nil {
 		return domain.User{}, ErrOIDCEmailTaken
 	} else if !errors.Is(err, domain.ErrNotFound) {
 		return domain.User{}, err

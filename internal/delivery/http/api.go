@@ -90,6 +90,11 @@ func New(s Services, cfg config.Config, log *slog.Logger) *API {
 		a.oidc = newOIDC(a)
 		mux.HandleFunc("GET "+client.StartPath, a.oidc.Start)
 		mux.HandleFunc("GET "+client.CallbackPath, a.oidcCallback)
+		mux.HandleFunc("GET "+client.LinkPath, a.pendingLink)
+		mux.HandleFunc("POST "+client.LinkPath, a.linkAccount)
+		mux.HandleFunc("DELETE "+client.LinkPath, a.cancelLink)
+		mux.HandleFunc("POST "+client.LinkPath+"/passkey/begin", a.beginPasskeyLink)
+		mux.HandleFunc("POST "+client.LinkPath+"/passkey", a.passkeyLink)
 	}
 	mux.HandleFunc("POST /api/invites/accept", a.acceptInvite)
 	mux.HandleFunc("GET /api/me", a.me)

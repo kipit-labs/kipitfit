@@ -52,7 +52,7 @@ func (c *client) visit(u string) *url.URL {
 
 // Next to passwords, people sign in at the provider: their first sign-in makes their account, later ones find it by
 // subject, its groups make them admin or not each time, and signing out signs out there too. An email of an account
-// made here is refused, never linked: the provider doesn't verify emails.
+// made here signs no one in by itself: the provider doesn't verify emails (journey_oidc_link_test.go links it).
 func TestJourneyOIDC(t *testing.T) {
 	idp := clienttest.New(t, "kipitfit", oidcSecret)
 	app := newTestAppWith(t, nil, withOIDC(idp, false))
@@ -107,9 +107,11 @@ func TestJourneyOIDC(t *testing.T) {
 	want(t, "a password sign-out", admin.do("POST", "/api/auth/logout", nil, nil), http.StatusNoContent)
 
 	idp.SignIn(&clienttest.User{Subject: "sub-eve", Email: "Admin@kipitfit.test", Name: "Eve"})
-	if at := app.browser(t).visit(kipitid.StartPath); at.Query().Get("error") != "oidc_email_taken" {
+	eve := app.browser(t)
+	if at := eve.visit(kipitid.StartPath); at.String() != appURL+"/link-account" {
 		t.Errorf("an email of an account made here: landed on %s", at)
 	}
+	want(t, "eve, not linked", eve.do("GET", "/api/me", nil, nil), http.StatusUnauthorized, "signed_out")
 }
 
 // With local login off, the provider is the only way in: no setup token, its admins are the app's, and passwords,

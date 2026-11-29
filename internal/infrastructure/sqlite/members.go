@@ -29,6 +29,21 @@ func (s *Store) SetAdmin(ctx context.Context, id string, admin bool) error {
 	return nil
 }
 
+func (s *Store) LinkSubject(ctx context.Context, id, issuer, subject string) error {
+	res, err := s.db.NewUpdate().Model((*userRow)(nil)).Set("issuer = ?", issuer).Set("subject = ?", subject).
+		Where("id = ?", id).Where("subject IS NULL").Exec(ctx)
+	if err != nil {
+		return mapErr(err)
+	}
+	if n, _ := res.RowsAffected(); n == 0 {
+		if _, err := s.GetUser(ctx, id); err != nil {
+			return err
+		}
+		return domain.ErrConflict
+	}
+	return nil
+}
+
 // DeleteUser removes the account; every table with a user column cascades.
 func (s *Store) DeleteUser(ctx context.Context, id string) error {
 	res, err := s.db.NewDelete().Model((*userRow)(nil)).Where("id = ?", id).Exec(ctx)

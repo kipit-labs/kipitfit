@@ -47,7 +47,7 @@ var (
 // remain: they'd have no one to invite people or make admins.
 func (s *Service) DeleteMe(ctx context.Context, me domain.User, sessionToken, password string) error {
 	check := s.CheckPassword(me, password)
-	if me.PasswordHash == "" {
+	if me.Subject != "" { // its password, if it had one before linking, is no longer its own
 		check = s.checkFresh(ctx, me, sessionToken)
 	}
 	if check != nil {

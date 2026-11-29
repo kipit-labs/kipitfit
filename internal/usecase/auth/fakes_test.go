@@ -185,6 +185,19 @@ func (f *fakeUsers) SetAdmin(_ context.Context, id string, admin bool) error {
 	return nil
 }
 
+func (f *fakeUsers) LinkSubject(_ context.Context, id, issuer, subject string) error {
+	u, ok := f.users[id]
+	if !ok {
+		return domain.ErrNotFound
+	}
+	if _, err := f.GetUserBySubject(context.Background(), issuer, subject); u.Subject != "" || err == nil {
+		return domain.ErrConflict
+	}
+	u.Issuer, u.Subject = issuer, subject
+	f.users[id] = u
+	return nil
+}
+
 func (f *fakeUsers) DeleteUser(_ context.Context, id string) error {
 	if _, ok := f.users[id]; !ok {
 		return domain.ErrNotFound

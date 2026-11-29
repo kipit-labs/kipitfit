@@ -31,8 +31,14 @@ var publicRoutes = map[string]bool{
 	"POST /api/auth/logout":         true,
 	"GET /api/auth/oidc/start":      true,
 	"GET /api/auth/oidc/callback":   true, // the browser's sign-in cookie and the provider's code are the credential
-	"POST /api/invites/accept":      true, // the invite token is the credential
-	"POST /api/auth/register":       true,
+	// The waiting sign-in's cookie, then the account's password or passkey, are the credential.
+	"GET /api/auth/oidc/link":                true,
+	"POST /api/auth/oidc/link":               true,
+	"DELETE /api/auth/oidc/link":             true,
+	"POST /api/auth/oidc/link/passkey/begin": true,
+	"POST /api/auth/oidc/link/passkey":       true,
+	"POST /api/invites/accept":               true, // the invite token is the credential
+	"POST /api/auth/register":                true,
 }
 
 // optionalRoutes read the session when there is one: signed out, they show
