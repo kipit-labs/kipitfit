@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { KeyRound } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { Link, useNavigate, useSearchParams } from "react-router";
+import { Link, useLocation, useNavigate, useSearchParams } from "react-router";
 import { Button } from "@kipit-labs/kipitidy/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@kipit-labs/kipitidy/card";
 import { FloatingInput } from "@kipit-labs/kipitidy/floating-input";
@@ -148,31 +148,62 @@ export function Login() {
   const state = useQuery(authQuery).data;
   const open = state?.registrationOpen;
   const passkeys = state?.passkeys && passkeysSupported();
+  const local = state?.localLogin !== false;
   return (
     <Shell
       title={t("auth.loginTitle")}
       subtitle={t("auth.loginSubtitle")}
       footer={open && <Switch question={t("auth.noAccount")} to="/register" link={t("auth.registerLink")} />}
     >
-      <Form onSubmit={() => login.mutate({ email, password })} pending={login.isPending} error={login.error} submit={t("auth.loginSubmit")}>
-        <FloatingInput
-          label={t("auth.email")}
-          type="email"
-          required
-          autoFocus
-          autoComplete="username"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-        />
-        <PasswordInput value={password} onChange={setPassword} />
-        {state?.mail && (
-          <Link to="/forgot" className="block text-right text-sm font-medium text-primary underline-offset-4 hover:underline">
-            {t("auth.forgotLink")}
-          </Link>
-        )}
-      </Form>
-      {passkeys && <PasskeySignIn />}
+      {state?.oidc && <ProviderSignIn provider={state.oidc} local={local} />}
+      {local && (
+        <Form
+          onSubmit={() => login.mutate({ email, password })}
+          pending={login.isPending}
+          error={login.error}
+          submit={t("auth.loginSubmit")}
+        >
+          <FloatingInput
+            label={t("auth.email")}
+            type="email"
+            required
+            autoFocus
+            autoComplete="username"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+          />
+          <PasswordInput value={password} onChange={setPassword} />
+          {state?.mail && (
+            <Link to="/forgot" className="block text-right text-sm font-medium text-primary underline-offset-4 hover:underline">
+              {t("auth.forgotLink")}
+            </Link>
+          )}
+        </Form>
+      )}
+      {local && passkeys && <PasskeySignIn />}
     </Shell>
+  );
+}
+
+/** Sign-in at the OpenID Connect provider (kipitid): a full-page trip there and back to this page. A sign-in that
+ * failed comes back with ?error=<code>. */
+function ProviderSignIn({ provider, local }: { provider: string; local: boolean }) {
+  const { t, i18n } = useTranslation();
+  const { pathname } = useLocation();
+  const [params] = useSearchParams();
+  const error = params.get("error");
+  return (
+    <CardContent className="space-y-3">
+      <Button asChild size="lg" className="h-11 w-full rounded-xl">
+        <a href={`/api/auth/oidc/start?next=${encodeURIComponent(pathname)}`}>{t("auth.oidcSignIn", { provider })}</a>
+      </Button>
+      {error && (
+        <p role="alert" className="text-sm text-destructive">
+          {i18n.exists(`errors.${error}`) ? t(`errors.${error}`) : t("errors.oidc_refused")}
+        </p>
+      )}
+      {local && <p className="text-center text-xs text-muted-foreground uppercase">{t("auth.or")}</p>}
+    </CardContent>
   );
 }
 

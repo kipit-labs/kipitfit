@@ -70,8 +70,17 @@ export type PushKind = "rest" | "kudos" | "comment" | "friend";
 /** A browser that gets the user's notifications. */
 export type PushDevice = { name: string; endpoint: string; createdAt: string };
 
-/** registrationOpen: anyone may sign up (else only invites let people in). */
-export type AuthState = { setupRequired: boolean; registrationOpen: boolean; passkeys?: boolean; mail?: boolean; user?: User };
+/** registrationOpen: anyone may sign up (else only invites let people in). oidc names the provider to sign in at,
+ * when there is one; localLogin is whether passwords sign in too. */
+export type AuthState = {
+  setupRequired: boolean;
+  registrationOpen: boolean;
+  passkeys?: boolean;
+  mail?: boolean;
+  oidc?: string;
+  localLogin?: boolean;
+  user?: User;
+};
 
 /** A passkey that signs me in without a password. */
 export type Passkey = { id: string; name: string; createdAt: string; lastUsedAt?: string };
@@ -289,7 +298,8 @@ export const api = {
   setup: (b: { setupToken: string; email: string; name: string; password: string }) => send<User>("POST", "/auth/setup", b),
   login: (b: { email: string; password: string }) => send<User>("POST", "/auth/login", b),
   register: (b: { email: string; name: string; password: string }) => send<User>("POST", "/auth/register", b),
-  logout: () => send<void>("POST", "/auth/logout"),
+  /** redirect: the provider's sign-out, to send the browser to, for a session signed in there. */
+  logout: () => send<{ redirect: string } | undefined>("POST", "/auth/logout"),
   deleteMe: (password: string) => send<void>("DELETE", "/me", { password }),
   acceptInvite: (b: { token: string; name: string; password: string }) => send<User>("POST", "/invites/accept", b),
   updateMe: (b: Partial<Pick<User, "name" | "language" | "unit" | "visibility"> & { plates: Plates; pushMuted: PushKind[] }>) =>
