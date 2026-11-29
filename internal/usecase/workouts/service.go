@@ -268,7 +268,7 @@ func (s *Service) views(ctx context.Context, me, owner domain.User, ws []domain.
 			ws[i].Owner = &p
 		}
 	}
-	return s.records.WithRecords(ctx, owner, ws)
+	return s.records.WithRecords(ctx, owner, ws, owner.ID == me.ID)
 }
 
 func (s *Service) workoutView(ctx context.Context, me domain.User, w domain.Workout) (records.WorkoutView, error) {

@@ -52,7 +52,7 @@ func newAPIMedia(t *testing.T) (*API, *media.Memory) {
 		t.Fatal(err)
 	}
 	ex := exercises.NewService(st)
-	rec := records.NewService(st, ex)
+	rec := records.NewService(st, st, ex)
 	soc := social.NewService(st, st)
 	return New(Services{Auth: authSvc, Exercises: ex, Records: rec, Library: library.NewService(st, st, exercisedb.Dataset{}, m, log), Measurements: measurements.NewService(st),
 		Routines: routines.NewService(st, ex), Social: soc, Workouts: workouts.NewService(st, st, st, ogimage.Renderer{}, ex, rec, soc)}, cfg, log), m

@@ -13,11 +13,12 @@ import (
 // Service works out records and exercise history from the logged sets.
 type Service struct {
 	workouts  domain.WorkoutRepository
+	measures  domain.MeasurementRepository
 	exercises *exercises.Service
 }
 
-func NewService(workouts domain.WorkoutRepository, ex *exercises.Service) *Service {
-	return &Service{workouts: workouts, exercises: ex}
+func NewService(workouts domain.WorkoutRepository, measures domain.MeasurementRepository, ex *exercises.Service) *Service {
+	return &Service{workouts: workouts, measures: measures, exercises: ex}
 }
 
 // RecordKind names a best an exercise can have. Values are grams, reps,
@@ -54,8 +55,8 @@ func RecordKinds(k domain.Kind) []RecordKind {
 	case domain.KindWeightReps:
 		return []RecordKind{RecordE1RM, RecordWeight, RecordSetVolume, RecordSessionVolume, RecordReps}
 	case domain.KindWeightedBodyweight:
-		// No e1RM: the bodyweight isn't known until measurements (P7), so the added weight alone says little.
-		return []RecordKind{RecordWeight, RecordSetVolume, RecordSessionVolume, RecordReps}
+		// e1RM and volumes count the bodyweight, and only exist with it for the e1RM; the heaviest is the added weight.
+		return []RecordKind{RecordE1RM, RecordWeight, RecordSetVolume, RecordSessionVolume, RecordReps}
 	case domain.KindRepsOnly, domain.KindAssistedBodyweight:
 		return []RecordKind{RecordReps, RecordSessionReps}
 	case domain.KindDuration:
@@ -75,24 +76,38 @@ func E1RM(weightG, reps int) (int, bool) {
 	return (weightG*(30+reps) + 15) / 30, true
 }
 
-// setValue is what one set counts for a per-set record kind; ok is false when
-// it doesn't count (warm-ups never do).
-func setValue(rk RecordKind, s domain.LoggedSet) (int, bool) {
+// load is the weight a set moves: the weight, or for a weighted bodyweight
+// exercise the bodyweight plus the added weight (the added weight alone while
+// the bodyweight is unknown). ok is false when there's none.
+func load(k domain.Kind, s domain.LoggedSet) (int, bool) {
+	w := 0
+	if s.WeightG != nil {
+		w = *s.WeightG
+	}
+	if k == domain.KindWeightedBodyweight {
+		w += s.BodyweightG
+	}
+	return w, w > 0
+}
+
+// setValue is what one set of an exercise of kind k counts for a per-set
+// record kind; ok is false when it doesn't count (warm-ups never do).
+func setValue(k domain.Kind, rk RecordKind, s domain.LoggedSet) (int, bool) {
 	if s.Type == domain.SetWarmup {
 		return 0, false
 	}
 	switch rk {
 	case RecordE1RM:
-		if s.WeightG != nil && s.Reps != nil {
-			return E1RM(*s.WeightG, *s.Reps)
+		if w, ok := load(k, s); ok && s.Reps != nil && (k != domain.KindWeightedBodyweight || s.BodyweightG > 0) {
+			return E1RM(w, *s.Reps)
 		}
 	case RecordWeight:
 		if s.WeightG != nil && *s.WeightG > 0 {
 			return *s.WeightG, true
 		}
 	case RecordSetVolume, RecordSessionVolume:
-		if s.WeightG != nil && s.Reps != nil && *s.WeightG > 0 && *s.Reps > 0 {
-			return *s.WeightG * *s.Reps, true
+		if w, ok := load(k, s); ok && s.Reps != nil && *s.Reps > 0 {
+			return w * *s.Reps, true
 		}
 	case RecordReps, RecordSessionReps:
 		if s.Reps != nil && *s.Reps > 0 {
@@ -178,7 +193,7 @@ func analyze(k domain.Kind, rows []domain.LoggedSet) history {
 			s.Sets = append(s.Sets, domain.WorkoutSet{Type: r.Type, WeightG: r.WeightG, Reps: r.Reps, RPE: r.RPE, DurationS: r.DurationS, DistanceM: r.DistanceM})
 		}
 		for _, rk := range kinds {
-			best, ok := sessionBest(rk, s.rows)
+			best, ok := sessionBest(k, rk, s.rows)
 			if !ok {
 				continue
 			}
@@ -204,11 +219,11 @@ func analyze(k domain.Kind, rows []domain.LoggedSet) history {
 
 // sessionBest is one workout's value for a record kind: its best set, or the
 // sum of its sets for a workout total.
-func sessionBest(rk RecordKind, rows []domain.LoggedSet) (Record, bool) {
+func sessionBest(k domain.Kind, rk RecordKind, rows []domain.LoggedSet) (Record, bool) {
 	var best Record
 	found := false
 	for _, r := range rows {
-		v, ok := setValue(rk, r)
+		v, ok := setValue(k, rk, r)
 		if !ok {
 			continue
 		}
@@ -289,7 +304,7 @@ func (s *Service) ExerciseProgress(ctx context.Context, me domain.User, id strin
 	if err != nil {
 		return ExerciseProgress{}, err
 	}
-	rows, err := s.workouts.ExerciseSets(ctx, me.ID, []string{id})
+	rows, err := s.exerciseSets(ctx, me.ID, []string{id}, true)
 	if err != nil {
 		return ExerciseProgress{}, err
 	}
@@ -307,7 +322,7 @@ func (s *Service) Bests(ctx context.Context, me domain.User, exerciseIDs []strin
 	if len(exerciseIDs) > domain.MaxExercises {
 		return nil, fmt.Errorf("%w: at most %d exercises", domain.ErrInvalid, domain.MaxExercises)
 	}
-	h, err := s.histories(ctx, me, exerciseIDs)
+	h, err := s.histories(ctx, me, exerciseIDs, true)
 	if err != nil {
 		return nil, err
 	}
@@ -325,8 +340,8 @@ func (s *Service) Bests(ctx context.Context, me domain.User, exerciseIDs []strin
 }
 
 // histories analyses each of the exercises me can see; unknown ones are skipped.
-func (s *Service) histories(ctx context.Context, me domain.User, exerciseIDs []string) (map[string]history, error) {
-	rows, err := s.workouts.ExerciseSets(ctx, me.ID, exerciseIDs)
+func (s *Service) histories(ctx context.Context, me domain.User, exerciseIDs []string, withBodyweight bool) (map[string]history, error) {
+	rows, err := s.exerciseSets(ctx, me.ID, exerciseIDs, withBodyweight)
 	if err != nil {
 		return nil, err
 	}
@@ -347,8 +362,9 @@ type WorkoutView struct {
 	Records []Record `json:"records"`
 }
 
-// WithRecords adds to each workout the records it beat.
-func (s *Service) WithRecords(ctx context.Context, me domain.User, ws []domain.Workout) ([]WorkoutView, error) {
+// WithRecords adds to each of me's workouts the records it beat. own is whether
+// me is the one viewing them: only then does the bodyweight count.
+func (s *Service) WithRecords(ctx context.Context, me domain.User, ws []domain.Workout, own bool) ([]WorkoutView, error) {
 	var exIDs []string
 	for _, w := range ws {
 		for _, we := range w.Exercises {
@@ -357,9 +373,14 @@ func (s *Service) WithRecords(ctx context.Context, me domain.User, ws []domain.W
 			}
 		}
 	}
-	h, err := s.histories(ctx, me, exIDs)
+	h, err := s.histories(ctx, me, exIDs, own)
 	if err != nil {
 		return nil, err
+	}
+	if own {
+		if err := s.WithBodyweight(ctx, me.ID, ws); err != nil {
+			return nil, err
+		}
 	}
 	beaten := map[string][]Record{}
 	for _, id := range exIDs {

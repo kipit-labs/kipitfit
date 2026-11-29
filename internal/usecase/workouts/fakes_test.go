@@ -280,8 +280,25 @@ func (f *fakeWorkouts) ExerciseSets(_ context.Context, userID string, exerciseID
 
 // env is the workouts of me, my friend and a stranger, with an exercise of
 // each kind and a routine of mine.
+// fakeMeasures holds weigh-ins, oldest first.
+type fakeMeasures struct {
+	domain.MeasurementRepository // only ListMeasurements is used
+	rows                         []domain.Measurement
+}
+
+func (f *fakeMeasures) ListMeasurements(_ context.Context, userID string) ([]domain.Measurement, error) {
+	var out []domain.Measurement
+	for _, m := range f.rows {
+		if m.UserID == userID {
+			out = append(out, m)
+		}
+	}
+	return out, nil
+}
+
 type env struct {
 	*Service
+	measures *fakeMeasures
 	routines fakeRoutines
 	store    fakeExercises
 	records  *records.Service
@@ -306,10 +323,11 @@ func newEnv() env {
 	users := fakeUsers{byID: map[string]domain.User{me.ID: me, friend.ID: friend, stranger.ID: stranger}}
 	friends := fakeFriends{pairs: map[[2]string]bool{{me.ID, friend.ID}: true}}
 	repo := &fakeWorkouts{exercises: exs, users: users, friends: friends, byID: map[string]domain.Workout{}}
-	rec := records.NewService(repo, ex)
+	measures := &fakeMeasures{}
+	rec := records.NewService(repo, measures, ex)
 	soc := social.NewService(users, friends)
 	routines := fakeRoutines{byID: map[string]domain.Routine{"push": {ID: "push", UserID: me.ID, Name: "Push"}}}
 	inter := &fakeInteractions{users: users, kudos: map[[2]string]bool{}}
-	return env{Service: NewService(repo, routines, inter, fakeCards{}, ex, rec, soc), routines: routines, users: users, store: exs, records: rec, me: me,
+	return env{Service: NewService(repo, routines, inter, fakeCards{}, ex, rec, soc), routines: routines, measures: measures, users: users, store: exs, records: rec, me: me,
 		friend: friend, stranger: stranger, byKind: byKind}
 }

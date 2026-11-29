@@ -29,6 +29,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 
 import type { Unit } from "@/lib/api";
 import { useMe } from "@/lib/auth";
+import { useBodyweight } from "@/lib/measurements";
 import { defaultRestS } from "@/lib/routines";
 import { fieldsOf, setLabels, setText, weightSign } from "@/lib/sets";
 import { formatDuration, formatKm, formatWeight, parseDuration, parseKm, parseWeight } from "@/lib/units";
@@ -63,6 +64,7 @@ export function Live() {
 
 function Screen({ live, unit }: { live: LiveState; unit: Unit }) {
   const { t } = useTranslation();
+  const bodyweightG = useBodyweight();
   const navigate = useNavigate();
   const now = useNow();
   const [adding, setAdding] = useState(false);
@@ -85,7 +87,7 @@ function Screen({ live, unit }: { live: LiveState; unit: Unit }) {
         </div>
         <dl className="mt-1 grid grid-cols-3 text-center text-sm">
           <Stat label={t("live.duration")} value={formatDuration(elapsedS(live, now))} />
-          <Stat label={t("live.volume")} value={`${formatWeight(volumeOf(live), unit)} ${unit}`} />
+          <Stat label={t("live.volume")} value={`${formatWeight(volumeOf(live, bodyweightG), unit)} ${unit}`} />
           <Stat label={t("live.sets")} value={String(doneSets(live))} />
         </dl>
       </div>
@@ -184,7 +186,7 @@ function ExerciseCard({
   const cols = cn("grid items-center gap-1.5", values === 2 ? "grid-cols-[2.25rem_1fr_4rem_4rem_2.25rem]" : "grid-cols-[2.25rem_1fr_5rem_2.25rem]");
   const last = i === live.exercises.length - 1;
   const restS = e.restS ?? defaultRestS;
-  const records = recordsOf(live, i);
+  const records = recordsOf(live, i, useBodyweight());
   const badges = (set: number) =>
     records.some((r) => r.set === set) && (
       <div className="mt-1 flex flex-wrap justify-end gap-1" aria-live="polite">

@@ -198,7 +198,8 @@ func (s *Store) ExerciseSets(ctx context.Context, userID string, exerciseIDs []s
 		Scan(ctx, &rows)
 	out := make([]domain.LoggedSet, len(rows))
 	for i, r := range rows {
-		out[i] = domain.LoggedSet(r)
+		out[i] = domain.LoggedSet{WorkoutID: r.WorkoutID, Title: r.Title, StartedAt: r.StartedAt, ExerciseID: r.ExerciseID, Exercise: r.Exercise,
+			Set: r.Set, Type: r.Type, WeightG: r.WeightG, Reps: r.Reps, RPE: r.RPE, DurationS: r.DurationS, DistanceM: r.DistanceM}
 	}
 	return out, mapErr(err)
 }

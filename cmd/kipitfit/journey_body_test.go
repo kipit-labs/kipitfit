@@ -4,6 +4,8 @@ import (
 	"net/http"
 	"testing"
 	"time"
+
+	"github.com/kipit-labs/kipitfit/internal/ids"
 )
 
 // A member logs weigh-ins and a waist, sees them in order, and removes one.
@@ -40,5 +42,25 @@ func TestJourneyMeasurements(t *testing.T) {
 	ana.do("GET", "/api/measurements", nil, &list)
 	if len(list) != 2 {
 		t.Errorf("after delete = %+v", list)
+	}
+
+	// The weigh-in of the day counts in a weighted dip's volume, for Ana only: Bo would read it off volume ÷ reps.
+	var anaMe struct{ ID string }
+	ana.do("GET", "/api/me", nil, &anaMe)
+	want(t, "Bo asks", bo.do("PUT", "/api/friends/"+anaMe.ID, nil, nil), http.StatusOK)
+	var boMe struct{ ID string }
+	bo.do("GET", "/api/me", nil, &boMe)
+	want(t, "Ana accepts", ana.do("PUT", "/api/friends/"+boMe.ID, nil, nil), http.StatusOK)
+	dip := libraryExercise(t, ana, "Weighted Bench Dip")
+	at := day.AddDate(0, 0, 7).Add(10 * time.Hour) // the 81 kg weigh-in's day
+	id := ids.New()
+	w := finish(t, ana, id, "", dip.ID, at, set(10_000, 8), map[string]any{"type": "normal", "reps": 12})
+	if want := 10_000*8 + 81_000*20; w.VolumeG != want {
+		t.Errorf("Ana's volume = %d, want %d", w.VolumeG, want)
+	}
+	var seen workout
+	want(t, "Bo opens it", bo.do("GET", "/api/workouts/"+id, nil, &seen), http.StatusOK)
+	if seen.VolumeG != 10_000*8 {
+		t.Errorf("Bo sees volume %d", seen.VolumeG)
 	}
 }

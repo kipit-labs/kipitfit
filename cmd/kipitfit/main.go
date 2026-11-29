@@ -128,7 +128,7 @@ func wire(ctx context.Context, cfg config.Config, st *sqlite.Store, m domain.Med
 		return nil, nil, err
 	}
 	ex := exercises.NewService(st)
-	rec := records.NewService(st, ex)
+	rec := records.NewService(st, st, ex)
 	soc := social.NewService(st, st)
 	mux := http.NewServeMux()
 	api := httpdelivery.New(httpdelivery.Services{

@@ -14,7 +14,7 @@ import { Section } from "@kipit-labs/kipitidy/section";
 import { api, type MeasureKind, type Measurement, type Unit } from "@/lib/api";
 import { useMe } from "@/lib/auth";
 import { errorMessage } from "@/lib/errors";
-import { formatMeasure, measureIn, measureKinds, measureUnit, parseMeasure } from "@/lib/measurements";
+import { formatMeasure, measureIn, measureKinds, measurementsQuery, measureUnit, parseMeasure } from "@/lib/measurements";
 import { currentLanguage } from "@/i18n";
 
 import { Back } from "@/features/history/History";
@@ -30,7 +30,7 @@ export function Measurements() {
   const { t } = useTranslation();
   const { unit } = useMe();
   const [kind, setKind] = useState<MeasureKind>("weight");
-  const list = useQuery({ queryKey: ["measurements"], queryFn: api.measurements });
+  const list = useQuery(measurementsQuery);
   const values = list.data?.filter((m) => m.kind === kind) ?? [];
   return (
     <>

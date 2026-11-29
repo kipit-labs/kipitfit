@@ -248,7 +248,7 @@ records only. Warm-up sets count for nothing; drop and failure sets count. What 
 | Kind | Records |
 |---|---|
 | weight × reps | e1RM, heaviest weight, best set volume (w × r), best workout volume, most reps in a set |
-| weighted bodyweight | heaviest added weight, best set volume, best workout volume, most reps (no e1RM until bodyweight is known, P7) |
+| weighted bodyweight | e1RM and volumes on bodyweight + added weight (no e1RM while no weigh-in exists), heaviest added weight, most reps |
 | reps only, assisted bodyweight | most reps in a set, most reps in a workout (less assistance is progress too, but doesn't add up with reps) |
 | duration | longest set |
 | distance + duration | longest distance, longest set |
@@ -270,7 +270,9 @@ share one fixture file (`internal/usecase/records/testdata/records.json`) so bot
 ### Volume and units
 Volume = Σ weight × reps over non-warm-up sets. Weighted bodyweight adds the bodyweight; assisted subtracts it. The
 bodyweight of a workout is the last weigh-in on or before its day (else the first one ever), so a new weigh-in
-doesn't rewrite past volumes and records. Everything is grams on the server. kg and lb both ship in v1, picked per account: lb shows rounded to
+doesn't rewrite past volumes and records. The stored `volume_g` leaves the bodyweight out and reads add it, so a new
+or deleted weigh-in changes nothing stored. Only the owner sees it counted: anyone else would read the bodyweight off
+volume ÷ reps, so friends and public links get the added weights and no bodyweight e1RM. Everything is grams on the server. kg and lb both ship in v1, picked per account: lb shows rounded to
 0.5 lb, typing 225 lb stores 102 058 g, and plate sets and bar weight exist in both units (45 lb bar,
 45/35/25/10/5/2.5 lb plates).
 
@@ -312,7 +314,7 @@ One PR stack per phase.
    `KIPITFIT_REGISTRATION_ENABLED`, a feed of friends only, a public workout opening signed out with a server-drawn
    PNG card. The card's date is UTC: the server doesn't know the owner's time zone.*
 7. **Import, measurements, tools** — Hevy and Strong CSV import with matching, export, body measurements, plate
-   calculator, warm-up ramp, e1RM calculator. *Body measurements built.*
+   calculator, warm-up ramp, e1RM calculator. *Body measurements built, with the bodyweight in volume and records.*
 8. **PWA polish** — Web Push for rest timer, kudos and comments; wake lock; offline app shell; install prompt.
 
 ## UI kit

@@ -1,4 +1,4 @@
-import { expect, tab, test } from "./fixtures";
+import { addExercise, expect, tab, test } from "./fixtures";
 
 test("bodyweight and measurements are logged and followed over time", async ({ page, account: _ }) => {
   await tab(page, "Progress").click();
@@ -39,4 +39,13 @@ test("bodyweight and measurements are logged and followed over time", async ({ p
   await expect(history.getByRole("listitem")).toHaveCount(1);
   await expect(history).toContainText("82.4 kg");
   await expect(page.getByRole("img", { name: "Bodyweight over time" })).toHaveCount(0);
+
+  // A weighted dip moves the bodyweight too: (82.4 + 10) kg × 8.
+  await tab(page, "Workout").click();
+  await page.getByRole("button", { name: "Start empty workout" }).click();
+  await addExercise(page, "Weighted Bench Dip", "Triceps");
+  await page.getByLabel("Weight, set 1").fill("10");
+  await page.getByLabel("Reps, set 1").fill("8");
+  await page.getByRole("button", { name: "Set 1 done" }).click();
+  await expect(page.getByRole("definition").filter({ hasText: "739.2 kg" })).toBeVisible();
 });

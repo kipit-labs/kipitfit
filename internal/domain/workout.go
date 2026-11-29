@@ -69,6 +69,8 @@ type LoggedSet struct {
 	RPE        *Tenths
 	DurationS  *int
 	DistanceM  *int
+	// BodyweightG is the user's bodyweight on the workout's day, 0 when unknown.
+	BodyweightG int
 }
 
 // Tenths is a number with one decimal kept as an integer count of tenths

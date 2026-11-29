@@ -36,6 +36,9 @@ func (s *Service) Stats(ctx context.Context, me domain.User, from time.Time) ([]
 	if err != nil {
 		return nil, err
 	}
+	if err := s.records.WithBodyweight(ctx, me.ID, ws); err != nil {
+		return nil, err
+	}
 	out := make([]WorkoutStats, 0, len(ws))
 	for _, w := range ws {
 		s := WorkoutStats{ID: w.ID, StartedAt: w.StartedAt, EndedAt: w.EndedAt, VolumeG: w.VolumeG, Muscles: map[string]int{}}

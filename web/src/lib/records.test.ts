@@ -32,6 +32,8 @@ describe("chart", () => {
 type Case = {
   name: string;
   kind: ExerciseKind;
+  /** The bodyweight of every session, when known. */
+  bodyweightG?: number;
   sessions: { type: SetType; weightG?: number; reps?: number; durationS?: number; distanceM?: number }[][];
   beaten: Partial<Record<RecordKind, number>>[];
   bests: Partial<Record<RecordKind, number>>;
@@ -42,10 +44,10 @@ describe("records like the server", () => {
     const kind = c.kind;
     let bests: Partial<Record<RecordKind, number>> | undefined;
     c.sessions.forEach((sets, i) => {
-      const got = Object.fromEntries(beaten(kind, sets, bests).map((b) => [b.kind, b.value]));
+      const got = Object.fromEntries(beaten(kind, sets, bests, c.bodyweightG).map((b) => [b.kind, b.value]));
       expect(got, `session ${i}`).toEqual(c.beaten[i]);
       for (const rk of recordKinds(kind)) {
-        const b = sessionBest(rk, sets);
+        const b = sessionBest(kind, rk, sets, c.bodyweightG);
         if (b && (bests?.[rk] === undefined || b.value > bests[rk]!)) bests = { ...bests, [rk]: b.value };
       }
     });

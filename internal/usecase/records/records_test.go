@@ -14,11 +14,13 @@ import (
 // recordCase is one case of testdata/records.json, which web/src/lib/records.test.ts runs too, so the phone and the
 // server agree on what a record is.
 type recordCase struct {
-	Name     string                `json:"name"`
-	Kind     domain.Kind           `json:"kind"`
-	Sessions [][]domain.WorkoutSet `json:"sessions"`
-	Beaten   []map[RecordKind]int  `json:"beaten"`
-	Bests    map[RecordKind]int    `json:"bests"`
+	Name string      `json:"name"`
+	Kind domain.Kind `json:"kind"`
+	// BodyweightG is the bodyweight of every session, 0 when unknown.
+	BodyweightG int                   `json:"bodyweightG"`
+	Sessions    [][]domain.WorkoutSet `json:"sessions"`
+	Beaten      []map[RecordKind]int  `json:"beaten"`
+	Bests       map[RecordKind]int    `json:"bests"`
 }
 
 func TestRecordsFixture(t *testing.T) {
@@ -37,7 +39,7 @@ func TestRecordsFixture(t *testing.T) {
 			for i, sets := range tc.Sessions {
 				for j, s := range sets {
 					rows = append(rows, domain.LoggedSet{WorkoutID: fmt.Sprint(i), StartedAt: start.AddDate(0, 0, i), Set: j,
-						Type: s.Type, WeightG: s.WeightG, Reps: s.Reps, DurationS: s.DurationS, DistanceM: s.DistanceM})
+						Type: s.Type, WeightG: s.WeightG, Reps: s.Reps, DurationS: s.DurationS, DistanceM: s.DistanceM, BodyweightG: tc.BodyweightG})
 				}
 			}
 			h := analyze(tc.Kind, rows)
