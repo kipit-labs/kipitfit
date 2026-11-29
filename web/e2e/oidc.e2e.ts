@@ -39,3 +39,28 @@ test("kipitid's sign-in with the email of an account made here is refused", asyn
   await expect(page.getByRole("alert")).toHaveText("An account with this email already exists here.");
   await expect(page.getByRole("heading", { name: "Sign in", exact: true })).toBeVisible();
 });
+
+test("an account kipitid made keeps its passkeys there and deletes itself after signing in again", async ({ page }) => {
+  const email = `e2e-${crypto.randomUUID()}@e2e.test`;
+  await page.goto("/");
+  await page.getByRole("link", { name: provider }).click();
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Signed in an hour ago").check();
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await tab(page, "Me").click();
+  await expect(page.getByRole("link", { name: /^Manage your passkeys at localhost:\d+$/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Add a passkey" })).toHaveCount(0);
+
+  // The sign-in at kipitid is an hour old: deleting asks for a fresh one, which lands back here.
+  await page.getByRole("button", { name: "Delete my account" }).click();
+  await page.getByRole("button", { name: "Delete forever" }).click();
+  await expect(page.getByRole("alert")).toHaveText("For your safety, sign in again before deleting your account.");
+  await page.getByRole("link", { name: "Sign in again" }).click();
+  await expect(page.getByRole("heading", { name: "Sign in to fake kipitid" })).toBeVisible();
+  await page.getByLabel("Email").fill(email);
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page).toHaveURL(/\/me$/);
+  await page.getByRole("button", { name: "Delete my account" }).click();
+  await page.getByRole("button", { name: "Delete forever" }).click();
+  await expect(page.getByRole("heading", { name: "Sign in", exact: true })).toBeVisible();
+});

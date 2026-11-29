@@ -1,5 +1,6 @@
 // A fake OpenID Connect provider for the UI tests, standing in for kipitid: the code flow with PKCE, RS256 ID tokens,
-// a sign-in form (email, name, admin of kipitfit), a session cookie of its own, and sign-out. kipitid's own suite
+// a sign-in form (email, name, admin of kipitfit, signed in an hour ago), a session cookie of its own, prompt=login,
+// and sign-out. kipitid's own suite
 // runs the client module against the real kipitid; this one tests kipitfit's side in a browser.
 // Usage: node e2e/oidc.mjs <port> <app URL>
 import { createHash, createSign, generateKeyPairSync, randomBytes } from "node:crypto";
@@ -75,19 +76,21 @@ async function handle(req, res) {
     }
     if (req.method === "POST") {
       const email = q.get("email").trim().toLowerCase();
-      const person = { sub: `sub-${email}`, email, name: q.get("name"), groups: q.get("admin") ? ["kipitfit:admin"] : [] };
+      const authTime = Math.floor(Date.now() / 1000) - (q.get("earlier") ? 3600 : 0);
+      const person = { sub: `sub-${email}`, email, name: q.get("name"), groups: q.get("admin") ? ["kipitfit:admin"] : [], auth_time: authTime };
       const sid = random();
       sessions.set(sid, person);
       return grant(res, q, person, { "Set-Cookie": `e2e_idp=${sid}; Path=/; HttpOnly; SameSite=Lax` });
     }
     const person = sessions.get(cookie(req));
-    if (person) return grant(res, q, person);
+    if (person && q.get("prompt") !== "login") return grant(res, q, person);
     const hidden = [...q].map(([k, v]) => `<input type="hidden" name="${escape(k)}" value="${escape(v)}">`).join("");
     return send(res, 200, "text/html; charset=utf-8", `<!doctype html><html lang="en"><title>Fake kipitid</title>
 <h1>Sign in to fake kipitid</h1><form method="post" action="/authorize">${hidden}
 <label>Email <input name="email" type="email" required></label>
 <label>Name <input name="name"></label>
 <label><input name="admin" type="checkbox"> Admin of kipitfit</label>
+<label><input name="earlier" type="checkbox"> Signed in an hour ago</label>
 <button>Sign in</button></form>`);
   }
   if (url.pathname === "/token" && req.method === "POST") {
