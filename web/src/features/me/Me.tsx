@@ -23,6 +23,7 @@ import { VisibilityPicker } from "@/features/friends/Visibility";
 import { DeleteAccount } from "@/features/me/DeleteAccount";
 import { Members } from "@/features/me/Members";
 import { Notifications } from "@/features/me/Notifications";
+import { Passkeys } from "@/features/me/Passkeys";
 import { Sessions } from "@/features/me/Sessions";
 
 export function Me() {
@@ -30,6 +31,7 @@ export function Me() {
   const me = useMe();
   const qc = useQueryClient();
   const logout = useMutation({ mutationFn: api.logout, onSuccess: () => qc.resetQueries() });
+  const passkeys = useQuery(authQuery).data?.passkeys;
   return (
     <>
       <PageTitle>{t("nav.me")}</PageTitle>
@@ -41,6 +43,7 @@ export function Me() {
         <ImportLink />
         {me.isAdmin && <Invites />}
         {me.isAdmin && <Members me={me} />}
+        {passkeys && <Passkeys />}
         <Sessions />
         <About />
         <Button variant="outline" className="w-full" loading={logout.isPending} onClick={() => logout.mutate()}>

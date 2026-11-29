@@ -3,6 +3,7 @@ package auth
 import (
 	"context"
 	"errors"
+	"strings"
 	"testing"
 
 	"github.com/kipit-labs/kipitfit/internal/domain"
@@ -66,5 +67,17 @@ func TestSessions(t *testing.T) {
 	}
 	if _, err := c.Authenticate(ctx, bos, ""); err != nil {
 		t.Errorf("Bo was signed out too: %v", err)
+	}
+}
+
+// A user agent past maxUserAgent is cut: a client can't store a novel in the sessions list.
+func TestSessionUserAgentCut(t *testing.T) {
+	ctx := context.Background()
+	c, users := newService(t)
+	newAdmin(t, c)
+	_, token, _ := c.Login(ctx, "admin@example.com", pw)
+	_, _ = c.Authenticate(ctx, token, strings.Repeat("x", 1000))
+	if s := users.sessions[hashToken(token)]; len(s.UserAgent) != maxUserAgent {
+		t.Errorf("user agent kept %d bytes", len(s.UserAgent))
 	}
 }

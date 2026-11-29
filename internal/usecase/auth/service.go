@@ -23,6 +23,9 @@ import (
 type Service struct {
 	users           domain.UserRepository
 	hasher          domain.PasswordHasher
+	passkeys        domain.PasskeyRepository
+	verifier        domain.PasskeyVerifier // nil: passkeys off
+	ceremonies      ceremonies
 	configuredToken string
 	appURL          string
 	// registration lets anyone sign up once the admin exists.
@@ -35,11 +38,13 @@ type Service struct {
 	setupToken string
 }
 
-// NewService builds the service. setupToken replaces the random token the
-// first admin needs when set; appURL starts invite links; registration lets
-// anyone sign up, else only invites do.
-func NewService(users domain.UserRepository, hasher domain.PasswordHasher, setupToken, appURL string, registration bool, log *slog.Logger) *Service {
-	return &Service{users: users, hasher: hasher, configuredToken: setupToken, appURL: appURL, registration: registration, log: log,
+// NewService builds the service. verifier is nil when passkeys can't work at appURL; setupToken replaces the random
+// token the first admin needs when set; appURL starts invite links; registration lets anyone sign up, else only
+// invites do.
+func NewService(users domain.UserRepository, hasher domain.PasswordHasher, passkeys domain.PasskeyRepository, verifier domain.PasskeyVerifier,
+	setupToken, appURL string, registration bool, log *slog.Logger) *Service {
+	return &Service{users: users, hasher: hasher, passkeys: passkeys, verifier: verifier, ceremonies: ceremonies{now: time.Now, open: map[string]ceremony{}},
+		configuredToken: setupToken, appURL: appURL, registration: registration, log: log,
 		dummyHash: sync.OnceValue(func() string {
 			hash, _ := hasher.Hash("kipitfit-dummy-password")
 			return hash

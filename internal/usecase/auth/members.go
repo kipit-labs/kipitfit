@@ -45,8 +45,8 @@ var (
 // DeleteMe deletes me's account and all its data, once me gives the password. The only admin can't go while others
 // remain: they'd have no one to invite people or make admins.
 func (s *Service) DeleteMe(ctx context.Context, me domain.User, password string) error {
-	if s.hasher.Compare(me.PasswordHash, password) != nil {
-		return ErrWrongPassword
+	if err := s.CheckPassword(me, password); err != nil {
+		return err
 	}
 	if me.IsAdmin {
 		us, err := s.users.ListUsers(ctx)

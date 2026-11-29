@@ -19,6 +19,7 @@ import (
 	"github.com/kipit-labs/kipitfit/internal/infrastructure/importer"
 	"github.com/kipit-labs/kipitfit/internal/infrastructure/media"
 	"github.com/kipit-labs/kipitfit/internal/infrastructure/ogimage"
+	"github.com/kipit-labs/kipitfit/internal/infrastructure/passkeys"
 	"github.com/kipit-labs/kipitfit/internal/infrastructure/security"
 	"github.com/kipit-labs/kipitfit/internal/infrastructure/sqlite"
 	"github.com/kipit-labs/kipitfit/internal/usecase/auth"
@@ -61,7 +62,11 @@ func newAPIMedia(t *testing.T) (*API, *media.Memory) {
 	cfg := config.Config{SetupToken: "setup", AppURL: "http://example.com"}
 	log := slog.New(slog.NewTextHandler(io.Discard, nil))
 	m := media.NewMemory()
-	authSvc := auth.NewService(st, security.NewBcryptHasher(0), cfg.SetupToken, cfg.AppURL, cfg.RegistrationEnabled, log)
+	pk, err := passkeys.New(cfg.AppURL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	authSvc := auth.NewService(st, security.NewBcryptHasher(0), st, pk, cfg.SetupToken, cfg.AppURL, cfg.RegistrationEnabled, log)
 	if err := authSvc.InitAuth(context.Background()); err != nil {
 		t.Fatal(err)
 	}

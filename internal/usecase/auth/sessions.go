@@ -58,3 +58,22 @@ func (s *Service) SignOutSession(ctx context.Context, me domain.User, id, curren
 func (s *Service) SignOutOthers(ctx context.Context, me domain.User, currentToken string) error {
 	return s.users.DeleteOtherSessions(ctx, me.ID, hashToken(currentToken))
 }
+
+// CheckPassword is ErrWrongPassword unless password is me's, for what needs it typed again.
+func (s *Service) CheckPassword(me domain.User, password string) error {
+	if s.hasher.Compare(me.PasswordHash, password) != nil {
+		return ErrWrongPassword
+	}
+	return nil
+}
+
+// SignInAs starts a session for a user another way of signing in (a passkey) vouched for.
+func (s *Service) SignInAs(ctx context.Context, userID string) (domain.User, string, error) {
+	u, err := s.users.GetUser(ctx, userID)
+	if err != nil {
+		return domain.User{}, "", err
+	}
+	_ = s.users.DeleteExpiredSessions(ctx)
+	token, err := s.newSession(ctx, u.ID)
+	return u, token, err
+}

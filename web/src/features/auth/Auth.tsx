@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent, type ReactNode } from "react";
+import { KeyRound } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { Button } from "@kipit-labs/kipitidy/button";
@@ -9,6 +10,7 @@ import { FloatingInput } from "@kipit-labs/kipitidy/floating-input";
 import { api, type AuthState, type User } from "@/lib/api";
 import { authQuery } from "@/lib/auth";
 import { errorMessage } from "@/lib/errors";
+import { isCancelled, passkeysSupported } from "@/lib/webauthn";
 
 function Shell({ title, subtitle, footer, children }: { title: string; subtitle?: string; footer?: ReactNode; children: ReactNode }) {
   return (
@@ -143,7 +145,9 @@ export function Login() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const login = useSignIn(api.login);
-  const open = useQuery(authQuery).data?.registrationOpen;
+  const state = useQuery(authQuery).data;
+  const open = state?.registrationOpen;
+  const passkeys = state?.passkeys && passkeysSupported();
   return (
     <Shell
       title={t("auth.loginTitle")}
@@ -162,7 +166,28 @@ export function Login() {
         />
         <PasswordInput value={password} onChange={setPassword} />
       </Form>
+      {passkeys && <PasskeySignIn />}
     </Shell>
+  );
+}
+
+/** Sign-in without an email: the browser offers the passkeys it holds for the app. */
+function PasskeySignIn() {
+  const { t } = useTranslation();
+  const login = useSignIn(api.loginPasskey);
+  return (
+    <CardContent className="space-y-3">
+      <p className="text-center text-xs text-muted-foreground uppercase">{t("auth.or")}</p>
+      <Button variant="outline" size="lg" className="h-11 w-full rounded-xl" loading={login.isPending} onClick={() => login.mutate()}>
+        <KeyRound data-icon="inline-start" />
+        {t("auth.passkeySignIn")}
+      </Button>
+      {login.isError && !isCancelled(login.error) && (
+        <p role="alert" className="text-sm text-destructive">
+          {errorMessage(login.error)}
+        </p>
+      )}
+    </CardContent>
   );
 }
 
