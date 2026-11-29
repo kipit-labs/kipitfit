@@ -1,4 +1,6 @@
-import type { MeasureKind, Unit } from "./api";
+import { useQuery } from "@tanstack/react-query";
+
+import { api, type MeasureKind, type Unit } from "./api";
 import { formatNumber, gramsPerLb, parseNumber } from "./units";
 
 export const measureKinds: MeasureKind[] = [
@@ -41,3 +43,11 @@ export const measureIn = (kind: MeasureKind, value: number, unit: Unit) => Math.
 
 /** A stored value shown in the kind's unit, to a tenth. */
 export const formatMeasure = (kind: MeasureKind, value: number, unit: Unit) => formatNumber(measureIn(kind, value, unit), { maximumFractionDigits: 1 });
+
+export const measurementsQuery = { queryKey: ["measurements"], queryFn: api.measurements } as const;
+
+/** The latest weigh-in in grams, undefined before the first (or offline). */
+export function useBodyweight(): number | undefined {
+  const weights = useQuery(measurementsQuery).data?.filter((m) => m.kind === "weight");
+  return weights?.[weights.length - 1]?.value;
+}

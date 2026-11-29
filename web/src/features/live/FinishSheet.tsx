@@ -9,6 +9,7 @@ import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetT
 
 import type { Unit, Visibility } from "@/lib/api";
 import { useMe } from "@/lib/auth";
+import { useBodyweight } from "@/lib/measurements";
 import { formatDuration, formatWeight } from "@/lib/units";
 import { doneSets, elapsedS, recordsOf, toWorkout, updatedRoutine, volumeOf, type Live, type RoutineUpdate } from "@/features/live/model";
 import { finish } from "@/features/live/store";
@@ -52,10 +53,11 @@ function Form({ live, title: initial, unit }: { live: Live; title: string; unit:
   const [title, setTitle] = useState(initial);
   const [notes, setNotes] = useState(live.edit?.notes ?? "");
   const profile = useMe().visibility;
+  const bodyweightG = useBodyweight();
   const [visibility, setVisibility] = useState<Visibility>(live.edit?.visibility || profile);
   const [update, setUpdate] = useState<RoutineUpdate>("keep");
   const sets = doneSets(live);
-  const records = live.exercises.flatMap((e, i) => recordsOf(live, i).map((r) => ({ key: `${e.key}-${r.kind}`, name: e.exercise.name, r })));
+  const records = live.exercises.flatMap((e, i) => recordsOf(live, i, bodyweightG).map((r) => ({ key: `${e.key}-${r.kind}`, name: e.exercise.name, r })));
   const save = () => {
     const body = updatedRoutine(live, update);
     finish(
@@ -80,7 +82,7 @@ function Form({ live, title: initial, unit }: { live: Live; title: string; unit:
     >
       <dl className="grid grid-cols-3 gap-2 rounded-xl bg-muted p-3 text-center">
         <Fact label={t("live.duration")} value={formatDuration(elapsedS(live, endedAt))} />
-        <Fact label={t("live.volume")} value={`${formatWeight(volumeOf(live), unit)} ${unit}`} />
+        <Fact label={t("live.volume")} value={`${formatWeight(volumeOf(live, bodyweightG), unit)} ${unit}`} />
         <Fact label={t("live.sets")} value={String(sets)} />
       </dl>
       {records.length > 0 && (

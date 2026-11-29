@@ -211,12 +211,21 @@ function fill(s: LiveSet, h: Partial<LoggedSet>, kind: ExerciseKind): LiveSet | 
   return missing ? null : out;
 }
 
-/** Weight × reps of the done sets that aren't warm-ups, as the server counts it. */
-export function volumeOf(live: Live): number {
+/**
+ * Weight × reps of the done sets that aren't warm-ups, as the server counts it: with the bodyweight, when known,
+ * under a weighted bodyweight exercise, and less the assistance under an assisted one.
+ */
+export function volumeOf(live: Live, bodyweightG = 0): number {
   let g = 0;
   for (const e of live.exercises) {
-    if (e.exercise.kind !== "weight_reps" && e.exercise.kind !== "weighted_bodyweight") continue;
-    for (const s of e.sets) if (s.done && s.type !== "warmup") g += (s.weightG ?? 0) * (s.reps ?? 0);
+    for (const s of e.sets) {
+      if (!s.done || s.type === "warmup") continue;
+      const w = s.weightG ?? 0,
+        r = s.reps ?? 0;
+      if (e.exercise.kind === "weight_reps") g += w * r;
+      else if (e.exercise.kind === "weighted_bodyweight") g += (w + bodyweightG) * r;
+      else if (e.exercise.kind === "assisted_bodyweight") g += Math.max(bodyweightG - w, 0) * r;
+    }
   }
   return g;
 }
@@ -225,11 +234,11 @@ export function volumeOf(live: Live): number {
  * The records exercise i's done sets beat so far.
  * shortcut: an exercise done twice in a workout is judged per card, where the server sums both; fine until it shows.
  */
-export const recordsOf = (live: Live, i: number) => {
+export const recordsOf = (live: Live, i: number, bodyweightG?: number) => {
   const e = live.exercises[i];
   // The bests of an edited workout may be its own: the server works its records out again on save.
   if (live.edit) return [];
-  return beaten(e.exercise.kind, e.sets, live.bests?.[e.exercise.id]);
+  return beaten(e.exercise.kind, e.sets, live.bests?.[e.exercise.id], bodyweightG);
 };
 
 export const doneSets = (live: Live) => live.exercises.reduce((n, e) => n + e.sets.filter((s) => s.done).length, 0);

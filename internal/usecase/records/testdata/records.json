@@ -47,6 +47,31 @@
     "bests": { "weight": 10000, "set_volume": 80000, "session_volume": 80000, "reps": 12 }
   },
   {
+    "name": "weighted bodyweight with the bodyweight known: e1RM and volumes count it, the heaviest is the added weight",
+    "kind": "weighted_bodyweight",
+    "bodyweightG": 80000,
+    "sessions": [
+      [{ "type": "normal", "reps": 10 }],
+      [
+        { "type": "normal", "weightG": 10000, "reps": 8 },
+        { "type": "normal", "reps": 12 }
+      ]
+    ],
+    "beaten": [{}, { "e1rm": 114000, "set_volume": 960000, "session_volume": 1680000, "reps": 12 }],
+    "bests": { "e1rm": 114000, "weight": 10000, "set_volume": 960000, "session_volume": 1680000, "reps": 12 }
+  },
+  {
+    "name": "assisted bodyweight with the bodyweight known still keeps reps only",
+    "kind": "assisted_bodyweight",
+    "bodyweightG": 80000,
+    "sessions": [
+      [{ "type": "normal", "weightG": 30000, "reps": 6 }],
+      [{ "type": "normal", "weightG": 20000, "reps": 7 }]
+    ],
+    "beaten": [{}, { "reps": 7, "session_reps": 7 }],
+    "bests": { "reps": 7, "session_reps": 7 }
+  },
+  {
     "name": "reps only: most reps in a set, and in a workout",
     "kind": "reps_only",
     "sessions": [

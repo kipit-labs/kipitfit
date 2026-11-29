@@ -7,7 +7,7 @@ export function recordKinds(k: ExerciseKind): RecordKind[] {
     case "weight_reps":
       return ["e1rm", "weight", "set_volume", "session_volume", "reps"];
     case "weighted_bodyweight":
-      return ["weight", "set_volume", "session_volume", "reps"];
+      return ["e1rm", "weight", "set_volume", "session_volume", "reps"];
     case "reps_only":
     case "assisted_bodyweight":
       return ["reps", "session_reps"];
@@ -59,17 +59,24 @@ export function e1rm(weightG: number, reps: number): number | undefined {
 
 const pos = (v: number | null | undefined): v is number => v != null && v > 0;
 
+/** The weight a set moves: for weighted bodyweight, the bodyweight (when known) plus the added weight. */
+function load(kind: ExerciseKind, s: SetValues, bodyweightG = 0): number {
+  return (s.weightG ?? 0) + (kind === "weighted_bodyweight" ? bodyweightG : 0);
+}
+
 /** What one set counts for a record kind; undefined when it doesn't (warm-ups never do). */
-function setValue(rk: RecordKind, s: SetValues): number | undefined {
+function setValue(kind: ExerciseKind, rk: RecordKind, s: SetValues, bodyweightG?: number): number | undefined {
   if (s.type === "warmup" || s.done === false) return undefined;
+  const w = load(kind, s, bodyweightG);
   switch (rk) {
     case "e1rm":
-      return s.weightG != null && s.reps != null ? e1rm(s.weightG, s.reps) : undefined;
+      // A weighted bodyweight's e1RM needs the bodyweight.
+      return pos(w) && s.reps != null && (kind !== "weighted_bodyweight" || pos(bodyweightG)) ? e1rm(w, s.reps) : undefined;
     case "weight":
       return pos(s.weightG) ? s.weightG : undefined;
     case "set_volume":
     case "session_volume":
-      return pos(s.weightG) && pos(s.reps) ? s.weightG * s.reps : undefined;
+      return pos(w) && pos(s.reps) ? w * s.reps : undefined;
     case "reps":
     case "session_reps":
       return pos(s.reps) ? s.reps : undefined;
@@ -89,21 +96,31 @@ export type Beaten = { kind: RecordKind; value: number; previous: number; /** -1
  * works them out: its best set (the first on a tie) or its total, strictly above the best. An exercise without
  * bests was never done, and a first workout sets none.
  */
-export function beaten(kind: ExerciseKind, sets: SetValues[], bests: Partial<Record<RecordKind, number>> | undefined): Beaten[] {
+export function beaten(
+  kind: ExerciseKind,
+  sets: SetValues[],
+  bests: Partial<Record<RecordKind, number>> | undefined,
+  bodyweightG?: number,
+): Beaten[] {
   const out: Beaten[] = [];
   for (const rk of recordKinds(kind)) {
     const prev = bests?.[rk];
-    const b = sessionBest(rk, sets);
+    const b = sessionBest(kind, rk, sets, bodyweightG);
     if (b && prev !== undefined && b.value > prev) out.push({ kind: rk, value: b.value, previous: prev, set: b.set });
   }
   return out;
 }
 
 /** A workout's value for a record kind and the set holding it; undefined when no set counts. */
-export function sessionBest(rk: RecordKind, sets: SetValues[]): { value: number; set: number } | undefined {
+export function sessionBest(
+  kind: ExerciseKind,
+  rk: RecordKind,
+  sets: SetValues[],
+  bodyweightG?: number,
+): { value: number; set: number } | undefined {
   let best: { value: number; set: number } | undefined;
   sets.forEach((s, j) => {
-    const v = setValue(rk, s);
+    const v = setValue(kind, rk, s, bodyweightG);
     if (v === undefined) return;
     if (summed(rk)) best = { value: (best?.value ?? 0) + v, set: -1 };
     else if (!best || v > best.value) best = { value: v, set: j };

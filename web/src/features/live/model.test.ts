@@ -150,6 +150,21 @@ describe("live workout", () => {
     expect(l.exercises.map((e) => e.exercise.id)).toEqual(["plank", "fly"]);
   });
 
+  it("counts the bodyweight in bodyweight exercises' volume, as the server does", () => {
+    const dips = ex("dips", "weighted_bodyweight"), chin = ex("chin", "assisted_bodyweight");
+    const l = run(
+      start("id", "u", t0),
+      { type: "addExercises", exercises: [dips, chin] },
+      { type: "updateSet", i: 0, j: 0, patch: { weightG: 10000, reps: 8 } },
+      { type: "toggleSet", i: 0, j: 0, now: t0 },
+      { type: "updateSet", i: 1, j: 0, patch: { weightG: 30000, reps: 6 } },
+      { type: "toggleSet", i: 1, j: 0, now: t0 },
+    );
+    expect(volumeOf(l)).toBe(10000 * 8);
+    expect(volumeOf(l, 80000)).toBe(90000 * 8 + 50000 * 6);
+    expect(volumeOf(l, 20000)).toBe(30000 * 8); // more assistance than bodyweight moves nothing
+  });
+
   it("builds the workout from the done sets and counts volume", () => {
     let l = start("id", "u", t0, routine);
     l = run(
