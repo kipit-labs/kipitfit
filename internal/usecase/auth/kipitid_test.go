@@ -224,3 +224,21 @@ func (r *syncAfterRead) GetUser(ctx context.Context, id string) (domain.User, er
 	r.fakeUsers.users[id] = synced
 	return u, err
 }
+
+// Someone of kipitid's world not on kipitfit yet isn't a member: no one makes them admin.
+func TestMakeAdminRefusesPerson(t *testing.T) {
+	ctx := context.Background()
+	c, users, _ := newKipitidService(t)
+	admin, _, err := c.SignInOIDC(ctx, ana)
+	if err != nil {
+		t.Fatal(err)
+	}
+	admin.IsAdmin = true
+	cy := person(t, users, "sub-cy", "Cy")
+	if err := c.MakeAdmin(ctx, admin, cy.ID); !errors.Is(err, domain.ErrNotFound) {
+		t.Errorf("MakeAdmin(person) = %v, want ErrNotFound", err)
+	}
+	if users.users[cy.ID].IsAdmin {
+		t.Error("the person is admin")
+	}
+}

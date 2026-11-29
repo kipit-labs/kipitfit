@@ -29,10 +29,18 @@ func (s *Service) Members(ctx context.Context, me domain.User) ([]Member, error)
 	return out, err
 }
 
-// MakeAdmin gives member id the admin's rights: inviting, and making others admin.
+// MakeAdmin gives member id the admin's rights: inviting, and making others admin. Someone of kipitid's world not on
+// kipitfit yet isn't a member.
 func (s *Service) MakeAdmin(ctx context.Context, me domain.User, id string) error {
 	if !me.IsAdmin {
 		return ErrNotAdmin
+	}
+	u, err := s.users.GetUser(ctx, id)
+	if err != nil {
+		return err
+	}
+	if !u.Joined() {
+		return domain.ErrNotFound
 	}
 	return s.users.SetAdmin(ctx, id, true)
 }
