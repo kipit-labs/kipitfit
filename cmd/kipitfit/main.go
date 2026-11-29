@@ -235,7 +235,8 @@ func wire(ctx context.Context, cfg config.Config, st *sqlite.Store, m domain.Med
 			}
 			return authSvc.FinishLinks(ctx)
 		}
-		services.Social, services.Poke = puller.Friends(soc), puller.Poke
+		services.Social = kipitid.Friends{Friends: puller.Friends(soc), Local: soc, People: st.People(cfg.OIDCIssuer)}
+		services.Poke = puller.Poke
 		go func() {
 			if err := app.sync(ctx); err != nil && ctx.Err() == nil {
 				log.Warn("kipitid's first sync", "err", err)

@@ -360,3 +360,29 @@ func TestJourneyKipitidHeldLink(t *testing.T) {
 		t.Errorf("linked as %+v", linked)
 	}
 }
+
+// A friendship from before kipitid with an account kipitid doesn't know (made here, never linked) is the app's alone:
+// either side removes it here.
+func TestJourneyKipitidRemoveLocalFriend(t *testing.T) {
+	alone := newTestApp(t, nil)
+	admin := alone.setUp(t)
+	ana := alone.join(t, admin, "ana@kipitfit.test", "Ana")
+	lo := alone.join(t, admin, "lo@kipitfit.test", "Lo")
+	anaID, loID := me(t, ana).ID, me(t, lo).ID
+	want(t, "lo asks ana", lo.do("PUT", "/api/social/friends/"+anaID, nil, nil), http.StatusOK)
+	k := clienttest.NewKipitid(t, "kipitfit", oidcSecret)
+	if err := alone.st.LinkSubject(context.Background(), anaID, k.URL, "sub-ana"); err != nil {
+		t.Fatal(err)
+	}
+	k.SetUser(kipitid.User{Subject: "sub-ana", Name: "Ana", Unit: "kg", Visibility: social.VisibilityFriends})
+	w := connectTo(t, k, alone.restarted(t, withOIDC(k.Provider, false)))
+	w.pull()
+	b := w.signInAgain("sub-ana")
+	if cs := connectionsOf(t, b); !slices.Equal(names(cs.Incoming), []string{"Lo"}) {
+		t.Fatalf("ana's = %+v", cs)
+	}
+	want(t, "ana declines lo", b.do("DELETE", "/api/social/friends/"+loID, nil, nil), http.StatusNoContent)
+	if cs := connectionsOf(t, b); len(cs.Incoming) != 0 {
+		t.Errorf("ana's = %+v", cs)
+	}
+}
