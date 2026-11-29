@@ -57,6 +57,9 @@ export function parseDuration(text: string): number | null | undefined {
 export const formatWhen = (iso: string) =>
   new Date(iso).toLocaleString(uiLanguage(), { weekday: "short", day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" });
 
+/** A recent moment, short enough for a list row: "Nov 29, 11:31 AM". */
+export const formatRecent = (iso: string) => new Date(iso).toLocaleString(uiLanguage(), { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
+
 /** Seconds as m:ss, or h:mm:ss from an hour. */
 export function formatDuration(s: number): string {
   const h = Math.floor(s / 3600);

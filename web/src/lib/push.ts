@@ -1,3 +1,5 @@
+import type { TFunction } from "i18next";
+
 import { api } from "@/lib/api";
 
 // This browser's side of Web Push, as in kipitiny: the service worker shows what the server sends (public/sw.js).
@@ -67,4 +69,12 @@ export function device(ua: string) {
             ? "Linux"
             : "";
   return { browser, os };
+}
+
+/** "Chrome on Android", in the UI language. */
+export function deviceLabel(t: TFunction, ua: string) {
+  if (!ua) return t("me.sessions.unknown");
+  const { browser: b, os } = device(ua);
+  const browser = b === "Browser" ? t("me.sessions.browser") : b;
+  return os ? t("me.sessions.device", { browser, os }) : browser;
 }

@@ -12,8 +12,8 @@ import { Section } from "@kipit-labs/kipitidy/section";
 
 import { api } from "@/lib/api";
 import { errorMessage } from "@/lib/errors";
-import { deviceName } from "@/lib/push";
-import { formatWhen } from "@/lib/units";
+import { deviceLabel } from "@/lib/push";
+import { formatRecent } from "@/lib/units";
 import { isCancelled, passkeysSupported } from "@/lib/webauthn";
 
 /** Passkeys that sign me in without the password; shown when the server can use them. */
@@ -43,7 +43,7 @@ export function Passkeys() {
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-medium">{p.name}</p>
                 <p className="truncate text-xs text-muted-foreground">
-                  {p.lastUsedAt ? t("me.passkeys.used", { when: formatWhen(p.lastUsedAt) }) : t("me.passkeys.unused")}
+                  {p.lastUsedAt ? t("me.passkeys.used", { when: formatRecent(p.lastUsedAt) }) : t("me.passkeys.unused")}
                 </p>
               </div>
               <ConfirmDialog
@@ -82,7 +82,7 @@ export function Passkeys() {
 function AddPasskey({ onDone }: { onDone: () => void }) {
   const { t } = useTranslation();
   const qc = useQueryClient();
-  const [name, setName] = useState(() => deviceName(navigator.userAgent));
+  const [name, setName] = useState(() => deviceLabel(t, navigator.userAgent));
   const [password, setPassword] = useState("");
   const add = useMutation({
     meta: { error: false },

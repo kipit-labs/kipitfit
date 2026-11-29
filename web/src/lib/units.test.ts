@@ -1,7 +1,7 @@
 import i18n from "i18next";
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
 
-import { formatDuration, formatKm, formatNumber, formatReps, formatWeight, parseDuration, parseKm, parseReps, parseWeight } from "./units";
+import { formatDuration, formatKm, formatRecent, formatNumber, formatReps, formatWeight, parseDuration, parseKm, parseReps, parseWeight } from "./units";
 
 // Formatting follows i18next's language, English until switched.
 beforeAll(() => i18n.init({ lng: "en", resources: {} }));
@@ -72,5 +72,14 @@ describe("durations and distances", () => {
   it("keeps kilometres in metres", () => {
     expect(parseKm("5,2")).toBe(5200);
     expect(formatKm(5200)).toBe("5.2");
+  });
+});
+
+describe("recent moments", () => {
+  it("leave out the weekday and year, in the UI language", async () => {
+    const at = new Date(2026, 10, 29, 11, 31).toISOString();
+    expect(formatRecent(at)).toBe("Nov 29, 11:31 AM");
+    await i18n.changeLanguage("fr");
+    expect(formatRecent(at)).toBe("29 nov., 11:31");
   });
 });

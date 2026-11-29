@@ -129,7 +129,8 @@
       "signOutOthers": "Se déconnecter partout ailleurs",
       "signedOut": "{{device}} déconnecté",
       "signedOutOthers": "Déconnecté partout ailleurs",
-      "failed": "Impossible de déconnecter cet appareil"
+      "failed": "Impossible de déconnecter cet appareil",
+      "browser": "Navigateur"
     },
     "passkeys": {
       "title": "Clés d'accès",

@@ -124,7 +124,8 @@
       "signOutOthers": "Sign out everywhere else",
       "signedOut": "Signed out of {{device}}",
       "signedOutOthers": "Signed out everywhere else",
-      "failed": "Couldn't sign that device out"
+      "failed": "Couldn't sign that device out",
+      "browser": "Browser"
     },
     "passkeys": {
       "title": "Passkeys",
