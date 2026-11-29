@@ -1,8 +1,9 @@
 import { defineConfig, devices } from "@playwright/test";
 
-// E2E_PORT moves the servers when 8092 is taken (another checkout running its tests); the mail one follows.
+// E2E_PORT moves the servers when 8092 is taken (another checkout running its tests); the mail and sign-in ones follow.
 const port = Number(process.env.E2E_PORT ?? 8092);
 const smtpPort = port - 5500;
+export const OIDC_PORT = port - 5400;
 export const SETUP_TOKEN = "e2e-setup-token";
 
 // UI tests drive the real app (Go binary, embedded build, SQLite) in a real browser: WebKit at phone size, as on the
@@ -27,6 +28,8 @@ export default defineConfig({
   webServer: [
     // A fake SMTP server: the emails the app sends land in e2e-mail/, for the tests to read (e2e/mail.ts).
     { command: `exec node e2e/smtp.mjs ${smtpPort}`, port: smtpPort, reuseExistingServer: false },
+    // A fake kipitid (e2e/oidc.mjs) to sign in at, next to passwords.
+    { command: `exec node e2e/oidc.mjs ${OIDC_PORT} http://localhost:${port}`, port: OIDC_PORT, reuseExistingServer: false },
     {
     command: "rm -rf e2e-data && exec ../bin/kipitfit",
     url: `http://localhost:${port}/api/health`,
@@ -44,6 +47,9 @@ export default defineConfig({
       KIPITFIT_SMTP_PORT: String(smtpPort),
       KIPITFIT_SMTP_SECURITY: "none",
       KIPITFIT_SMTP_FROM: "kipitfit <fit@e2e.test>",
+      KIPITFIT_OIDC_ISSUER: `http://localhost:${OIDC_PORT}`,
+      KIPITFIT_OIDC_CLIENT_ID: "kipitfit",
+      KIPITFIT_OIDC_CLIENT_SECRET: "e2e-oidc-secret-0123456789abcdef",
     },
   },
   ],
