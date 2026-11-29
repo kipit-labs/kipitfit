@@ -423,7 +423,10 @@
     "deleteDescription": "Its sets and records go. Later workouts' records are worked out again.",
     "deleteConfirm": "Delete",
     "deleteFailed": "Couldn't delete the workout",
-    "deleted": "Workout deleted"
+    "deleted": "Workout deleted",
+    "saveAsRoutine": "Save as routine",
+    "routineSaved": "Saved as the routine “{{name}}”",
+    "saveAsRoutineFailed": "Couldn't save it as a routine."
   },
   "visibility": {
     "legend": "Who can see it",

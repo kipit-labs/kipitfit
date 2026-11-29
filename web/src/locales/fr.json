@@ -433,7 +433,10 @@
     "deleteDescription": "Ses séries et ses records disparaissent. Les records des séances suivantes sont recalculés.",
     "deleteConfirm": "Supprimer",
     "deleteFailed": "Impossible de supprimer la séance",
-    "deleted": "Séance supprimée"
+    "deleted": "Séance supprimée",
+    "saveAsRoutine": "Enregistrer comme routine",
+    "routineSaved": "Enregistrée comme la routine « {{name}} »",
+    "saveAsRoutineFailed": "Impossible de l'enregistrer comme routine."
   },
   "visibility": {
     "legend": "Qui peut la voir",

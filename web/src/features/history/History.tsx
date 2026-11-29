@@ -1,5 +1,5 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ChevronLeft, History as HistoryIcon, Pencil, SearchX, Trash2, Trophy } from "lucide-react";
+import { ChevronLeft, ClipboardCopy, History as HistoryIcon, Pencil, SearchX, Trash2, Trophy } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Link, useLocation, useNavigate, useParams } from "react-router";
 import { toast } from "sonner";
@@ -144,6 +144,17 @@ export function WorkoutDetail() {
       toast.success(t("history.deleted"));
     },
   });
+  // A routine to train it again: your own workout, or one of a friend's you liked.
+  const copy = useMutation({
+    meta: { error: t("history.saveAsRoutineFailed") },
+    mutationFn: () => api.routineFromWorkout(id),
+    onSuccess: (r) => {
+      void qc.invalidateQueries({ queryKey: ["routines"] });
+      void qc.invalidateQueries({ queryKey: ["exercises"] });
+      toast.success(t("history.routineSaved", { name: r.name }));
+      navigate(`/routines/${r.id}`);
+    },
+  });
   if (w.isPending) return <Loading className="py-12" />;
   if (w.isError)
     return (
@@ -198,6 +209,12 @@ export function WorkoutDetail() {
             onConfirm={() => remove.mutate()}
           />
         </div>
+      )}
+      {signedIn && (
+        <Button variant="outline" className="w-full" loading={copy.isPending} onClick={() => copy.mutate()}>
+          <ClipboardCopy data-icon="inline-start" />
+          {t("history.saveAsRoutine")}
+        </Button>
       )}
       {startDialog}
       {d.notes && <p className="text-sm whitespace-pre-line">{d.notes}</p>}

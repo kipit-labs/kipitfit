@@ -305,6 +305,7 @@ export const api = {
   deleteExercise: (id: string) => send<void>("DELETE", `/exercises/${id}`),
   routines: () => request<{ folders: Folder[]; routines: Routine[] }>("/routines"),
   createRoutine: (b: RoutineInput) => send<Routine>("POST", "/routines", b),
+  routineFromWorkout: (workoutId: string) => send<Routine>("POST", `/workouts/${workoutId}/routine`, {}),
   updateRoutine: (id: string, b: RoutineInput) => send<Routine>("PUT", `/routines/${id}`, b),
   deleteRoutine: (id: string) => send<void>("DELETE", `/routines/${id}`),
   reorder: (b: { folders?: string[]; routines?: string[] }) => send<void>("PUT", "/routines/order", b),

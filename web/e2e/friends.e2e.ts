@@ -58,6 +58,15 @@ test("friends see each other's workouts once a request is accepted", async ({ pa
   await tab(bo, "Feed").click();
   await expect(bo.getByRole("link", { name: "1 comment" })).toBeVisible();
 
+  // He wants to train it too: her workout becomes a routine of his.
+  await bo.getByRole("link", { name: "1 comment" }).click();
+  await bo.getByRole("button", { name: "Save as routine" }).click();
+  await expect(bo.getByText("Saved as the routine “Ana's squats”")).toBeVisible();
+  await expect(bo.getByLabel("Routine name")).toHaveValue("Ana's squats");
+  await expect(bo.getByLabel("Weight, set 1")).toHaveValue("100");
+  await tab(bo, "Workout").click();
+  await expect(bo.getByRole("link", { name: /^Ana's squats/ })).toContainText("Barbell Squat");
+
   // Ana sees both on her workout, and may delete his comment.
   await tab(page, "Workout").click();
   await page.getByRole("link", { name: /^History/ }).click();

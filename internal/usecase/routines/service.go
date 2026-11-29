@@ -8,6 +8,7 @@ import (
 
 	"github.com/kipit-labs/kipitfit/internal/domain"
 	"github.com/kipit-labs/kipitfit/internal/usecase/exercises"
+	"github.com/kipit-labs/kipitfit/internal/usecase/workouts"
 )
 
 const (
@@ -20,10 +21,11 @@ const (
 type Service struct {
 	repo      domain.RoutineRepository
 	exercises *exercises.Service
+	workouts  *workouts.Service
 }
 
-func NewService(repo domain.RoutineRepository, ex *exercises.Service) *Service {
-	return &Service{repo: repo, exercises: ex}
+func NewService(repo domain.RoutineRepository, ex *exercises.Service, wk *workouts.Service) *Service {
+	return &Service{repo: repo, exercises: ex, workouts: wk}
 }
 
 // Routines are me's folders and routines, each in order.
