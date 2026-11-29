@@ -1,6 +1,7 @@
 package http
 
 import (
+	"encoding/base64"
 	"encoding/json"
 	"io"
 	"net/http"
@@ -135,5 +136,28 @@ func TestOIDCOff(t *testing.T) {
 	}
 	if w := do(a, "GET", "/api/auth/state", "", "", ""); strings.Contains(w.Body.String(), `"oidc"`) || !strings.Contains(w.Body.String(), `"localLogin":true`) {
 		t.Errorf("state = %s", w.Body)
+	}
+}
+
+// Forged callbacks count against the browser's address like wrong passwords: a stranger can't make the app redeem
+// bogus codes until the provider stops answering the app.
+func TestOIDCCallbackLimited(t *testing.T) {
+	srv, _, idp := oidcServer(t, false)
+	idp.SignIn(&clienttest.User{Subject: "sub-ana", Email: "ana@b.c"})
+	flow, _ := json.Marshal(map[string]string{"s": "forged", "n": "n", "v": strings.Repeat("v", 43), "r": "/"})
+	u, _ := url.Parse(srv.URL)
+	for i := range 10 {
+		b, want := newBrowser(), "oidc_expired"
+		if i%2 == 0 { // a sign-in cookie of their own, so the app redeems the code
+			b.Jar.SetCookies(u, []*http.Cookie{{Name: "kipitid_flow", Value: base64.RawURLEncoding.EncodeToString(flow), Path: client.CallbackPath}})
+			want = "oidc_refused"
+		}
+		at := browse(t, b, srv.URL+client.CallbackPath+"?"+url.Values{"state": {"forged"}, "code": {"bogus"}, "iss": {idp.URL}}.Encode())
+		if got := at.Query().Get("error"); got != want {
+			t.Fatalf("forged callback %d: %s, want %s", i, got, want)
+		}
+	}
+	if at := browse(t, newBrowser(), srv.URL+client.StartPath); at.Query().Get("error") != "too_many_attempts" {
+		t.Errorf("a sign-in after: landed on %s", at)
 	}
 }
