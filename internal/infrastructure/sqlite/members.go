@@ -132,11 +132,6 @@ func (s *Store) SettleLink(ctx context.Context, id string) error {
 	return affected(res, err)
 }
 
-func (s *Store) UnlinkSubject(ctx context.Context, id string) error {
-	res, err := s.db.NewUpdate().Model((*userRow)(nil)).Set("issuer = NULL").Set("subject = NULL").Where("id = ?", id).Exec(ctx)
-	return affected(res, err)
-}
-
 func (s *Store) DropCredentials(ctx context.Context, id string) error {
 	return s.db.RunInTx(ctx, nil, func(ctx context.Context, tx bun.Tx) error {
 		if _, err := tx.NewUpdate().Model((*userRow)(nil)).Set("password_hash = ''").Where("id = ?", id).Exec(ctx); err != nil {

@@ -2,6 +2,7 @@ package kipitid
 
 import (
 	"context"
+	"errors"
 	"log/slog"
 	"net/http"
 	"path/filepath"
@@ -16,15 +17,21 @@ import (
 	"github.com/kipit-labs/kipitfit/internal/infrastructure/sqlite"
 )
 
-// blocking holds the next /changes call, once armed, until the next friendship import is done.
+// blocking holds the next /changes call, once armed, until the next friendship import is done. It fails the next
+// failImports imports.
 type blocking struct {
 	held, released sync.Once
 	armed          bool
 	entered        chan struct{}
 	release        chan struct{}
+	failImports    int
 }
 
 func (b *blocking) RoundTrip(r *http.Request) (*http.Response, error) {
+	if b.failImports > 0 && strings.HasSuffix(r.URL.Path, "/import/friendships") {
+		b.failImports--
+		return nil, errors.New("kipitid is down")
+	}
 	if b.armed && strings.HasSuffix(r.URL.Path, "/changes") {
 		b.held.Do(func() {
 			close(b.entered)
@@ -40,6 +47,7 @@ func (b *blocking) RoundTrip(r *http.Request) (*http.Response, error) {
 
 type world struct {
 	k      *clienttest.Kipitid
+	c      *client.Client
 	st     *sqlite.Store
 	puller *client.Puller
 	hold   *blocking
@@ -58,7 +66,7 @@ func newWorld(t *testing.T) world {
 		HTTPClient: &http.Client{Transport: hold}}, nil)
 	puller := c.Puller(st.People(k.URL), st)
 	puller.Log = slog.New(slog.DiscardHandler)
-	return world{k: k, st: st, puller: puller, hold: hold}
+	return world{k: k, c: c, st: st, puller: puller, hold: hold}
 }
 
 func (w world) user(t *testing.T, subject string) domain.User {
@@ -116,5 +124,46 @@ func TestLinkDuringSyncKeepsFriendships(t *testing.T) {
 	}
 	if got := w.user(t, "sub-ana"); got.ID != ana.ID {
 		t.Errorf("sub-ana is %+v, not the account", got)
+	}
+}
+
+// A link kipitid didn't take holds: a friendship removed at kipitid meanwhile goes from the account by the sync, and
+// finishing the link later doesn't bring it back.
+func TestOwedLinkDoesNotBringBackRemovals(t *testing.T) {
+	ctx := t.Context()
+	w := newWorld(t)
+	for _, s := range []string{"sub-ana", "sub-bo"} {
+		w.k.SetUser(client.User{Subject: s, Name: s})
+	}
+	if err := w.k.Befriend("sub-bo", "sub-ana", true); err != nil {
+		t.Fatal(err)
+	}
+	if err := w.puller.Sync(ctx); err != nil {
+		t.Fatal(err)
+	}
+	bo := w.user(t, "sub-bo")
+	ana, _ := w.st.CreateUser(ctx, domain.User{Email: "ana@b.c", Name: "Ana", PasswordHash: "h"})
+	if err := w.st.LinkSubject(ctx, ana.ID, w.k.URL, "sub-ana"); err != nil {
+		t.Fatal(err)
+	}
+	k := Kipitid{Puller: w.puller}
+	w.hold.failImports = 1
+	if err := k.Linked(ctx, ana.ID); err == nil {
+		t.Fatal("kipitid down took the link")
+	}
+	if err := w.c.RemoveFriend(ctx, "sub-bo", "sub-ana"); err != nil {
+		t.Fatal(err)
+	}
+	if err := w.puller.Sync(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if err := k.Linked(ctx, ana.ID); err != nil {
+		t.Fatal(err)
+	}
+	if fs := w.k.Friendships(); len(fs) != 0 {
+		t.Errorf("kipitid's = %+v", fs)
+	}
+	if f, err := w.st.GetFriendship(ctx, ana.ID, bo.ID); err == nil {
+		t.Errorf("ana and bo = %+v", f)
 	}
 }
