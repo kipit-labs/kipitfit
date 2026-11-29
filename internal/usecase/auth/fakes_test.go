@@ -241,16 +241,6 @@ func (f *fakeUsers) SettleLink(_ context.Context, id string) error {
 	return nil
 }
 
-func (f *fakeUsers) UnlinkSubject(_ context.Context, id string) error {
-	u, ok := f.users[id]
-	if !ok {
-		return domain.ErrNotFound
-	}
-	u.Issuer, u.Subject = "", ""
-	f.users[id] = u
-	return nil
-}
-
 func (f *fakeUsers) DropCredentials(_ context.Context, id string) error {
 	u := f.users[id]
 	u.PasswordHash = ""

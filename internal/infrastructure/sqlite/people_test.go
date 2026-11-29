@@ -226,15 +226,6 @@ func TestLinkSubjectOverPerson(t *testing.T) {
 	if got, _ := s.GetUser(ctx, ana.ID); got.PasswordHash != "h" {
 		t.Errorf("linked, the password stays until dropped: %+v", got)
 	}
-	if err := s.UnlinkSubject(ctx, ana.ID); err != nil {
-		t.Fatal(err)
-	}
-	if got, _ := s.GetUser(ctx, ana.ID); got.Subject != "" || got.Issuer != "" || got.PasswordHash != "h" {
-		t.Errorf("unlinked = %+v", got)
-	}
-	if err := s.UnlinkSubject(ctx, "nobody"); !errors.Is(err, domain.ErrNotFound) {
-		t.Errorf("no one: %v", err)
-	}
 }
 
 // The people of a user's connections who aren't on kipitfit yet.

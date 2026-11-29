@@ -138,8 +138,6 @@ type UserRepository interface {
 	OwedLinks(ctx context.Context, issuer string) ([]User, error)
 	// SettleLink records that kipitid took the account's profile and friendships: the sync writes its profile again.
 	SettleLink(ctx context.Context, id string) error
-	// UnlinkSubject undoes LinkSubject: kipitid didn't take the account's friendships.
-	UnlinkSubject(ctx context.Context, id string) error
 	// DropCredentials removes a linked account's password and passkeys: the provider signs it in from now on.
 	DropCredentials(ctx context.Context, id string) error
 	// JoinUser gives a person of kipitid, signing in here for the first time, their email. ErrConflict if another

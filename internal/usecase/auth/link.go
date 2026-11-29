@@ -71,16 +71,6 @@ func (s *Service) link(ctx context.Context, u domain.User, id Identity, by strin
 	if err != nil {
 		return domain.User{}, "", err
 	}
-	if s.oidc.Kipitid != nil {
-		// kipitid must hold the account's friendships, or nobody could remove them: no link without them.
-		if err := s.finishLink(ctx, u.ID); err != nil {
-			s.log.Warn("kipitid didn't take the friendships of an account linking: not linked", "user", u.ID, "err", err)
-			if err := s.users.UnlinkSubject(ctx, u.ID); err != nil {
-				return domain.User{}, "", err
-			}
-			return domain.User{}, "", domain.ErrKipitid
-		}
-	}
 	if err := s.users.DropCredentials(ctx, u.ID); err != nil {
 		return domain.User{}, "", err
 	}
@@ -89,11 +79,14 @@ func (s *Service) link(ctx context.Context, u domain.User, id Identity, by strin
 		return domain.User{}, "", err
 	}
 	s.log.Info("account linked to the sign-in provider", "user", u.ID, "issuer", s.oidc.Provider, "subject", id.Subject, "by", by)
-	u.Issuer, u.Subject, u.PasswordHash = s.oidc.Provider, id.Subject, ""
+	if u, err = s.users.GetUser(ctx, u.ID); err != nil {
+		return domain.User{}, "", err
+	}
 	return s.startOIDCSession(ctx, u, id)
 }
 
-// finishLink sends kipitid the profile of the account id just linked, then its friendships, and settles the link.
+// finishLink sends kipitid the profile of the account id linked, then its friendships, and settles the link. Until
+// then the link holds (undone, the friendships it moved onto the account would go stale), and no session starts.
 // The profile goes first: kipitid's sync writes kipitid's back here, and the account's own visibility (stricter of
 // the two since the link) must not widen.
 func (s *Service) finishLink(ctx context.Context, id string) error {

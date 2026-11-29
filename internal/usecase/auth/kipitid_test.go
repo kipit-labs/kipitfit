@@ -126,8 +126,8 @@ func newLinkKipitid(t *testing.T) (*Service, *fakeUsers, *fakeKipitid) {
 	return c, users, k
 }
 
-// kipitid not taking the account's friendships fails the link, which keeps the account as it was: linking again
-// works.
+// kipitid not taking the account's profile or friendships keeps the link but starts no session: the sync keeps the
+// account current meanwhile, and the next sign-in at the provider finishes the link before any session starts.
 func TestLinkFailsAtKipitid(t *testing.T) {
 	ctx := context.Background()
 	c, users, k := newLinkKipitid(t)
@@ -136,12 +136,31 @@ func TestLinkFailsAtKipitid(t *testing.T) {
 	if _, _, err := c.LinkOIDC(ctx, bo, pw); !errors.Is(err, domain.ErrKipitid) {
 		t.Fatalf("link = %v", err)
 	}
-	if got := users.users[me.ID]; got.Subject != "" || got.PasswordHash == "" {
+	if got := users.users[me.ID]; got.Subject != bo.Subject || got.PasswordHash != "" || !got.LinkOwed {
 		t.Errorf("after the failed link: %+v", got)
 	}
+	sessions := func() int {
+		n := 0
+		for _, s := range users.sessions {
+			if s.UserID == me.ID {
+				n++
+			}
+		}
+		return n
+	}
+	if n := sessions(); n != 0 {
+		t.Errorf("%d sessions", n)
+	}
+	if _, _, err := c.SignInOIDC(ctx, bo); !errors.Is(err, domain.ErrKipitid) || sessions() != 0 {
+		t.Errorf("sign-in, kipitid down = %v, %d sessions", err, sessions())
+	}
 	k.err = nil
-	if u, _, err := c.LinkOIDC(ctx, bo, pw); err != nil || u.Subject != bo.Subject || users.users[me.ID].PasswordHash != "" {
-		t.Errorf("again = %+v, %v", u, err)
+	u, token, err := c.SignInOIDC(ctx, bo)
+	if err != nil || token == "" || u.ID != me.ID || users.users[me.ID].LinkOwed {
+		t.Errorf("sign-in = %+v, %v; %+v", u, err, users.users[me.ID])
+	}
+	if !slices.Equal(k.calls, []string{"profile " + me.ID, "linked " + me.ID}) {
+		t.Errorf("calls = %v", k.calls)
 	}
 }
 

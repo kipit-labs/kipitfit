@@ -116,7 +116,10 @@ kipitfit yet" in friends lists and the admin's members). Friend requests, accept
 name, language, unit and visibility (`PATCH /api/me`; plates and notifications stay here); both answer
 `kipitid_failed` (503) when kipitid doesn't take them. A ban or a sign-out everywhere at kipitid ends the sessions here,
 a deletion there deletes the user here. On its first sync kipitfit pushes the friendships between accounts already
-linked; linking an account later pushes its own, and a link kipitid refuses fails (`kipitid_failed`, try again).
+linked, then each one's profile; linking an account later pushes its profile, then its friendships (the person the
+sync had made for it gives way, their friendships moving onto the account). Until kipitid took them the sync keeps
+the account's profile and never makes its visibility wider. A link kipitid doesn't take holds but signs no one in
+(`kipitid_failed`): the next sign-in at kipitid finishes it first.
 Friend requests and accepts push to the browsers from the sync, wherever they were made (another app's too), unless
 older than 15 minutes (a snapshot storing old ones again). Deleting the account only leaves kipitfit: everything of
 yours here goes, but you stay a person of the world with your friendships (the account is kipitid's to delete). If

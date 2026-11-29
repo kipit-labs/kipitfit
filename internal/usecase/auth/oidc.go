@@ -58,8 +58,16 @@ func (s *Service) SignInOIDC(ctx context.Context, id Identity) (domain.User, str
 	return s.startOIDCSession(ctx, u, id)
 }
 
-// startOIDCSession signs u in as the provider said id: its groups decide admin.
+// startOIDCSession signs u in as the provider said id: its groups decide admin. A link kipitid didn't take yet is
+// finished first: kipitid must hold the account's friendships, or nobody could remove them.
 func (s *Service) startOIDCSession(ctx context.Context, u domain.User, id Identity) (domain.User, string, error) {
+	if s.oidc.Kipitid != nil && u.LinkOwed {
+		if err := s.finishLink(ctx, u.ID); err != nil {
+			s.log.Warn("kipitid didn't take the profile and friendships of a linked account: no session", "user", u.ID, "err", err)
+			return domain.User{}, "", domain.ErrKipitid
+		}
+		u.LinkOwed = false
+	}
 	if u.IsAdmin != id.Admin {
 		if err := s.users.SetAdmin(ctx, u.ID, id.Admin); err != nil {
 			return domain.User{}, "", err
