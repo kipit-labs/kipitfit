@@ -6,7 +6,7 @@ import { Button } from "@kipit-labs/kipitidy/button";
 import { IconTile } from "@kipit-labs/kipitidy/icon-tile";
 
 import type { ExerciseSummary } from "@/lib/api";
-import { equipmentIcon, mediaUrl } from "@/lib/exercises";
+import { equipmentIcon, exerciseName, mediaUrl } from "@/lib/exercises";
 
 // How long each frame (start, peak) shows.
 const frameMs = 900;
@@ -62,7 +62,7 @@ export function ExerciseFrames({ exercise: e, onFail }: { exercise: ExerciseSumm
         <img
           key={key}
           src={mediaUrl(key)}
-          alt={i === 0 ? e.name : ""}
+          alt={i === 0 ? exerciseName(e) : ""}
           aria-hidden={i !== 0}
           decoding="async"
           onError={() => {

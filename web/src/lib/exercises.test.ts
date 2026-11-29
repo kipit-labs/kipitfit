@@ -1,8 +1,8 @@
-import { describe, expect, it } from "vitest";
-import type { TFunction } from "i18next";
+import { afterEach, beforeAll, describe, expect, it } from "vitest";
+import i18n, { type TFunction } from "i18next";
 
 import type { ExerciseSummary } from "./api";
-import { categories, equipment, filterExercises, kinds, muscles } from "./exercises";
+import { categories, equipment, exerciseName, filterExercises, kinds, muscles } from "./exercises";
 import en from "@/locales/en.json";
 import fr from "@/locales/fr.json";
 
@@ -22,6 +22,19 @@ const labels: Record<string, string> = { "exercises.muscles.chest": "Pectoraux",
 const t = ((k: string) => labels[k] ?? k) as unknown as TFunction;
 const none = { q: "", muscle: "", equipment: "", category: "" };
 
+beforeAll(() => i18n.init({ lng: "en", resources: {} }));
+afterEach(() => i18n.changeLanguage("en"));
+
+describe("exerciseName", () => {
+  it("is the French name in French, when there is one", async () => {
+    const bench = ex("Barbell Bench Press - Medium Grip", { nameFr: "Développé couché à la barre" });
+    expect(exerciseName(bench)).toBe("Barbell Bench Press - Medium Grip");
+    await i18n.changeLanguage("fr");
+    expect(exerciseName(bench)).toBe("Développé couché à la barre");
+    expect(exerciseName(ex("Landmine Press"))).toBe("Landmine Press");
+  });
+});
+
 describe("filterExercises", () => {
   const list = [
     ex("Barbell Bench Press - Medium Grip"),
@@ -37,6 +50,15 @@ describe("filterExercises", () => {
   });
   it("matches translated muscle labels", () => {
     expect(names({ q: "pectoraux" })).toHaveLength(2);
+  });
+  it("matches both names, and sorts by the shown one", async () => {
+    const both = [ex("Barbell Squat", { nameFr: "Squat à la barre" }), ex("Barbell Deadlift", { nameFr: "Soulevé de terre à la barre" }), ex("Air Bike")];
+    const shown = (q: string) => filterExercises(both, { ...none, q }, t).map(exerciseName);
+    expect(shown("")).toEqual(["Air Bike", "Barbell Deadlift", "Barbell Squat"]);
+    await i18n.changeLanguage("fr");
+    expect(shown("")).toEqual(["Air Bike", "Soulevé de terre à la barre", "Squat à la barre"]);
+    expect(shown("souleve")).toEqual(["Soulevé de terre à la barre"]);
+    expect(shown("deadlift")).toEqual(["Soulevé de terre à la barre"]); // the English name still finds it
   });
   it("applies every filter", () => {
     expect(names({ muscle: "chest" })).toHaveLength(2);

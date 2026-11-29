@@ -61,7 +61,11 @@ func (s *Service) Card(ctx context.Context, id string) (domain.WorkoutCard, erro
 	for i, e := range w.Exercises {
 		sets += len(e.Sets)
 		if i < cardExercises && e.Exercise != nil {
-			exercises = append(exercises, e.Exercise.Name+" · "+plural(words.set, words.setsN, len(e.Sets)))
+			name := e.Exercise.Name
+			if owner.Language == "fr" && e.Exercise.NameFr != "" {
+				name = e.Exercise.NameFr
+			}
+			exercises = append(exercises, name+" · "+plural(words.set, words.setsN, len(e.Sets)))
 		}
 	}
 	if more := len(w.Exercises) - cardExercises; more > 0 {

@@ -17,6 +17,7 @@ import { errorMessage } from "@/lib/errors";
 import { ExercisePicker } from "@/features/exercises/ExercisePicker";
 import { Back } from "@/features/history/History";
 import { PageTitle } from "@/features/layout/Layout";
+import { exerciseName } from "@/lib/exercises";
 
 /** A name's pick: an exercise, or null for a new one. */
 type Pick = ExerciseSummary | null;
@@ -149,7 +150,7 @@ function Review({
                 <div className="min-w-0 flex-1">
                   <p className="truncate font-medium">{m.name}</p>
                   <p className="truncate text-sm text-muted-foreground">
-                    {pick ? t("import.as", { name: pick.name }) : t("import.new", { kind: t(`exercises.kinds.${m.kind}`) })}
+                    {pick ? t("import.as", { name: exerciseName(pick) }) : t("import.new", { kind: t(`exercises.kinds.${m.kind}`) })}
                     {" · "}
                     {t("import.sets", { count: m.sets })}
                   </p>

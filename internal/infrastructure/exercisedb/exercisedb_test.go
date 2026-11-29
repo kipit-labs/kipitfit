@@ -46,6 +46,11 @@ func TestLoad(t *testing.T) {
 	if !slugs["Barbell_Bench_Press_-_Medium_Grip"] {
 		t.Error("bench press missing")
 	}
+	for _, e := range exs {
+		if e.Slug == "Barbell_Bench_Press_-_Medium_Grip" && e.NameFr != "Développé couché à la barre" {
+			t.Errorf("bench press in French = %q", e.NameFr)
+		}
+	}
 	if (Dataset{}).Version() == "" {
 		t.Error("no version")
 	}

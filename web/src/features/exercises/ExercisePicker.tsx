@@ -8,7 +8,7 @@ import { Loading } from "@kipit-labs/kipitidy/loading";
 import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from "@kipit-labs/kipitidy/sheet";
 
 import type { ExerciseSummary } from "@/lib/api";
-import { equipment, exercisesQuery, filterExercises, muscles } from "@/lib/exercises";
+import { equipment, exerciseName, exercisesQuery, filterExercises, muscles } from "@/lib/exercises";
 
 import { ExerciseThumb } from "./ExerciseMedia";
 import { Filter, Paged, SearchField } from "./Exercises";
@@ -99,7 +99,7 @@ function Picker({ single, onPick }: { single?: boolean; onPick: (exercises: Exer
                   >
                     <ExerciseThumb exercise={e} />
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate font-medium">{e.name}</span>
+                      <span className="block truncate font-medium">{exerciseName(e)}</span>
                       <span className="block truncate text-xs text-muted-foreground">
                         {[...e.primaryMuscles.map((m) => t(`exercises.muscles.${m}`)), t(`exercises.equipment.${e.equipment}`)].join(" · ")}
                       </span>

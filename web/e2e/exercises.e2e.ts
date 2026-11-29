@@ -1,4 +1,4 @@
-import { expect, test } from "./fixtures";
+import { expect, tab, test } from "./fixtures";
 
 test("browse the library and create an exercise of your own", async ({ page, account: _ }) => {
   await page.getByRole("link", { name: /^Exercise library/ }).click();
@@ -19,4 +19,18 @@ test("browse the library and create an exercise of your own", async ({ page, acc
   await page.getByRole("button", { name: "Exercises" }).click();
   await page.getByRole("searchbox", { name: "Search exercises" }).fill("Landmine");
   await expect(page.getByRole("link", { name: /^Landmine Press/ })).toBeVisible();
+});
+
+test("in French, the library shows and finds French names", async ({ page, account: _ }) => {
+  await tab(page, "Me").click();
+  await page.getByRole("radio", { name: "Français" }).click();
+  await page.getByRole("navigation").getByRole("link", { name: "Séance", exact: true }).click();
+  await page.getByRole("link", { name: /^Bibliothèque d'exercices/ }).click();
+  const search = page.getByRole("searchbox", { name: "Rechercher un exercice" });
+  await search.fill("souleve terre");
+  await expect(page.getByRole("link", { name: /^Soulevé de terre à la barre/ })).toBeVisible();
+  // The English name still finds it.
+  await search.fill("barbell deadlift");
+  await page.getByRole("link", { name: /^Soulevé de terre à la barre/ }).click();
+  await expect(page.getByRole("heading", { name: "Soulevé de terre à la barre" })).toBeVisible();
 });

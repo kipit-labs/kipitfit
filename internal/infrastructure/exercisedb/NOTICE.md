@@ -7,3 +7,5 @@
 Trimmed to the fields kipitfit uses (no image paths), with category, equipment, force, level, mechanic and muscle
 values turned into snake_case keys (`body only` → `body_only`, `e-z curl bar` → `ez_curl_bar`, missing equipment →
 `none`, missing force or mechanic → empty). Names and instructions are unchanged.
+
+`names_fr.json` (slug → French name) is kipitfit's own translation of the names, under kipitfit's licence.

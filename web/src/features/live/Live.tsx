@@ -46,6 +46,7 @@ import { ExercisePicker } from "@/features/exercises/ExercisePicker";
 import { FinishSheet } from "./FinishSheet";
 import { RecordBadge } from "@/features/progress/RecordBadge";
 import { SetTypeMenu } from "./SetType";
+import { exerciseName } from "@/lib/exercises";
 
 const rpeChoices = [6, 6.5, 7, 7.5, 8, 8.5, 9, 9.5, 10];
 
@@ -210,14 +211,14 @@ function ExerciseCard({
       )}
     >
       <div className="flex items-center gap-2">
-        <Link to={`/exercises/${e.exercise.id}`} aria-label={e.exercise.name} className="shrink-0 rounded-lg">
+        <Link to={`/exercises/${e.exercise.id}`} aria-label={exerciseName(e.exercise)} className="shrink-0 rounded-lg">
           <ExerciseThumb exercise={e.exercise} />
         </Link>
         <div className="min-w-0 flex-1">
           {e.superset && !joinedAbove && (
             <p className="text-xs font-semibold text-primary">{t("routines.superset", { letter: e.superset })}</p>
           )}
-          <p className="truncate font-medium">{e.exercise.name}</p>
+          <p className="truncate font-medium">{exerciseName(e.exercise)}</p>
           {!joinedBelow && (
             <p className="text-xs text-muted-foreground">
               {restS ? t("live.restAfter", { time: formatDuration(restS) }) : t("live.noRest")}
@@ -226,7 +227,7 @@ function ExerciseCard({
         </div>
         <DropdownMenu modal={false}>
           <DropdownMenuTrigger asChild>
-            <Button variant="ghost" size="icon-sm" aria-label={t("routines.exerciseMenu", { name: e.exercise.name })}>
+            <Button variant="ghost" size="icon-sm" aria-label={t("routines.exerciseMenu", { name: exerciseName(e.exercise) })}>
               <MoreVertical />
             </Button>
           </DropdownMenuTrigger>
@@ -272,11 +273,11 @@ function ExerciseCard({
       <PlateSheet
         open={plates}
         onOpenChange={setPlates}
-        name={e.exercise.name}
+        name={exerciseName(e.exercise)}
         // The next set to lift, else the last.
         weightG={(e.sets.find((s) => !s.done) ?? e.sets[e.sets.length - 1])?.weightG}
       />
-      <div className="mt-3 space-y-1" role="table" aria-label={e.exercise.name}>
+      <div className="mt-3 space-y-1" role="table" aria-label={exerciseName(e.exercise)}>
         <div role="row" className={cn(cols, "text-center text-xs font-medium text-muted-foreground uppercase")}>
           <span role="columnheader">{t("sets.set")}</span>
           <span role="columnheader">{t("live.previous")}</span>

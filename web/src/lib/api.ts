@@ -104,6 +104,8 @@ export type ExerciseKind =
 export type ExerciseSummary = {
   id: string;
   name: string;
+  /** A library exercise's French name, when it has one: shown through exerciseName. */
+  nameFr?: string;
   kind: ExerciseKind;
   category: string;
   equipment: string;

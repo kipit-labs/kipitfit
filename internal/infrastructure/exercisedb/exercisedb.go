@@ -16,6 +16,11 @@ import (
 //go:embed exercises.json
 var data []byte
 
+// namesFr is kipitfit's French names of the exercises, by slug.
+//
+//go:embed names_fr.json
+var namesFr []byte
+
 // rules is bumped when Kind changes, so the library syncs again even though
 // the data did not.
 const rules = "1"
@@ -25,11 +30,11 @@ type Dataset struct{}
 
 // Version identifies the embedded data and mapping rules.
 func (Dataset) Version() string {
-	sum := sha256.Sum256(data)
+	sum := sha256.Sum256(append(append([]byte{}, data...), namesFr...))
 	return hex.EncodeToString(sum[:8]) + "-" + rules
 }
 
-// Load returns the library, each exercise with its Kind.
+// Load returns the library, each exercise with its Kind and French name.
 func (Dataset) Load() ([]domain.Exercise, error) {
 	var rows []struct {
 		Slug string `json:"slug"` // domain.Exercise keeps its own Slug out of JSON
@@ -38,10 +43,14 @@ func (Dataset) Load() ([]domain.Exercise, error) {
 	if err := json.Unmarshal(data, &rows); err != nil {
 		return nil, err
 	}
+	var fr map[string]string
+	if err := json.Unmarshal(namesFr, &fr); err != nil {
+		return nil, err
+	}
 	exs := make([]domain.Exercise, len(rows))
 	for i, r := range rows {
 		r.Exercise.Slug = r.Slug
-		r.Kind = Kind(r.Exercise)
+		r.Kind, r.NameFr = Kind(r.Exercise), fr[r.Slug]
 		exs[i] = r.Exercise
 	}
 	return exs, nil

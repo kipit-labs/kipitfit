@@ -93,6 +93,10 @@ func (s *Service) ImportPack(ctx context.Context, p domain.ParsedPack) (Imported
 	if len(p.Exercises) == 0 {
 		return Imported{}, errors.New("the pack has no exercises")
 	}
+	frNames, err := s.frenchNames()
+	if err != nil {
+		return Imported{}, err
+	}
 	var res Imported
 	exs := make([]domain.Exercise, len(p.Exercises))
 	var files []domain.PackFile
@@ -104,6 +108,9 @@ func (s *Service) ImportPack(ctx context.Context, p domain.ParsedPack) (Imported
 			}
 			e.Media = append(e.Media, f.Key)
 			files = append(files, f)
+		}
+		if e.NameFr == "" {
+			e.NameFr = frNames[normName(e.Name)]
 		}
 		exs[i] = e.Exercise
 	}
@@ -141,6 +148,22 @@ func (s *Service) ImportPack(ctx context.Context, p domain.ParsedPack) (Imported
 	}
 	res.Replaced, err = s.library.ReplaceLibrary(ctx, p.Pack, exs, repoint)
 	return res, err
+}
+
+// frenchNames are the built-in library's French names by normalised English
+// name, for the pack exercises named alike: packs ship none.
+func (s *Service) frenchNames() (map[string]string, error) {
+	builtin, err := s.dataset.Load()
+	if err != nil {
+		return nil, err
+	}
+	m := map[string]string{}
+	for _, e := range builtin {
+		if k := normName(e.Name); e.NameFr != "" && m[k] == "" {
+			m[k] = e.NameFr
+		}
+	}
+	return m, nil
 }
 
 // repoint matches each current library exercise the pack doesn't have to the

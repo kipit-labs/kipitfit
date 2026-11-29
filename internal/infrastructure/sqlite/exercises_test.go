@@ -28,15 +28,17 @@ func TestSyncLibrary(t *testing.T) {
 		t.Fatalf("list: %v %v", before, err)
 	}
 
-	// v2 renames bench and drops squat: same id, squat kept.
-	if _, err := s.SyncLibrary(ctx, "v2", []domain.Exercise{libraryRow("bench", "Bench Press (Barbell)")}); err != nil {
+	// v2 renames bench, names it in French and drops squat: same id, squat kept.
+	bench := libraryRow("bench", "Bench Press (Barbell)")
+	bench.NameFr = "Développé couché"
+	if _, err := s.SyncLibrary(ctx, "v2", []domain.Exercise{bench}); err != nil {
 		t.Fatal(err)
 	}
 	after, err := s.ListExercises(ctx, "")
 	if err != nil || len(after) != 2 {
 		t.Fatalf("after v2: %v %v", after, err)
 	}
-	if after[0].Name != "Bench Press (Barbell)" || after[0].ID != before[0].ID || after[0].Custom {
+	if after[0].Name != "Bench Press (Barbell)" || after[0].NameFr != "Développé couché" || after[0].ID != before[0].ID || after[0].Custom {
 		t.Errorf("bench after v2 = %+v, before %+v", after[0], before[0])
 	}
 	if after[0].Instructions != nil {
