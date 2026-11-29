@@ -1,7 +1,8 @@
 import { defineConfig, devices } from "@playwright/test";
 
-const port = 8092;
-const smtpPort = 2592;
+// E2E_PORT moves the servers when 8092 is taken (another checkout running its tests); the mail one follows.
+const port = Number(process.env.E2E_PORT ?? 8092);
+const smtpPort = port - 5500;
 export const SETUP_TOKEN = "e2e-setup-token";
 
 // UI tests drive the real app (Go binary, embedded build, SQLite) in a real browser: WebKit at phone size, as on the
