@@ -330,7 +330,8 @@ One PR stack per phase.
    picks kept for the next import, imported workouts private. Export built: a Hevy CSV and a JSON of everything.*
 8. **PWA polish** — Web Push for rest timer, kudos and comments; wake lock; offline app shell; install prompt.
    *Offline built: once opened, the app opens with no signal, shows the routines and data it last saw, and trains;
-   the screen stays on during a workout.*
+   the screen stays on during a workout. Install built: a card on Me until the app is installed, the browser's
+   prompt where there is one, Share › Add to Home Screen on iPhone.*
 
 ## UI kit
 

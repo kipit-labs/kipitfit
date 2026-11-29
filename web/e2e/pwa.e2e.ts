@@ -68,3 +68,25 @@ test("signing out forgets the kept data", async ({ page, account: _ }) => {
   const urls = await page.evaluate(async () => (await (await caches.open("api")).keys()).map((r) => new URL(r.url).pathname));
   expect(urls.filter((u) => u !== "/api/auth/state")).toEqual([]);
 });
+
+// Installed, the app opens full screen from the home screen, and on iPhone only then gets push notifications.
+test("Me invites to install the app", async ({ page, account: _, phone }) => {
+  await page.getByRole("link", { name: "Me" }).click();
+  const card = page.getByRole("region", { name: "Install the app" });
+  if (phone) {
+    // iPhone Safari has no install prompt: the card says how.
+    await expect(card).toContainText("tap Share, then Add to Home Screen");
+    return;
+  }
+  await expect(card).toHaveCount(0);
+  await page.evaluate(() => {
+    const e = Object.assign(new Event("beforeinstallprompt", { cancelable: true }), {
+      prompt: async () => void ((window as unknown as { prompted: boolean }).prompted = true),
+      userChoice: Promise.resolve({ outcome: "accepted" }),
+    });
+    window.dispatchEvent(e);
+  });
+  await card.getByRole("button", { name: "Install" }).click();
+  await expect(card).toHaveCount(0);
+  expect(await page.evaluate(() => (window as unknown as { prompted: boolean }).prompted)).toBe(true);
+});

@@ -567,5 +567,11 @@
     "exportCSV": "Workouts (CSV)",
     "exportJSON": "Everything (JSON)",
     "pickExercise": "Pick an exercise"
+  },
+  "install": {
+    "title": "Install the app",
+    "description": "Open kipitfit from your home screen, full screen, even with no signal.",
+    "ios": "In Safari, tap Share, then Add to Home Screen. Notifications on iPhone need it.",
+    "install": "Install"
   }
 }
