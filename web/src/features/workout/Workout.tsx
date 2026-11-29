@@ -5,6 +5,7 @@ import {
   ChevronDown,
   ChevronRight,
   ClipboardList,
+  Calculator,
   CloudAlert,
   CloudOff,
   FolderPlus,
@@ -133,6 +134,14 @@ export function Workout() {
         <div className="min-w-0 flex-1">
           <p className="font-medium">{t("workout.library")}</p>
           <p className="text-sm text-muted-foreground">{t("workout.libraryDescription")}</p>
+        </div>
+        <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+      </Link>
+      <Link to="/tools" className="mt-3 flex items-center gap-3 rounded-xl border bg-card p-4 transition-colors hover:bg-muted">
+        <IconTile icon={Calculator} />
+        <div className="min-w-0 flex-1">
+          <p className="font-medium">{t("tools.title")}</p>
+          <p className="text-sm text-muted-foreground">{t("tools.description")}</p>
         </div>
         <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden />
       </Link>

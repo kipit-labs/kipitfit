@@ -2,6 +2,7 @@ package domain
 
 import (
 	"context"
+	"slices"
 	"time"
 )
 
@@ -22,7 +23,41 @@ type User struct {
 	Language   string     `json:"language"`
 	Unit       Unit       `json:"unit"`
 	Visibility Visibility `json:"visibility"`
-	CreatedAt  time.Time  `json:"createdAt"`
+	// Plates are the bar and plates the user owns, nil for the standard set of their unit.
+	Plates    *Plates   `json:"plates"`
+	CreatedAt time.Time `json:"createdAt"`
+}
+
+// Plates are a bar's weight and the plate sizes on hand, in grams, heaviest
+// first; any number of each size.
+type Plates struct {
+	BarG    int   `json:"barG"`
+	PlatesG []int `json:"platesG"`
+}
+
+// Bounds of a plate set: a 100 kg bar, 20 sizes of at most 100 kg.
+const (
+	MaxBarG       = 100_000
+	MaxPlateSizes = 20
+	MaxPlateG     = 100_000
+)
+
+var ErrPlates = Coded(ErrInvalid, "plates_invalid", "a bar of 0 to 100 kg and 1 to 20 plate sizes of at most 100 kg")
+
+// Tidy checks p and sorts its sizes heaviest first, without repeats.
+func (p Plates) Tidy() (Plates, error) {
+	if p.BarG < 0 || p.BarG > MaxBarG || len(p.PlatesG) == 0 || len(p.PlatesG) > MaxPlateSizes {
+		return Plates{}, ErrPlates
+	}
+	sizes := slices.Clone(p.PlatesG)
+	for _, g := range sizes {
+		if g <= 0 || g > MaxPlateG {
+			return Plates{}, ErrPlates
+		}
+	}
+	slices.Sort(sizes)
+	slices.Reverse(sizes)
+	return Plates{BarG: p.BarG, PlatesG: slices.Compact(sizes)}, nil
 }
 
 type Session struct {
@@ -48,7 +83,7 @@ type UserRepository interface {
 	CreateUser(ctx context.Context, u User) (User, error)
 	GetUser(ctx context.Context, id string) (User, error)
 	GetUserByEmail(ctx context.Context, email string) (User, error)
-	// UpdateUser saves u's name, language, unit and visibility.
+	// UpdateUser saves u's name, language, unit, visibility and plates.
 	UpdateUser(ctx context.Context, u User) error
 
 	CreateSession(ctx context.Context, s Session) error

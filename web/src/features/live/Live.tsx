@@ -1,6 +1,7 @@
 import {
   ArrowDown,
   ArrowUp,
+  Calculator,
   Check,
   ChevronDown,
   Gauge,
@@ -30,6 +31,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import type { Unit } from "@/lib/api";
 import { useMe } from "@/lib/auth";
 import { useBodyweight } from "@/lib/measurements";
+import { PlateSheet } from "@/features/tools/PlateSheet";
 import { defaultRestS } from "@/lib/routines";
 import { fieldsOf, setLabels, setText, weightSign } from "@/lib/sets";
 import { formatDuration, formatKm, formatWeight, parseDuration, parseKm, parseWeight } from "@/lib/units";
@@ -175,6 +177,7 @@ function ExerciseCard({
   onSwap: () => void;
 }) {
   const { t } = useTranslation();
+  const [plates, setPlates] = useState(false);
   const e: LiveExercise = live.exercises[i];
   const kind = e.exercise.kind;
   const f = fieldsOf(kind);
@@ -244,6 +247,12 @@ function ExerciseCard({
               <Replace />
               {t("routines.replaceExercise")}
             </DropdownMenuItem>
+            {e.exercise.equipment === "barbell" && (
+              <DropdownMenuItem onSelect={() => setPlates(true)}>
+                <Calculator />
+                {t("tools.plates")}
+              </DropdownMenuItem>
+            )}
             <DropdownMenuSeparator />
             <DropdownMenuItem variant="destructive" onSelect={() => dispatch({ type: "removeExercise", i })}>
               <Trash2 />
@@ -259,6 +268,13 @@ function ExerciseCard({
         maxLength={1000}
         value={e.notes}
         onChange={(ev) => dispatch({ type: "exerciseNotes", i, notes: ev.target.value })}
+      />
+      <PlateSheet
+        open={plates}
+        onOpenChange={setPlates}
+        name={e.exercise.name}
+        // The next set to lift, else the last.
+        weightG={(e.sets.find((s) => !s.done) ?? e.sets[e.sets.length - 1])?.weightG}
       />
       <div className="mt-3 space-y-1" role="table" aria-label={e.exercise.name}>
         <div role="row" className={cn(cols, "text-center text-xs font-medium text-muted-foreground uppercase")}>

@@ -27,7 +27,7 @@ export function Layout() {
   const { t } = useTranslation();
   // The exercise library, the routine editor and the history are reached from the Workout tab.
   const path = useLocation().pathname;
-  const inLibrary = ["/exercises", "/routines", "/live", "/history", "/workouts"].some((p) => path.startsWith(p));
+  const inLibrary = ["/exercises", "/routines", "/live", "/history", "/workouts", "/tools"].some((p) => path.startsWith(p));
   const inMe = path.startsWith("/friends");
   const inProgress = path.startsWith("/measurements");
   const me = useMe();

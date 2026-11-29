@@ -19,6 +19,8 @@ type Profile struct {
 	Language   *string            `json:"language"`
 	Unit       *domain.Unit       `json:"unit"`
 	Visibility *domain.Visibility `json:"visibility"`
+	// Plates replace the plate set; null in JSON leaves it, so the standard set can't be asked back here.
+	Plates *domain.Plates `json:"plates"`
 }
 
 func (s *Service) UpdateMe(ctx context.Context, me domain.User, p Profile) (domain.User, error) {
@@ -45,6 +47,13 @@ func (s *Service) UpdateMe(ctx context.Context, me domain.User, p Profile) (doma
 			return domain.User{}, domain.ErrVisibility
 		}
 		me.Visibility = *p.Visibility
+	}
+	if p.Plates != nil {
+		plates, err := p.Plates.Tidy()
+		if err != nil {
+			return domain.User{}, err
+		}
+		me.Plates = &plates
 	}
 	return me, s.users.UpdateUser(ctx, me)
 }

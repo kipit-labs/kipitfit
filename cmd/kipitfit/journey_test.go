@@ -208,6 +208,14 @@ func TestJourneyAccounts(t *testing.T) {
 	if me.Unit != "lb" || me.Language != "fr" {
 		t.Errorf("profile = %+v", me)
 	}
+	var withPlates struct{ Plates *struct{ BarG int } }
+	want(t, "plates", ana.do("PATCH", "/api/me", map[string]any{"plates": map[string]any{"barG": 20412, "platesG": []int{20412, 2268}}}, nil), http.StatusOK)
+	ana.do("GET", "/api/me", nil, &withPlates)
+	if withPlates.Plates == nil || withPlates.Plates.BarG != 20412 {
+		t.Errorf("plates kept = %+v", withPlates.Plates)
+	}
+	want(t, "no plates", ana.do("PATCH", "/api/me", map[string]any{"plates": map[string]any{"barG": 20412, "platesG": []int{}}}, nil),
+		http.StatusBadRequest, "plates_invalid")
 	want(t, "invite as a member", ana.do("POST", "/api/admin/invites", map[string]string{"email": "bo@kipitfit.test"}, nil), http.StatusForbidden, "admin_only")
 
 	// A revoked invite no longer lets anyone in.

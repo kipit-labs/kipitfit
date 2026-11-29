@@ -139,7 +139,7 @@ summary, `card.png`, URLs from `KIPITFIT_APP_URL`), so chat apps show a preview.
 | POST | `/api/auth/logout` | none | Ends the session. |
 | POST | `/api/invites/accept` | invite token | `{token, name, password}`: creates the invited account and signs in. |
 | GET | `/api/me` | session | The signed-in user. |
-| PATCH | `/api/me` | session | `{name?, language?, unit?, visibility?}`: visibility (who sees your workouts) `private`, `friends` (the default) or `public`; language `""`, `en` or `fr`; unit `kg` or `lb`. |
+| PATCH | `/api/me` | session | `{name?, language?, unit?, visibility?, plates?}` (`plates` `{barG, platesG}`: the bar and plate sizes you own, `plates_invalid` outside a 0–100 kg bar and 1–20 sizes; `null` on the user is the standard set of their unit): visibility (who sees your workouts) `private`, `friends` (the default) or `public`; language `""`, `en` or `fr`; unit `kg` or `lb`. |
 | GET | `/api/admin/invites` | admin | Pending invites, newest first. |
 | POST | `/api/admin/invites` | admin | `{email}`: returns the invite with its `link`, shown only once. |
 | DELETE | `/api/admin/invites/{id}` | admin | Revokes an invite. |

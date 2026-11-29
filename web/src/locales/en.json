@@ -367,7 +367,8 @@
     "comment_too_long": "A comment is at most {{max}} characters.",
     "measurement_kind_invalid": "Unknown measurement.",
     "measurement_value_invalid": "That value is out of range.",
-    "measurement_date_invalid": "A measurement can't be in the future."
+    "measurement_date_invalid": "A measurement can't be in the future.",
+    "plates_invalid": "Pick a bar of 0 to 100 kg and at least one plate size."
   },
   "records": {
     "pr": "PR",
@@ -508,5 +509,27 @@
       "calf_l": "Left calf",
       "calf_r": "Right calf"
     }
+  },
+  "tools": {
+    "title": "Tools",
+    "description": "Plate calculator, warm-up sets and one-rep max.",
+    "plates": "Plate calculator",
+    "target": "Target",
+    "bar": "Bar: {{bar}}, then on each side:",
+    "perSide": "Plates on each side",
+    "left": "{{left}} can't be loaded with your plates.",
+    "underBar": "Lighter than the bar ({{bar}}).",
+    "warmup": "Warm-up sets",
+    "oneRepMax": "One-rep max",
+    "weight": "Weight",
+    "reps": "Reps",
+    "e1rm": "Estimated 1RM:",
+    "repMaxes": "Weight for each rep count",
+    "repsCount_one": "{{count}} rep",
+    "repsCount_other": "{{count}} reps",
+    "myPlates": "Your bar and plates",
+    "myPlatesDescription": "The calculator only loads plates you have.",
+    "barWeight": "Bar",
+    "sizes": "Plate sizes you have"
   }
 }

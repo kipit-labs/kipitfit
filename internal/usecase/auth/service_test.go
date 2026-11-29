@@ -6,6 +6,7 @@ import (
 	"io"
 	"log/slog"
 	"net/url"
+	"slices"
 	"testing"
 	"time"
 
@@ -148,8 +149,19 @@ func TestUpdateMe(t *testing.T) {
 	}
 	fr, lb, public := "fr", domain.UnitLb, domain.VisibilityPublic
 	u, err := c.UpdateMe(ctx, admin, Profile{Language: &fr, Unit: &lb, Visibility: &public})
-	if err != nil || u.Language != "fr" || u.Unit != lb || u.Visibility != public || u.Name != "Admin" {
+	if err != nil || u.Language != "fr" || u.Unit != lb || u.Visibility != public || u.Name != "Admin" || u.Plates != nil {
 		t.Fatalf("UpdateMe = %+v, %v", u, err)
+	}
+
+	// Plates come back heaviest first, once each; a set out of bounds is refused.
+	u, err = c.UpdateMe(ctx, u, Profile{Plates: &domain.Plates{BarG: 15000, PlatesG: []int{2500, 20000, 2500, 10000}}})
+	if err != nil || u.Plates == nil || u.Plates.BarG != 15000 || !slices.Equal(u.Plates.PlatesG, []int{20000, 10000, 2500}) {
+		t.Fatalf("plates = %+v, %v", u.Plates, err)
+	}
+	for _, p := range []domain.Plates{{BarG: 20000}, {BarG: -1, PlatesG: []int{1000}}, {BarG: 200_000, PlatesG: []int{1000}}, {BarG: 20000, PlatesG: []int{0}}} {
+		if _, err := c.UpdateMe(ctx, u, Profile{Plates: &p}); !errors.Is(err, domain.ErrPlates) {
+			t.Errorf("plates %+v: %v", p, err)
+		}
 	}
 }
 

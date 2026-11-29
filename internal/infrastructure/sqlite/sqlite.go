@@ -90,7 +90,7 @@ func (s *Store) GetUserByEmail(ctx context.Context, email string) (domain.User, 
 
 func (s *Store) UpdateUser(ctx context.Context, u domain.User) error {
 	row := newUserRow(u)
-	res, err := s.db.NewUpdate().Model(&row).Column("name", "language", "unit", "visibility").WherePK().Exec(ctx)
+	res, err := s.db.NewUpdate().Model(&row).Column("name", "language", "unit", "visibility", "plates").WherePK().Exec(ctx)
 	if err != nil {
 		return mapErr(err)
 	}
