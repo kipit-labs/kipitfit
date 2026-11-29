@@ -33,8 +33,8 @@ func TestJourneyWorkoutToRoutine(t *testing.T) {
 	}, nil), http.StatusOK)
 
 	want(t, "before they're friends", bo.do("POST", "/api/workouts/"+id+"/routine", map[string]any{}, nil), http.StatusNotFound)
-	want(t, "Bo asks", bo.do("PUT", "/api/friends/"+anaMe.ID, nil, nil), http.StatusOK)
-	want(t, "Ana accepts", ana.do("PUT", "/api/friends/"+boMe.ID, nil, nil), http.StatusOK)
+	want(t, "Bo asks", bo.do("PUT", "/api/social/friends/"+anaMe.ID, nil, nil), http.StatusOK)
+	want(t, "Ana accepts", ana.do("PUT", "/api/social/friends/"+boMe.ID, nil, nil), http.StatusOK)
 
 	type routine struct {
 		ID, Name  string

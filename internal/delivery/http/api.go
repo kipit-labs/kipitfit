@@ -9,6 +9,9 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/kipit-labs/kipitid/social"
+	"github.com/kipit-labs/kipitid/social/socialhttp"
+
 	"github.com/kipit-labs/kipitfit/internal/config"
 	"github.com/kipit-labs/kipitfit/internal/domain"
 	"github.com/kipit-labs/kipitfit/internal/usecase/auth"
@@ -20,12 +23,11 @@ import (
 	"github.com/kipit-labs/kipitfit/internal/usecase/push"
 	"github.com/kipit-labs/kipitfit/internal/usecase/records"
 	"github.com/kipit-labs/kipitfit/internal/usecase/routines"
-	"github.com/kipit-labs/kipitfit/internal/usecase/social"
 	"github.com/kipit-labs/kipitfit/internal/usecase/workouts"
 )
 
-// Codes the API itself answers with, next to domain.Codes; each needs a
-// translation under errors.<code> in web/src/locales.
+// Codes the API itself answers with, next to domain.Codes and social.Codes;
+// each needs a translation under errors.<code> in web/src/locales.
 var apiCodes = []string{"cross_origin", "too_many_attempts", "invalid_body", "not_found", "conflict", "invalid", "internal", "file_too_large"}
 
 // Services are the use cases the API serves.
@@ -40,8 +42,13 @@ type Services struct {
 	Records      *records.Service
 	Routines     *routines.Service
 	Social       *social.Service
+	// Interactions are the kudos and comments on workouts.
+	Interactions *social.Interactions
 	Workouts     *workouts.Service
 }
+
+// workoutItem is the route kudos and comments hang off.
+const workoutItem = "/api/workouts/{id}"
 
 type API struct {
 	auth         *auth.Service
@@ -53,7 +60,6 @@ type API struct {
 	push         *push.Service
 	records      *records.Service
 	routines     *routines.Service
-	social       *social.Service
 	workouts     *workouts.Service
 	cfg          config.Config
 	log          *slog.Logger
@@ -65,7 +71,7 @@ type API struct {
 
 func New(s Services, cfg config.Config, log *slog.Logger) *API {
 	a := &API{auth: s.Auth, exercises: s.Exercises, exports: s.Exports, imports: s.Imports, library: s.Library, measurements: s.Measurements, push: s.Push, records: s.Records, routines: s.Routines,
-		social: s.Social, workouts: s.Workouts, cfg: cfg, log: log, limiter: newFailLimiter(10, 15*time.Minute),
+		workouts: s.Workouts, cfg: cfg, log: log, limiter: newFailLimiter(10, 15*time.Minute),
 		mailIPs: newFailLimiter(30, time.Hour), mailTo: newFailLimiter(3, time.Hour)}
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /api/health", func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusNoContent) })
@@ -114,12 +120,7 @@ func New(s Services, cfg config.Config, log *slog.Logger) *API {
 	mux.HandleFunc("PUT /api/workouts/{id}", a.putWorkout)
 	mux.HandleFunc("DELETE /api/workouts/{id}", a.deleteWorkout)
 	mux.HandleFunc("POST /api/workouts/{id}/routine", a.routineFromWorkout)
-	mux.HandleFunc("PUT /api/workouts/{id}/kudos", a.giveKudos)
-	mux.HandleFunc("DELETE /api/workouts/{id}/kudos", a.takeKudos)
 	mux.HandleFunc("GET /api/workouts/{id}/card.png", a.cardPNG)
-	mux.HandleFunc("GET /api/workouts/{id}/comments", a.comments)
-	mux.HandleFunc("POST /api/workouts/{id}/comments", a.postComment)
-	mux.HandleFunc("DELETE /api/workouts/{id}/comments/{commentId}", a.deleteComment)
 	mux.HandleFunc("GET /api/feed", a.feed)
 	mux.HandleFunc("GET /api/measurements", a.listMeasurements)
 	mux.HandleFunc("POST /api/measurements", a.addMeasurement)
@@ -128,11 +129,13 @@ func New(s Services, cfg config.Config, log *slog.Logger) *API {
 	mux.HandleFunc("POST /api/import", a.runImport)
 	mux.HandleFunc("GET /api/export.csv", a.exportCSV)
 	mux.HandleFunc("GET /api/export.json", a.exportJSON)
-	mux.HandleFunc("GET /api/friends", a.listFriends)
-	mux.HandleFunc("PUT /api/friends/{id}", a.addFriend)
-	mux.HandleFunc("DELETE /api/friends/{id}", a.removeFriend)
-	mux.HandleFunc("GET /api/users/{id}", a.profile)
 	mux.HandleFunc("GET /api/users/{id}/workouts", a.userWorkouts)
+	so := socialhttp.Options{WriteError: func(w http.ResponseWriter, _ *http.Request, err error) { a.fail(w, err) }, CurrentUser: func(r *http.Request) (string, bool) {
+		u := user(r)
+		return u.ID, u.ID != ""
+	}}
+	socialhttp.Mount(mux, s.Social, so)
+	socialhttp.MountItems(mux, workoutItem, s.Interactions, s.Workouts.Item, so)
 	mux.HandleFunc("GET /api/stats", a.stats)
 	mux.HandleFunc("GET /api/previous", a.previous)
 	mux.HandleFunc("GET /api/bests", a.bests)
@@ -166,9 +169,14 @@ func withUser(ctx context.Context, u domain.User) context.Context {
 
 func (a *API) fail(w http.ResponseWriter, err error) {
 	var ce *domain.Error
+	var se *social.Error
 	switch {
 	case errors.As(err, &ce):
 		writeError(w, status(ce.Kind), ce.Code, ce.Msg, ce.Params)
+	case errors.As(err, &se):
+		writeError(w, status(se.Kind), se.Code, se.Msg, se.Params)
+	case errors.Is(err, domain.ErrUnauthorized): // the social rules' own, for a signed-out write
+		writeError(w, http.StatusUnauthorized, auth.ErrSignedOut.Code, auth.ErrSignedOut.Msg, nil)
 	case errors.Is(err, domain.ErrInvalid):
 		writeError(w, http.StatusBadRequest, "invalid", err.Error(), nil)
 	case errors.Is(err, domain.ErrNotFound):

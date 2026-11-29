@@ -6,6 +6,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/kipit-labs/kipitid/social"
+
 	"github.com/kipit-labs/kipitfit/internal/domain"
 	"github.com/kipit-labs/kipitfit/internal/ids"
 )
@@ -17,7 +19,7 @@ func TestOthersSeeVisibleWorkouts(t *testing.T) {
 	c := newEnv()
 	lift := c.byKind[domain.KindWeightReps]
 	start := time.Date(2026, 11, 20, 18, 0, 0, 0, time.UTC)
-	put := func(v domain.Visibility, i int, weight int) string {
+	put := func(v social.Visibility, i int, weight int) string {
 		t.Helper()
 		at := start.Add(time.Duration(i) * 24 * time.Hour)
 		id := ids.New()
@@ -28,7 +30,7 @@ func TestOthersSeeVisibleWorkouts(t *testing.T) {
 		}
 		return id
 	}
-	follows, private, public := put("", 0, 100000), put(domain.VisibilityPrivate, 1, 105000), put(domain.VisibilityPublic, 2, 110000)
+	follows, private, public := put("", 0, 100000), put(social.VisibilityPrivate, 1, 105000), put(social.VisibilityPublic, 2, 110000)
 	if _, err := c.PutWorkout(ctx, c.me, ids.New(), domain.Workout{Title: "W", Visibility: "everyone"}); !errors.Is(err, domain.ErrVisibility) {
 		t.Errorf("unknown visibility: %v", err)
 	}
@@ -93,7 +95,7 @@ func TestFeed(t *testing.T) {
 	c := newEnv()
 	lift := c.byKind[domain.KindWeightReps]
 	start := time.Date(2026, 11, 20, 18, 0, 0, 0, time.UTC)
-	put := func(u domain.User, v domain.Visibility, i int) string {
+	put := func(u domain.User, v social.Visibility, i int) string {
 		t.Helper()
 		at := start.Add(time.Duration(i) * time.Hour)
 		id := ids.New()
@@ -105,12 +107,12 @@ func TestFeed(t *testing.T) {
 		return id
 	}
 	put(c.friend, "", 0)
-	put(c.friend, domain.VisibilityPrivate, 1)
-	put(c.me, domain.VisibilityPublic, 2)
-	put(c.stranger, domain.VisibilityPublic, 3)
+	put(c.friend, social.VisibilityPrivate, 1)
+	put(c.me, social.VisibilityPublic, 2)
+	put(c.stranger, social.VisibilityPublic, 3)
 	shared := []string{}
 	for i := range workoutsPage + 1 {
-		shared = append(shared, put(c.friend, domain.VisibilityPublic, 10+i))
+		shared = append(shared, put(c.friend, social.VisibilityPublic, 10+i))
 	}
 	page, err := c.Feed(ctx, c.me, "")
 	if err != nil {

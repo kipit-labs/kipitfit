@@ -46,11 +46,11 @@ func TestJourneyPush(t *testing.T) {
 	subscribe(t, bo, phone)
 	subscribe(t, bo, laptop)
 
-	want(t, "Ana asks", ana.do("PUT", "/api/friends/"+boMe.ID, nil, nil), http.StatusOK)
+	want(t, "Ana asks", ana.do("PUT", "/api/social/friends/"+boMe.ID, nil, nil), http.StatusOK)
 	if got := titles(app.sentPushes()); !slices.Equal(got, []string{laptop + " Ana vous demande en ami", phone + " Ana vous demande en ami"}) {
 		t.Fatalf("friend request pushes = %v", got)
 	}
-	want(t, "Bo accepts", bo.do("PUT", "/api/friends/"+anaMe.ID, nil, nil), http.StatusOK)
+	want(t, "Bo accepts", bo.do("PUT", "/api/social/friends/"+anaMe.ID, nil, nil), http.StatusOK)
 	if got := app.sentPushes(); len(got) != 0 {
 		t.Errorf("Ana has no browser, yet: %v", got)
 	}

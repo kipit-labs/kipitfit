@@ -9,6 +9,8 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"github.com/kipit-labs/kipitid/social"
+
 	"github.com/kipit-labs/kipitfit/internal/domain"
 )
 
@@ -19,7 +21,7 @@ type Profile struct {
 	Name       *string            `json:"name"`
 	Language   *string            `json:"language"`
 	Unit       *domain.Unit       `json:"unit"`
-	Visibility *domain.Visibility `json:"visibility"`
+	Visibility *social.Visibility `json:"visibility"`
 	// Plates replace the plate set; null in JSON leaves it, so the standard set can't be asked back here.
 	Plates *domain.Plates `json:"plates"`
 	// PushMuted replaces the notification kinds turned off.

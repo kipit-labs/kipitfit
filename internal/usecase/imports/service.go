@@ -9,6 +9,8 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"github.com/kipit-labs/kipitid/social"
+
 	"github.com/kipit-labs/kipitfit/internal/domain"
 	"github.com/kipit-labs/kipitfit/internal/ids"
 	"github.com/kipit-labs/kipitfit/internal/usecase/exercises"
@@ -242,7 +244,7 @@ func workout(iw domain.ImportedWorkout, target map[string]domain.Exercise) (doma
 		title = iw.StartedAt.Format("2006-01-02")
 	}
 	w := domain.Workout{Title: title, Notes: cut(iw.Notes, domain.MaxNotes), StartedAt: iw.StartedAt, EndedAt: iw.EndedAt,
-		Visibility: domain.VisibilityPrivate}
+		Visibility: social.VisibilityPrivate}
 	if w.EndedAt.Before(w.StartedAt) || w.EndedAt.Sub(w.StartedAt) > maxWorkoutLength {
 		w.EndedAt = w.StartedAt
 	}

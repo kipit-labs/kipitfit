@@ -4,9 +4,8 @@ import (
 	"context"
 	"time"
 
+	"github.com/kipit-labs/kipitid/social"
 	"github.com/uptrace/bun"
-
-	"github.com/kipit-labs/kipitfit/internal/domain"
 )
 
 // friendshipRow is one per pair, the lower id first.
@@ -27,32 +26,40 @@ func pair(a, b string) (string, string) {
 	return b, a
 }
 
-func (r friendshipRow) domain() domain.Friendship {
+// stamp is a time as the store keeps it.
+func stamp(t time.Time) time.Time { return t.UTC().Truncate(time.Microsecond) }
+
+func (r friendshipRow) social() social.Friendship {
 	addressee := r.UserA
 	if r.RequestedBy == r.UserA {
 		addressee = r.UserB
 	}
-	return domain.Friendship{RequesterID: r.RequestedBy, AddresseeID: addressee, Accepted: r.AcceptedAt != nil, CreatedAt: r.CreatedAt}
+	return social.Friendship{RequesterID: r.RequestedBy, AddresseeID: addressee, Accepted: r.AcceptedAt != nil, CreatedAt: r.CreatedAt}
 }
 
-func (s *Store) GetFriendship(ctx context.Context, a, b string) (domain.Friendship, error) {
+func (s *Store) GetPerson(ctx context.Context, id string) (social.Person, social.Visibility, error) {
+	u, err := s.GetUser(ctx, id)
+	return u.Person(), u.Visibility, err
+}
+
+func (s *Store) GetFriendship(ctx context.Context, a, b string) (social.Friendship, error) {
 	var r friendshipRow
 	ua, ub := pair(a, b)
 	if err := s.db.NewSelect().Model(&r).Where("user_a = ? AND user_b = ?", ua, ub).Scan(ctx); err != nil {
-		return domain.Friendship{}, mapErr(err)
+		return social.Friendship{}, mapErr(err)
 	}
-	return r.domain(), nil
+	return r.social(), nil
 }
 
-func (s *Store) CreateFriendship(ctx context.Context, f domain.Friendship) error {
+func (s *Store) CreateFriendship(ctx context.Context, f social.Friendship) error {
 	ua, ub := pair(f.RequesterID, f.AddresseeID)
-	_, err := s.db.NewInsert().Model(&friendshipRow{UserA: ua, UserB: ub, RequestedBy: f.RequesterID, CreatedAt: now()}).Exec(ctx)
+	_, err := s.db.NewInsert().Model(&friendshipRow{UserA: ua, UserB: ub, RequestedBy: f.RequesterID, CreatedAt: stamp(f.CreatedAt)}).Exec(ctx)
 	return mapErr(err)
 }
 
-func (s *Store) AcceptFriendship(ctx context.Context, requesterID, addresseeID string) error {
+func (s *Store) AcceptFriendship(ctx context.Context, requesterID, addresseeID string, at time.Time) error {
 	ua, ub := pair(requesterID, addresseeID)
-	res, err := s.db.NewUpdate().Model((*friendshipRow)(nil)).Set("accepted_at = ?", now()).
+	res, err := s.db.NewUpdate().Model((*friendshipRow)(nil)).Set("accepted_at = ?", stamp(at)).
 		Where("user_a = ? AND user_b = ? AND requested_by = ? AND accepted_at IS NULL", ua, ub, requesterID).Exec(ctx)
 	return affected(res, err)
 }
@@ -63,7 +70,7 @@ func (s *Store) DeleteFriendship(ctx context.Context, a, b string) error {
 	return affected(res, err)
 }
 
-func (s *Store) ListConnections(ctx context.Context, userID string) ([]domain.Connection, error) {
+func (s *Store) ListConnections(ctx context.Context, userID string) ([]social.Connection, error) {
 	var rows []struct {
 		friendshipRow
 		ID   string `bun:"id"`
@@ -73,13 +80,13 @@ func (s *Store) ListConnections(ctx context.Context, userID string) ([]domain.Co
 		Join("JOIN users AS u ON u.id = CASE WHEN f.user_a = ? THEN f.user_b ELSE f.user_a END", userID).
 		ColumnExpr("f.*, u.id, u.name").
 		Where("? IN (f.user_a, f.user_b)", userID).
-		OrderExpr("u.name, u.id").Scan(ctx, &rows)
+		OrderExpr("COALESCE(f.accepted_at, f.created_at) DESC, u.id").Scan(ctx, &rows)
 	if err != nil {
 		return nil, mapErr(err)
 	}
-	out := make([]domain.Connection, len(rows))
+	out := make([]social.Connection, len(rows))
 	for i, r := range rows {
-		c := domain.Connection{User: domain.Person{ID: r.ID, Name: r.Name}, Relation: r.domain().RelationFor(userID), Since: r.CreatedAt}
+		c := social.Connection{Person: social.Person{ID: r.ID, Name: r.Name}, Relation: r.social().RelationFor(userID), Since: r.CreatedAt}
 		if r.AcceptedAt != nil {
 			c.Since = *r.AcceptedAt
 		}

@@ -228,7 +228,7 @@ simplest for a reorderable editor; `PUT /api/routines/order` reorders folders an
 | GET | `/api/stats?from=` | built: each workout since `from` (at most 400 days back) in figures — times, volume, sets, working sets per primary muscle; the phone buckets them into its own weeks and days, so time zones stay on the phone |
 | GET POST DELETE | `/api/measurements` | built: body measurements; lengths show in cm, or inches for lb accounts |
 | GET | `/api/feed?after=` | built: friends' visible workouts, 20 a page |
-| PUT DELETE | `/api/friends/{id}` · `/api/workouts/{id}/kudos` | built: request/accept, unfriend; kudos |
+| PUT DELETE | `/api/social/friends/{id}` · `/api/workouts/{id}/kudos` | built (kipitid `social` module): request/accept, unfriend; kudos |
 | GET POST DELETE | `/api/workouts/{id}/comments` | built: a comment goes away by its author or the workout's owner |
 | POST | `/api/import/preview` → `/api/import` (multipart) | built: parse and propose exercise matches; then the app sends the file again with the changed picks. Stateless: nothing staged, only the mapping is kept for the next import |
 | GET | `/api/export.csv` · `/api/export.json` | built: your workouts as a Hevy CSV (what Hevy, Strong and the import read), or everything as JSON |

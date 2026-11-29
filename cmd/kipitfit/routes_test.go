@@ -2,8 +2,11 @@ package main
 
 import (
 	"net/http"
+	"slices"
 	"strings"
 	"testing"
+
+	"github.com/kipit-labs/kipitid/social/socialhttp"
 )
 
 type access int
@@ -77,21 +80,31 @@ var routeAccess = map[string]access{
 	"POST /api/import":                               member,
 	"GET /api/export.csv":                            member,
 	"GET /api/export.json":                           member,
-	"GET /api/friends":                               member,
-	"PUT /api/friends/{id}":                          member,
-	"DELETE /api/friends/{id}":                       member,
+	"GET /api/social/connections":                    member,
+	"PUT /api/social/friends/{id}":                   member,
+	"DELETE /api/social/friends/{id}":                member,
 	"GET /api/push":                                  member,
 	"PUT /api/push/subscription":                     member,
 	"DELETE /api/push/subscription":                  member,
 	"PUT /api/push/rest":                             member,
 	"DELETE /api/push/rest":                          member,
-	"GET /api/users/{id}":                            optional,
+	"GET /api/social/people/{id}":                    optional,
 	"GET /api/users/{id}/workouts":                   optional,
 	"GET /api/stats":                                 member,
 	"GET /api/previous":                              member,
 	"GET /api/bests":                                 member,
 	"GET /api/media/{key...}":                        member,
 	"GET /api/library":                               member,
+}
+
+// The social module's routes are all listed, so one it adds can't go
+// unchecked.
+func TestSocialRoutesListed(t *testing.T) {
+	for _, route := range append(slices.Clone(socialhttp.Routes), socialhttp.ItemRoutes("/api/workouts/{id}")...) {
+		if _, ok := routeAccess[route]; !ok {
+			t.Errorf("routeAccess lacks %s", route)
+		}
+	}
 }
 
 func path(pattern string) string {

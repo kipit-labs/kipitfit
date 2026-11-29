@@ -3,6 +3,7 @@ package sqlite
 import (
 	"time"
 
+	"github.com/kipit-labs/kipitid/social"
 	"github.com/uptrace/bun"
 
 	"github.com/kipit-labs/kipitfit/internal/domain"
@@ -20,7 +21,7 @@ type userRow struct {
 	IsAdmin      bool
 	Language     string
 	Unit         domain.Unit
-	Visibility   domain.Visibility
+	Visibility   social.Visibility
 	Plates       *domain.Plates    `bun:"plates,type:json"`
 	PushMuted    []domain.PushKind `bun:"push_muted,type:json"`
 	CreatedAt    time.Time
@@ -212,7 +213,7 @@ type workoutRow struct {
 	StartedAt  time.Time
 	EndedAt    time.Time
 	VolumeG    int               `bun:"volume_g"`
-	Visibility domain.Visibility `bun:"visibility,nullzero"`
+	Visibility social.Visibility `bun:"visibility,nullzero"`
 	CreatedAt  time.Time
 	UpdatedAt  time.Time
 	Exercises  []workoutExerciseRow `bun:"rel:has-many,join:id=workout_id"`

@@ -47,10 +47,10 @@ func TestJourneyMeasurements(t *testing.T) {
 	// The weigh-in of the day counts in a weighted dip's volume, for Ana only: Bo would read it off volume ÷ reps.
 	var anaMe struct{ ID string }
 	ana.do("GET", "/api/me", nil, &anaMe)
-	want(t, "Bo asks", bo.do("PUT", "/api/friends/"+anaMe.ID, nil, nil), http.StatusOK)
+	want(t, "Bo asks", bo.do("PUT", "/api/social/friends/"+anaMe.ID, nil, nil), http.StatusOK)
 	var boMe struct{ ID string }
 	bo.do("GET", "/api/me", nil, &boMe)
-	want(t, "Ana accepts", ana.do("PUT", "/api/friends/"+boMe.ID, nil, nil), http.StatusOK)
+	want(t, "Ana accepts", ana.do("PUT", "/api/social/friends/"+boMe.ID, nil, nil), http.StatusOK)
 	dip := libraryExercise(t, ana, "Weighted Bench Dip")
 	at := day.AddDate(0, 0, 7).Add(10 * time.Hour) // the 81 kg weigh-in's day
 	id := ids.New()

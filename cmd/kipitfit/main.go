@@ -12,6 +12,8 @@ import (
 	"time"
 	_ "time/tzdata" // the phone's zone for imports, wherever the server runs
 
+	"github.com/kipit-labs/kipitid/social"
+
 	"github.com/kipit-labs/kipitfit/internal/config"
 	httpdelivery "github.com/kipit-labs/kipitfit/internal/delivery/http"
 	"github.com/kipit-labs/kipitfit/internal/domain"
@@ -33,7 +35,6 @@ import (
 	"github.com/kipit-labs/kipitfit/internal/usecase/push"
 	"github.com/kipit-labs/kipitfit/internal/usecase/records"
 	"github.com/kipit-labs/kipitfit/internal/usecase/routines"
-	"github.com/kipit-labs/kipitfit/internal/usecase/social"
 	"github.com/kipit-labs/kipitfit/internal/usecase/workouts"
 	"github.com/kipit-labs/kipitfit/web"
 )
@@ -156,8 +157,10 @@ func wire(ctx context.Context, cfg config.Config, st *sqlite.Store, m domain.Med
 	ex := exercises.NewService(st)
 	rec := records.NewService(st, st, ex)
 	ps := push.NewService(st, st, st, sender, cfg.AppURL, log)
-	soc := social.NewService(st, st, ps)
-	wk := workouts.NewService(st, st, st, ogimage.Renderer{}, ex, rec, soc, ps)
+	// The social rules write through these, which push kudos, comments and friend requests once stored.
+	soc := social.NewService(push.Friendships{Repo: st, Push: ps}, time.Now)
+	inter := social.NewInteractions(soc, push.Interactions{InteractionRepo: st, Push: ps, Workouts: st})
+	wk := workouts.NewService(st, st, st, ogimage.Renderer{}, ex, rec, soc, inter)
 	rt, ms := routines.NewService(st, ex, wk), measurements.NewService(st)
 	mux := http.NewServeMux()
 	api := httpdelivery.New(httpdelivery.Services{
@@ -171,6 +174,7 @@ func wire(ctx context.Context, cfg config.Config, st *sqlite.Store, m domain.Med
 		Records:      rec,
 		Routines:     rt,
 		Social:       soc,
+		Interactions: inter,
 		Workouts:     wk,
 	}, cfg, log)
 	mux.Handle("/api/", api)
