@@ -29,11 +29,17 @@ test("a Hevy history is imported, its exercises matched, and not twice", async (
   const squat = page.getByRole("listitem", { name: "Squat (Barbell)" });
   await expect(squat).toContainText("As Barbell Squat");
   await squat.getByRole("button", { name: "Change what Squat (Barbell) is imported as" }).click();
+  await page.getByRole("menuitem", { name: "Pick an exercise" }).click();
   const picker = page.getByRole("dialog", { name: "Replace exercise" });
   await picker.getByRole("searchbox", { name: "Search exercises" }).fill("Front Barbell Squat");
   await picker.getByRole("button", { name: /^Front Barbell Squat Quadriceps ·/ }).click();
   await expect(picker).toBeHidden();
   await expect(squat).toContainText("As Front Barbell Squat");
+
+  // The bench becomes an exercise of its own.
+  await bench.getByRole("button", { name: "Change what Bench Press (Barbell) is imported as" }).click();
+  await page.getByRole("menuitem", { name: "Import as a new exercise" }).click();
+  await expect(bench).toContainText("New exercise · Weight and reps · 2 sets");
 
   await page.getByRole("button", { name: "Import 2 workouts" }).click();
   await expect(page.getByText("2 workouts imported")).toBeVisible();
@@ -48,5 +54,6 @@ test("a Hevy history is imported, its exercises matched, and not twice", async (
   await expect(page.getByText("2 are already in your history: they are skipped.")).toBeVisible();
   await expect(squat).toContainText("As Front Barbell Squat");
   await expect(page.getByRole("listitem", { name: "Zercher Carry" })).toContainText("As Zercher Carry");
+  await expect(bench).toContainText("As Bench Press (Barbell)");
   await expect(page.getByRole("button", { name: "Nothing new to import" })).toBeDisabled();
 });

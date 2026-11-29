@@ -172,9 +172,36 @@ func TestMatchQualified(t *testing.T) {
 		{ID: "decline", Name: "Decline Barbell Bench Press"},
 		{ID: "flat", Name: "Barbell Bench Press - Medium Grip"},
 		{ID: "wide", Name: "Wide-Grip Barbell Bench Press"},
+		{ID: "deadlift", Name: "Barbell Deadlift"},
+		{ID: "rdl", Name: "Romanian Deadlift"},
+		{ID: "scapular", Name: "Scapular Pull-Up"},
+		{ID: "pullups", Name: "Pullups"},
+		{ID: "incline-barbell", Name: "Barbell Incline Bench Press - Medium Grip"},
+		{ID: "incline-dumbbell", Name: "Incline Dumbbell Press"},
+		{ID: "leg-press", Name: "Leg Press"},
+		{ID: "smith-press", Name: "Smith Machine Leg Press"},
+		{ID: "row", Name: "Seated Cable Rows"},
+		{ID: "band-raise", Name: "Lateral Raise - With Bands"},
+		{ID: "side-raise", Name: "Side Lateral Raise"},
 	}, nil)
+	for name, want := range map[string]string{
+		"Romanian Deadlift (Barbell)":       "rdl",              // the equipment counts less than the lift
+		"Pull Up":                           "pullups",          // the same words, spaced otherwise
+		"Deadlift (Barbell)":                "deadlift",         // the same words, reordered
+		"Incline Bench Press (Dumbbell)":    "incline-dumbbell", // not another equipment's
+		"Leg Press (Machine)":               "leg-press",        // "machine" says little
+		"Seated Cable Row - V Grip (Cable)": "row",              // its qualifier optional
+	} {
+		if e, ok := m.match(name); !ok || e.ID != want {
+			t.Errorf("%s matched %+v", name, e)
+		}
+	}
 	if e, ok := m.match("Bench Press (Barbell)"); !ok || e.ID != "flat" {
 		t.Errorf("matched %+v", e)
+	}
+	// The bands' qualifier still names them: better a new exercise than those.
+	if e, ok := m.match("Lateral Raise (Dumbbell)"); ok && e.ID == "band-raise" {
+		t.Error("a dumbbell raise matched the bands one")
 	}
 	if _, ok := m.match("Sled Drag"); ok {
 		t.Error("matched nothing alike")

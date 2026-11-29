@@ -570,7 +570,7 @@
     "sets_one": "{{count}} série",
     "sets_many": "{{count}} séries",
     "sets_other": "{{count}} séries",
-    "useNew": "Nouveau",
+    "useNew": "Importer en nouvel exercice",
     "changeShort": "Changer",
     "change": "Changer l'exercice de {{name}}",
     "run_one": "Importer {{count}} séance",
@@ -579,6 +579,7 @@
     "nothingNew": "Rien de nouveau à importer",
     "done_one": "{{count}} séance importée",
     "done_many": "{{count}} séances importées",
-    "done_other": "{{count}} séances importées"
+    "done_other": "{{count}} séances importées",
+    "pickExercise": "Choisir un exercice"
   }
 }

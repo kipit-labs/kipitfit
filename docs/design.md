@@ -282,9 +282,10 @@ weight_kg (or weight_lbs), reps, distance_km (or distance_miles), duration_secon
 `Date, Workout Name, Duration, Exercise Name, Set Order (W/D/F or a number; rest timers and notes skipped), Weight,
 Reps, Distance, Seconds, Notes, Workout Notes, RPE`; a bare `Weight` is in no stated unit, so the import screen asks kg
 or lb (your account's first), and a bare `Distance` reads as km or miles with it. Local times read in the phone's time
-zone. Names match, in order: the exercise picked last import, the same name, then the most alike words (the trailing
-`(Barbell)` read as a leading word, plurals and punctuation dropped, the library's ` - Medium Grip` qualifier
-optional; Jaccard ≥ 0.6). You confirm or pick; unmatched ones become custom exercises, their tracking guessed from the
+zone. Names match, in order: the exercise picked last import, the same name, the same words however spaced ("Pull
+Up", "Pullups"), then the most alike words (weighted Jaccard ≥ 0.6: the trailing `(Barbell)` read as a word,
+plurals and punctuation dropped, a ` - Medium Grip` qualifier optional, a shared equipment word counting half and a
+different one in full, "machine" always half). You confirm or pick; unmatched ones become custom exercises, their tracking guessed from the
 values their sets have. Sets are fitted to the target's tracking and the app's limits. Re-importing skips workouts
 already there (same start minute). Imported workouts are private, so years of history don't land in friends' feeds.
 

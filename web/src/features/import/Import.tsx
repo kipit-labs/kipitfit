@@ -1,10 +1,11 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { FileUp } from "lucide-react";
+import { FileUp, Plus, Search } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
 import { toast } from "sonner";
 import { Button } from "@kipit-labs/kipitidy/button";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@kipit-labs/kipitidy/dropdown-menu";
 import { Loading } from "@kipit-labs/kipitidy/loading";
 import { Section } from "@kipit-labs/kipitidy/section";
 import { Segmented, SegmentedItem } from "@kipit-labs/kipitidy/segmented";
@@ -129,14 +130,23 @@ function Review({
                     {t("import.sets", { count: m.sets })}
                   </p>
                 </div>
-                {pick && (
-                  <Button variant="ghost" size="sm" onClick={() => onPick(m.name, null)}>
-                    {t("import.useNew")}
-                  </Button>
-                )}
-                <Button variant="outline" size="sm" aria-label={t("import.change", { name: m.name })} onClick={() => setChanging(m.name)}>
-                  {t("import.changeShort")}
-                </Button>
+                <DropdownMenu modal={false}>
+                  <DropdownMenuTrigger asChild>
+                    <Button variant="outline" size="sm" aria-label={t("import.change", { name: m.name })}>
+                      {t("import.changeShort")}
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end" className="w-max">
+                    <DropdownMenuItem onSelect={() => setChanging(m.name)}>
+                      <Search />
+                      {t("import.pickExercise")}
+                    </DropdownMenuItem>
+                    <DropdownMenuItem disabled={!pick} onSelect={() => onPick(m.name, null)}>
+                      <Plus />
+                      {t("import.useNew")}
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
               </li>
             );
           })}
