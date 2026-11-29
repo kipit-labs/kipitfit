@@ -2,6 +2,8 @@ package sqlite
 
 import (
 	"context"
+	"database/sql"
+	"errors"
 
 	"github.com/uptrace/bun"
 
@@ -31,13 +33,12 @@ func (s *Store) SetAdmin(ctx context.Context, id string, admin bool) error {
 	return nil
 }
 
-// LinkSubject takes the place of the person kipitid's sync made for subject, who never signed in here: the next
-// snapshot brings their friendships onto the account.
+// LinkSubject takes the place of the person kipitid's sync made for subject, who never signed in here: their
+// friendships move onto the account, in this transaction, so no later sync has to bring them back.
 func (s *Store) LinkSubject(ctx context.Context, id, issuer, subject string) error {
 	return s.db.RunInTx(ctx, nil, func(ctx context.Context, tx bun.Tx) error {
-		_, err := tx.NewDelete().Model((*userRow)(nil)).Where("issuer = ? AND subject = ? AND email IS NULL", issuer, subject).Exec(ctx)
-		if err != nil {
-			return mapErr(err)
+		if err := takePerson(ctx, tx, id, issuer, subject); err != nil {
+			return err
 		}
 		res, err := tx.NewUpdate().Model((*userRow)(nil)).Set("issuer = ?", issuer).Set("subject = ?", subject).
 			Where("id = ?", id).Where("subject IS NULL").Exec(ctx)
@@ -54,6 +55,49 @@ func (s *Store) LinkSubject(ctx context.Context, id, issuer, subject string) err
 		}
 		return nil
 	})
+}
+
+// takePerson moves the friendships of subject's person, if the sync made one, onto account id, and deletes the
+// person. Where the account has a friendship with the same person, accepted wins over pending.
+func takePerson(ctx context.Context, tx bun.Tx, id, issuer, subject string) error {
+	var person userRow
+	err := tx.NewSelect().Model(&person).Where("issuer = ? AND subject = ? AND email IS NULL", issuer, subject).Scan(ctx)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil
+	} else if err != nil {
+		return mapErr(err)
+	}
+	var fs []friendshipRow
+	if err := tx.NewSelect().Model(&fs).Where("? IN (user_a, user_b)", person.ID).Scan(ctx); err != nil {
+		return mapErr(err)
+	}
+	for _, f := range fs {
+		other := f.UserA
+		if other == person.ID {
+			other = f.UserB
+		}
+		if other == id {
+			continue
+		}
+		moved := f
+		moved.UserA, moved.UserB = pair(id, other)
+		if moved.RequestedBy == person.ID {
+			moved.RequestedBy = id
+		}
+		var have friendshipRow
+		err := tx.NewSelect().Model(&have).Where("user_a = ? AND user_b = ?", moved.UserA, moved.UserB).Scan(ctx)
+		switch {
+		case errors.Is(err, sql.ErrNoRows):
+			_, err = tx.NewInsert().Model(&moved).Exec(ctx)
+		case err == nil && have.AcceptedAt == nil && moved.AcceptedAt != nil:
+			_, err = tx.NewUpdate().Model(&moved).WherePK().Exec(ctx)
+		}
+		if err != nil {
+			return mapErr(err)
+		}
+	}
+	_, err = tx.NewDelete().Model((*userRow)(nil)).Where("id = ?", person.ID).Exec(ctx)
+	return mapErr(err)
 }
 
 func (s *Store) UnlinkSubject(ctx context.Context, id string) error {

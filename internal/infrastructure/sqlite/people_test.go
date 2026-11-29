@@ -256,3 +256,48 @@ func TestNotJoinedConnections(t *testing.T) {
 		t.Errorf("ana's = %v, %v", got, err)
 	}
 }
+
+// Linking moves the friendships of the person the sync made onto the account, in the same transaction: where the
+// account has its own with the same person, accepted wins over pending.
+func TestLinkSubjectMovesFriendships(t *testing.T) {
+	ctx := context.Background()
+	s := newStore(t)
+	p := s.People(idp)
+	for _, sub := range []string{"sub-ana", "sub-bo", "sub-cy", "sub-di"} {
+		_ = p.UpsertUser(ctx, client.User{Subject: sub, Name: sub})
+	}
+	id := func(sub string) string { i, _ := p.UserID(ctx, sub); return i }
+	person, bo, cy, di := id("sub-ana"), id("sub-bo"), id("sub-cy"), id("sub-di")
+	at := time.Date(2026, 11, 20, 18, 0, 0, 0, time.UTC)
+	befriend := func(from, to string, accepted bool) {
+		t.Helper()
+		if err := s.CreateFriendship(ctx, social.Friendship{RequesterID: from, AddresseeID: to, CreatedAt: at}); err != nil {
+			t.Fatal(err)
+		}
+		if accepted {
+			_ = s.AcceptFriendship(ctx, from, to, at.Add(time.Hour))
+		}
+	}
+	ana, _ := s.CreateUser(ctx, domain.User{Email: "ana@b.c", PasswordHash: "h"})
+	befriend(person, bo, true)  // kipitid's only
+	befriend(cy, person, true)  // accepted at kipitid, pending here: accepted wins
+	befriend(ana.ID, cy, false) //
+	befriend(person, di, false) // pending at kipitid, accepted here: accepted stays
+	befriend(di, ana.ID, true)  //
+	if err := s.LinkSubject(ctx, ana.ID, idp, "sub-ana"); err != nil {
+		t.Fatal(err)
+	}
+	for other, want := range map[string]social.Friendship{
+		bo: {RequesterID: ana.ID, AddresseeID: bo, Accepted: true},
+		cy: {RequesterID: cy, AddresseeID: ana.ID, Accepted: true},
+		di: {RequesterID: di, AddresseeID: ana.ID, Accepted: true},
+	} {
+		f, err := s.GetFriendship(ctx, ana.ID, other)
+		if err != nil || f.RequesterID != want.RequesterID || f.Accepted != want.Accepted || !f.CreatedAt.Equal(at) {
+			t.Errorf("with %s: %+v, %v", other, f, err)
+		}
+	}
+	if _, err := s.GetUser(ctx, person); !errors.Is(err, domain.ErrNotFound) {
+		t.Errorf("the person: %v", err)
+	}
+}
