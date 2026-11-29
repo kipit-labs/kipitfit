@@ -97,3 +97,31 @@ func TestJourneyPush(t *testing.T) {
 		t.Errorf("sent with no browser: %v", titles(got))
 	}
 }
+
+// Bo puts the app away mid-rest: it asks for a push at the rest's end, to the phone only, which rings then.
+func TestJourneyRestPush(t *testing.T) {
+	app := newTestApp(t, nil)
+	admin := app.setUp(t)
+	bo := app.join(t, admin, "bo@kipitfit.test", "Bo")
+	phone, laptop := "https://web.push.apple.com/bo-phone", "https://fcm.googleapis.com/fcm/send/bo-laptop"
+	subscribe(t, bo, phone)
+	subscribe(t, bo, laptop)
+
+	want(t, "past", bo.do("PUT", "/api/push/rest", map[string]any{"endsAt": time.Now().Add(-time.Minute), "endpoint": phone}, nil),
+		http.StatusBadRequest, "rest_end_invalid")
+	want(t, "not his", bo.do("PUT", "/api/push/rest", map[string]any{"endsAt": time.Now().Add(time.Minute), "endpoint": "https://fcm.googleapis.com/x"}, nil),
+		http.StatusBadRequest, "push_endpoint_invalid")
+	want(t, "cancel none", bo.do("DELETE", "/api/push/rest", nil, nil), http.StatusNoContent)
+
+	want(t, "a long rest", bo.do("PUT", "/api/push/rest", map[string]any{"endsAt": time.Now().Add(time.Hour - time.Minute), "endpoint": laptop}, nil), http.StatusNoContent)
+	want(t, "replaced by a short one", bo.do("PUT", "/api/push/rest", map[string]any{"endsAt": time.Now().Add(100 * time.Millisecond), "endpoint": phone}, nil),
+		http.StatusNoContent)
+	select {
+	case <-app.pushes.rang:
+	case <-time.After(10 * time.Second):
+		t.Fatal("the rest never rang")
+	}
+	if got := app.sentPushes(); len(got) != 1 || got[0].endpoint != phone || got[0].Title != "Rest over" || got[0].Tag != "rest" {
+		t.Errorf("rest pushes = %+v", got)
+	}
+}

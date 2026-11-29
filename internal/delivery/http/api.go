@@ -121,6 +121,8 @@ func New(s Services, cfg config.Config, log *slog.Logger) *API {
 	mux.HandleFunc("GET /api/push", a.pushDevices)
 	mux.HandleFunc("PUT /api/push/subscription", a.subscribePush)
 	mux.HandleFunc("DELETE /api/push/subscription", a.unsubscribePush)
+	mux.HandleFunc("PUT /api/push/rest", a.scheduleRest)
+	mux.HandleFunc("DELETE /api/push/rest", a.cancelRest)
 	mux.HandleFunc("GET /api/media/{key...}", a.media)
 	mux.HandleFunc("GET /api/library", a.libraryInfo)
 	mux.HandleFunc("/api/", func(w http.ResponseWriter, _ *http.Request) {

@@ -290,6 +290,10 @@ export const api = {
   push: () => request<{ publicKey: string; devices: PushDevice[] }>("/push"),
   subscribePush: (name: string, sub: PushSubscriptionJSON) => send<void>("PUT", "/push/subscription", { name, ...sub }),
   unsubscribePush: (endpoint: string) => send<void>("DELETE", "/push/subscription", { endpoint }),
+  // keepalive: sent as the app goes to the background, which may stop it right after.
+  scheduleRest: (endsAt: number, endpoint: string) =>
+    request<void>("/push/rest", { method: "PUT", keepalive: true, body: JSON.stringify({ endsAt: new Date(endsAt).toISOString(), endpoint }) }),
+  cancelRest: () => request<void>("/push/rest", { method: "DELETE", keepalive: true }),
   invites: () => request<Invite[]>("/admin/invites"),
   createInvite: (email: string) => send<Invite & { link: string }>("POST", "/admin/invites", { email }),
   deleteInvite: (id: string) => send<void>("DELETE", `/admin/invites/${id}`),

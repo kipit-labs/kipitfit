@@ -68,6 +68,8 @@ var routeAccess = map[string]access{
 	"GET /api/push":                                  member,
 	"PUT /api/push/subscription":                     member,
 	"DELETE /api/push/subscription":                  member,
+	"PUT /api/push/rest":                             member,
+	"DELETE /api/push/rest":                          member,
 	"GET /api/users/{id}":                            optional,
 	"GET /api/users/{id}/workouts":                   optional,
 	"GET /api/stats":                                 member,
