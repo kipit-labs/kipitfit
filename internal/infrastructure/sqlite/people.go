@@ -94,7 +94,7 @@ func (p People) Subject(ctx context.Context, userID string) (string, error) {
 
 func (p People) Subjects(ctx context.Context) ([]string, error) {
 	var subjects []string
-	err := p.s.db.NewSelect().Model((*userRow)(nil)).Column("subject").Where("issuer = ?", p.issuer).Scan(ctx, &subjects)
+	err := p.s.db.NewSelect().Model((*userRow)(nil)).Column("subject").Where("issuer = ?", p.issuer).Order("subject").Scan(ctx, &subjects)
 	return subjects, mapErr(err)
 }
 
