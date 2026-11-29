@@ -9,9 +9,11 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/kipit-labs/kipitid/client"
 	"github.com/kipit-labs/kipitid/client/clienttest"
+	"github.com/kipit-labs/kipitid/social"
 
 	"github.com/kipit-labs/kipitfit/internal/domain"
 	"github.com/kipit-labs/kipitfit/internal/infrastructure/sqlite"
@@ -165,5 +167,39 @@ func TestOwedLinkDoesNotBringBackRemovals(t *testing.T) {
 	}
 	if f, err := w.st.GetFriendship(ctx, ana.ID, bo.ID); err == nil {
 		t.Errorf("ana and bo = %+v", f)
+	}
+}
+
+// Removing a friendship with an account kipitid doesn't know happens here; one between linked users at kipitid.
+func TestFriendsRemovesLocalFriendships(t *testing.T) {
+	ctx := t.Context()
+	w := newWorld(t)
+	for _, s := range []string{"sub-ana", "sub-bo"} {
+		w.k.SetUser(client.User{Subject: s, Name: s})
+	}
+	if err := w.k.Befriend("sub-bo", "sub-ana", true); err != nil {
+		t.Fatal(err)
+	}
+	if err := w.puller.Sync(ctx); err != nil {
+		t.Fatal(err)
+	}
+	ana, bo := w.user(t, "sub-ana"), w.user(t, "sub-bo")
+	lo, _ := w.st.CreateUser(ctx, domain.User{Email: "lo@b.c", Name: "Lo", PasswordHash: "h"})
+	if err := w.st.CreateFriendship(ctx, social.Friendship{RequesterID: lo.ID, AddresseeID: ana.ID, CreatedAt: time.Now()}); err != nil {
+		t.Fatal(err)
+	}
+	local := social.NewService(w.st, time.Now)
+	f := Friends{Friends: w.puller.Friends(local), Local: local, People: w.st.People(w.k.URL)}
+	if err := f.RemoveFriend(ctx, "", lo.ID); !errors.Is(err, social.ErrUnauthorized) {
+		t.Errorf("signed out = %v", err)
+	}
+	if err := f.RemoveFriend(ctx, ana.ID, lo.ID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := w.st.GetFriendship(ctx, ana.ID, lo.ID); err == nil {
+		t.Error("ana and lo are still friends")
+	}
+	if err := f.RemoveFriend(ctx, ana.ID, bo.ID); err != nil || len(w.k.Friendships()) != 0 {
+		t.Errorf("ana and bo = %v, kipitid's %+v", err, w.k.Friendships())
 	}
 }
