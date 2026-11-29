@@ -50,6 +50,9 @@ export default defineConfig({
       KIPITFIT_OIDC_ISSUER: `http://localhost:${OIDC_PORT}`,
       KIPITFIT_OIDC_CLIENT_ID: "kipitfit",
       KIPITFIT_OIDC_CLIENT_SECRET: "e2e-oidc-secret-0123456789abcdef",
+      // Each test's browsers send an address of their own (e2e/fixtures.ts).
+      KIPITFIT_REAL_IP_HEADER: "X-Real-IP",
+      KIPITFIT_TRUSTED_PROXIES: "127.0.0.1,::1",
     },
   },
   ],
