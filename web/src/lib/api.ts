@@ -333,6 +333,14 @@ export const api = {
     const { ceremony, options } = await send<Prompt<RequestOptionsJSON>>("POST", "/auth/passkey/begin", {});
     return send<User>("POST", "/auth/passkey/finish", { ceremony, credential: await getPasskey(options) });
   },
+  /** The email of the provider's sign-in waiting in this browser to be linked to its account here. */
+  pendingLink: () => request<{ email: string }>("/auth/oidc/link"),
+  linkAccount: (password: string) => send<User>("POST", "/auth/oidc/link", { password }),
+  linkPasskey: async () => {
+    const { ceremony, options } = await send<Prompt<RequestOptionsJSON>>("POST", "/auth/oidc/link/passkey/begin", {});
+    return send<User>("POST", "/auth/oidc/link/passkey", { ceremony, credential: await getPasskey(options) });
+  },
+  cancelLink: () => send<void>("DELETE", "/auth/oidc/link"),
   sessions: () => request<Session[]>("/sessions"),
   signOutSession: (id: string) => send<void>("DELETE", `/sessions/${id}`),
   signOutOthers: () => send<void>("DELETE", "/sessions"),

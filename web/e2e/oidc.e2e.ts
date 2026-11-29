@@ -1,4 +1,7 @@
-import { ADMIN, expect, tab, test } from "./fixtures";
+import type { Page } from "@playwright/test";
+
+import { expect, PASSWORD, tab, test } from "./fixtures";
+import { withAuthenticator } from "./passkey";
 
 // Signing in at the provider (e2e/oidc.mjs, a fake kipitid), next to passwords.
 const provider = /^Sign in with localhost:\d+$/;
@@ -31,13 +34,68 @@ test("a member signs in with kipitid, is admin by its groups, and signing out si
   await expect(page.getByText("Members", { exact: true })).toHaveCount(0);
 });
 
-test("kipitid's sign-in with the email of an account made here is refused", async ({ page }) => {
-  await page.goto("/");
+/** Signs in at the fake kipitid as email, from the sign-in page. */
+async function signInAtProvider(page: Page, email: string) {
   await page.getByRole("link", { name: provider }).click();
-  await page.getByLabel("Email").fill(ADMIN);
+  await expect(page.getByRole("heading", { name: "Sign in to fake kipitid" })).toBeVisible();
+  await page.getByLabel("Email").fill(email);
   await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page.getByRole("alert")).toHaveText("An account with this email already exists here.");
+}
+
+test("an account made before kipitid links to it with its password, once", async ({ page, account }) => {
+  await tab(page, "Me").click();
+  await page.getByRole("button", { name: "Sign out", exact: true }).click();
+  await signInAtProvider(page, account.email);
+  await expect(page.getByRole("heading", { name: "Link your existing account" })).toBeVisible();
+  await expect(page.getByText(account.email)).toBeVisible();
+  await page.getByLabel("Password").fill("not my password");
+  await page.getByRole("button", { name: "Link account" }).click();
+  await expect(page.getByRole("alert")).toHaveText("That isn't this account's password.");
+  await page.getByLabel("Password").fill(PASSWORD);
+  await page.getByRole("button", { name: "Link account" }).click();
+
+  // The same account, now kipitid's: its passkeys are there.
+  await tab(page, "Me").click();
+  await expect(page.getByLabel("Name")).toHaveValue(account.name);
+  await expect(page.getByRole("link", { name: /^Manage your passkeys at localhost:\d+$/ })).toBeVisible();
+  expect((await page.request.post("/api/auth/login", { data: { email: account.email, password: PASSWORD } })).status()).toBe(401);
+
+  // Signed out of kipitid too, it signs in there as the same account at once.
+  await page.getByRole("button", { name: "Sign out", exact: true }).click();
+  await signInAtProvider(page, account.email);
+  await tab(page, "Me").click();
+  await expect(page.getByLabel("Name")).toHaveValue(account.name);
+});
+
+test("an account made before kipitid links with its passkey", async ({ page, context, baseURL, account }) => {
+  await withAuthenticator(context, new URL(baseURL!).origin);
+  await page.reload();
+  await tab(page, "Me").click();
+  await page.getByRole("button", { name: "Add a passkey" }).click();
+  const dialog = page.getByRole("dialog", { name: "Add a passkey" });
+  await dialog.getByLabel("Name").fill("Ana's phone");
+  await dialog.getByLabel("Password").fill(PASSWORD);
+  await dialog.getByRole("button", { name: "Continue" }).click();
+  await expect(page.getByText("Passkey “Ana's phone” added")).toBeVisible();
+
+  await page.getByRole("button", { name: "Sign out", exact: true }).click();
+  await signInAtProvider(page, account.email);
+  await page.getByRole("button", { name: "Link with a passkey" }).click();
+  await tab(page, "Me").click();
+  await expect(page.getByLabel("Name")).toHaveValue(account.name);
+  await expect(page.getByRole("link", { name: /^Manage your passkeys at localhost:\d+$/ })).toBeVisible();
+});
+
+test("not linking leaves the account as it was", async ({ page, account }) => {
+  await tab(page, "Me").click();
+  await page.getByRole("button", { name: "Sign out", exact: true }).click();
+  await signInAtProvider(page, account.email);
+  await page.getByRole("button", { name: "Don't link, cancel" }).click();
   await expect(page.getByRole("heading", { name: "Sign in", exact: true })).toBeVisible();
+  await page.getByLabel("Email").fill(account.email);
+  await page.getByLabel("Password").fill(PASSWORD);
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await expect(tab(page, "Workout")).toBeVisible();
 });
 
 test("an account kipitid made keeps its passkeys there and deletes itself after signing in again", async ({ page }) => {

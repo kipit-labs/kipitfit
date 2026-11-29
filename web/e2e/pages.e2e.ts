@@ -69,6 +69,9 @@ test("the signed-out pages and the admin's profile open", async ({ page, baseURL
   await renders(page, page.getByRole("heading", { name: "Reset your password" }));
   await page.goto("/reset?token=nope");
   await renders(page, page.getByRole("heading", { name: "Choose a new password" }));
+  // Nothing to link in this browser.
+  await page.goto("/link-account");
+  await renders(page, page.getByRole("heading", { name: "Sign in again" }));
   await page.goto("/");
   await renders(page, page.getByRole("heading", { name: "Sign in" }));
 
