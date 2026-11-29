@@ -1,9 +1,11 @@
 package http
 
 import (
+	"encoding/json"
 	"errors"
 	"net/http"
 	"net/url"
+	"strings"
 
 	"github.com/kipit-labs/kipitid/client"
 
@@ -31,8 +33,10 @@ func (a *API) oidcCallback(w http.ResponseWriter, r *http.Request) {
 }
 
 func (o oidcApp) SignIn(w http.ResponseWriter, r *http.Request, id client.Identity) error {
-	_, token, err := o.a.auth.SignInOIDC(r.Context(), auth.Identity{Subject: id.Subject, Email: id.Email, Name: id.Name,
-		Admin: id.Admin, IDToken: id.IDToken, AuthTime: id.AuthTime})
+	_, token, err := o.a.auth.SignInOIDC(r.Context(), identity(id))
+	if errors.Is(err, auth.ErrLinkRequired) { // kept for the link page, in this browser
+		o.a.oidc.HoldLink(w, r, id)
+	}
 	if err == nil {
 		o.a.limiter.reset(clientIP(r))
 		o.a.setSessionCookie(w, token, int(auth.SessionTTL.Seconds()))
@@ -57,7 +61,78 @@ func (o oidcApp) Failed(w http.ResponseWriter, r *http.Request, err error) {
 	default:
 		o.a.log.Error("OpenID Connect sign-in failed", "err", err)
 	}
+	if errors.Is(err, auth.ErrLinkRequired) {
+		http.Redirect(w, r, "/link-account", http.StatusFound)
+		return
+	}
 	http.Redirect(w, r, "/?"+url.Values{"error": {code}}.Encode(), http.StatusFound)
+}
+
+func identity(id client.Identity) auth.Identity {
+	return auth.Identity{Subject: id.Subject, Email: id.Email, Name: id.Name, Admin: id.Admin, IDToken: id.IDToken, AuthTime: id.AuthTime}
+}
+
+// pendingLink is the email of the provider's sign-in waiting in this browser to be linked to its account here.
+func (a *API) pendingLink(w http.ResponseWriter, r *http.Request) {
+	id, ok := a.oidc.PendingLink(r)
+	if !ok {
+		a.fail(w, auth.ErrLinkExpired)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]string{"email": strings.ToLower(strings.TrimSpace(id.Email))})
+}
+
+// linkAccount links the waiting sign-in to the account with its email, once its password proves it is the person's.
+func (a *API) linkAccount(w http.ResponseWriter, r *http.Request) {
+	var b struct {
+		Password string `json:"password"`
+	}
+	a.linked(w, r, &b, func(id auth.Identity) (domain.User, string, error) {
+		return a.auth.LinkOIDC(r.Context(), id, b.Password)
+	})
+}
+
+// beginPasskeyLink starts the passkey prompt that links the waiting sign-in instead of the password.
+func (a *API) beginPasskeyLink(w http.ResponseWriter, r *http.Request) {
+	if _, ok := a.oidc.PendingLink(r); !ok {
+		a.fail(w, auth.ErrLinkExpired)
+		return
+	}
+	p, err := a.auth.BeginPasskeyLink(r.Context())
+	reply(a, w, http.StatusOK, p, err)
+}
+
+func (a *API) passkeyLink(w http.ResponseWriter, r *http.Request) {
+	var b struct {
+		Ceremony   string          `json:"ceremony"`
+		Credential json.RawMessage `json:"credential"`
+	}
+	a.linked(w, r, &b, func(id auth.Identity) (domain.User, string, error) {
+		return a.auth.LinkOIDCPasskey(r.Context(), id, b.Ceremony, b.Credential)
+	})
+}
+
+// linked runs a link of the waiting sign-in under the failure limiter, one request at a time: a wrong password or
+// passkey keeps the sign-in waiting, anything else uses it up.
+func (a *API) linked(w http.ResponseWriter, r *http.Request, body any, link func(auth.Identity) (domain.User, string, error)) {
+	a.limited(w, r, body, func() (any, string, error) {
+		id, release, ok := a.oidc.ClaimLink(r)
+		if !ok {
+			return nil, "", auth.ErrLinkExpired
+		}
+		u, token, err := link(identity(id))
+		release(err == nil || errors.Is(err, auth.ErrLinkExpired))
+		if err == nil {
+			a.oidc.DropLink(w, r)
+		}
+		return u, token, err
+	}, http.StatusOK)
+}
+
+// cancelLink forgets the waiting sign-in: "don't link".
+func (a *API) cancelLink(w http.ResponseWriter, r *http.Request) {
+	a.oidc.DropLink(w, r)
+	w.WriteHeader(http.StatusNoContent)
 }
 
 // signOutURL is where to send the browser once its session ended: the provider, to sign out there too. "" when the

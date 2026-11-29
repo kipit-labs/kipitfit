@@ -90,7 +90,8 @@ func TestOIDCSignIn(t *testing.T) {
 	}
 }
 
-// A sign-in that fails lands on the sign-in page with its code; a password session signs out here only.
+// A sign-in that fails lands on the sign-in page with its code, one to link on the link page; a password session
+// signs out here only.
 func TestOIDCSignInFails(t *testing.T) {
 	srv, a, idp := oidcServer(t, false)
 	if at := browse(t, newBrowser(), srv.URL+client.StartPath); at.Query().Get("error") != "oidc_refused" {
@@ -98,7 +99,7 @@ func TestOIDCSignInFails(t *testing.T) {
 	}
 	admin := session(t, do(a, "POST", "/api/auth/setup", `{"setupToken":"setup","email":"admin@b.c","password":"correct horse"}`, "", ""))
 	idp.SignIn(&clienttest.User{Subject: "sub-x", Email: "Admin@b.c"})
-	if at := browse(t, newBrowser(), srv.URL+client.StartPath); at.Path != "/" || at.Query().Get("error") != "oidc_email_taken" {
+	if at := browse(t, newBrowser(), srv.URL+client.StartPath); at.Path != "/link-account" {
 		t.Errorf("an email of an account made here: landed on %s", at)
 	}
 	if w := do(a, "POST", "/api/auth/logout", "", admin, ""); w.Code != http.StatusNoContent {

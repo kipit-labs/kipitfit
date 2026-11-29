@@ -43,7 +43,14 @@
     "backToLogin": "Retour à la connexion",
     "resetTitle": "Choisir un nouveau mot de passe",
     "resetSubtitle": "Vos autres appareils seront déconnectés.",
-    "resetSubmit": "Enregistrer et se connecter"
+    "resetSubmit": "Enregistrer et se connecter",
+    "linkTitle": "Liez votre compte existant",
+    "linkSubtitle": "Vous vous êtes connecté à {{provider}} en tant que {{email}}, l'e-mail d'un compte d'ici. Prouvez qu'il est à vous pour lier les deux : vous vous connecterez ensuite à {{provider}}.",
+    "linkSubmit": "Lier le compte",
+    "linkPasskey": "Lier avec une clé d'accès",
+    "linkCancel": "Ne pas lier, annuler",
+    "linkWrongPassword": "Ce n'est pas le mot de passe de ce compte.",
+    "linkExpiredTitle": "Reconnectez-vous"
   },
   "feed": {
     "emptyTitle": "Rien pour l'instant",
@@ -462,7 +469,9 @@
     "mail_off": "Ce serveur n'envoie pas d'e-mail : demandez à un admin de réinitialiser votre mot de passe.",
     "invalid_reset": "Ce lien de réinitialisation est invalide, utilisé ou expiré. Demandez-en un nouveau.",
     "reauth_required": "Par sécurité, reconnectez-vous avant de supprimer votre compte.",
-    "passkeys_at_provider": "Vos clés d'accès sont gérées par votre fournisseur de connexion."
+    "passkeys_at_provider": "Vos clés d'accès sont gérées par votre fournisseur de connexion.",
+    "link_required": "Un compte d'ici a cet e-mail : liez-le d'abord.",
+    "link_expired": "Cette connexion ne peut plus être liée : reconnectez-vous."
   },
   "records": {
     "pr": "Record",

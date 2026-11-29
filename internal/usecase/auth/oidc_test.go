@@ -58,7 +58,7 @@ func TestSignInOIDC(t *testing.T) {
 	}
 }
 
-// Emails aren't verified at the provider: one matching an account made here is refused, never linked.
+// Emails aren't verified at the provider: one matching an account made here is never linked by itself.
 func TestSignInOIDCRefuses(t *testing.T) {
 	ctx := context.Background()
 	c, users := newOIDCService(t, true)
@@ -69,7 +69,7 @@ func TestSignInOIDCRefuses(t *testing.T) {
 		id   Identity
 		want error
 	}{
-		"an account made here": {ana, ErrOIDCEmailTaken},
+		"an account made here": {ana, ErrLinkRequired},
 		"no email":             {Identity{Subject: "s"}, ErrOIDCEmailMissing},
 		"a bad email":          {Identity{Subject: "s", Email: "Bo <bo@example.com>"}, ErrOIDCEmailMissing},
 		"no subject":           {Identity{Email: "bo@example.com"}, ErrOIDCEmailMissing},

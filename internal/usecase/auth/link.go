@@ -1,0 +1,76 @@
+package auth
+
+import (
+	"context"
+	"errors"
+
+	"github.com/kipit-labs/kipitfit/internal/domain"
+)
+
+var (
+	// ErrLinkRequired is a first sign-in at the provider with the email of an account made here: emails there aren't
+	// verified, so the account links only once its password or passkey proves it is the person's.
+	ErrLinkRequired = domain.Coded(domain.ErrConflict, "link_required", "an account made here has this email: link it first")
+	ErrLinkExpired  = domain.Coded(domain.ErrInvalid, "link_expired", "this sign-in can no longer be linked: sign in again")
+)
+
+// LinkOIDC links the account made here with id's email to the provider once password is its own, and signs it in as
+// the provider's from then on.
+func (s *Service) LinkOIDC(ctx context.Context, id Identity, password string) (domain.User, string, error) {
+	u, err := s.linkable(ctx, id)
+	if err != nil {
+		return domain.User{}, "", err
+	}
+	if s.hasher.Compare(u.PasswordHash, password) != nil {
+		return domain.User{}, "", ErrWrongCredentials
+	}
+	return s.link(ctx, u, id, "password")
+}
+
+// BeginPasskeyLink starts the passkey prompt that links an account, with local login off too: it signs no one in
+// by itself.
+func (s *Service) BeginPasskeyLink(context.Context) (PasskeyPrompt, error) {
+	return s.beginPasskeyLogin()
+}
+
+// LinkOIDCPasskey links like LinkOIDC, with one of the account's passkeys instead of its password.
+func (s *Service) LinkOIDCPasskey(ctx context.Context, id Identity, ceremonyID string, response []byte) (domain.User, string, error) {
+	u, err := s.linkable(ctx, id)
+	if err != nil {
+		return domain.User{}, "", err
+	}
+	p, err := s.passkeyOwner(ctx, ceremonyID, response)
+	if err != nil {
+		return domain.User{}, "", err
+	}
+	if p.UserID != u.ID {
+		return domain.User{}, "", ErrPasskeyUnknown
+	}
+	return s.link(ctx, u, id, "passkey")
+}
+
+// linkable is the account made here with id's email, still not linked.
+func (s *Service) linkable(ctx context.Context, id Identity) (domain.User, error) {
+	email, err := normalizeEmail(id.Email)
+	if id.Subject == "" || err != nil {
+		return domain.User{}, ErrOIDCEmailMissing
+	}
+	u, err := s.users.GetUserByEmail(ctx, email)
+	if errors.Is(err, domain.ErrNotFound) || err == nil && u.Subject != "" {
+		return domain.User{}, ErrLinkExpired
+	}
+	return u, err
+}
+
+func (s *Service) link(ctx context.Context, u domain.User, id Identity, by string) (domain.User, string, error) {
+	err := s.users.LinkSubject(ctx, u.ID, s.oidc.Provider, id.Subject)
+	if errors.Is(err, domain.ErrConflict) || errors.Is(err, domain.ErrNotFound) { // linked or gone meanwhile
+		return domain.User{}, "", ErrLinkExpired
+	}
+	if err != nil {
+		return domain.User{}, "", err
+	}
+	s.log.Info("account linked to the sign-in provider", "user", u.ID, "issuer", s.oidc.Provider, "subject", id.Subject, "by", by)
+	u.Issuer, u.Subject = s.oidc.Provider, id.Subject
+	return s.startOIDCSession(ctx, u, id)
+}

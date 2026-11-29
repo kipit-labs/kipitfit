@@ -148,6 +148,10 @@ func (s *Service) BeginPasskeyLogin(context.Context) (PasskeyPrompt, error) {
 	if s.oidc.LocalOff {
 		return PasskeyPrompt{}, ErrLocalLoginOff
 	}
+	return s.beginPasskeyLogin()
+}
+
+func (s *Service) beginPasskeyLogin() (PasskeyPrompt, error) {
 	if s.verifier == nil {
 		return PasskeyPrompt{}, ErrPasskeysOff
 	}
@@ -163,9 +167,23 @@ func (s *Service) FinishPasskeyLogin(ctx context.Context, ceremonyID string, res
 	if s.oidc.LocalOff {
 		return domain.User{}, "", ErrLocalLoginOff
 	}
+	p, err := s.passkeyOwner(ctx, ceremonyID, response)
+	if err != nil {
+		return domain.User{}, "", err
+	}
+	if u, err := s.users.GetUser(ctx, p.UserID); err != nil {
+		return domain.User{}, "", err
+	} else if u.Subject != "" { // linked to the provider since: its passkeys are there now
+		return domain.User{}, "", ErrPasskeyUnknown
+	}
+	return s.SignInAs(ctx, p.UserID)
+}
+
+// passkeyOwner checks the browser's answer to the sign-in prompt ceremonyID, and returns its passkey, marked used.
+func (s *Service) passkeyOwner(ctx context.Context, ceremonyID string, response []byte) (domain.Passkey, error) {
 	c, ok := s.ceremonies.take(ceremonyID)
 	if !ok || c.userID != "" || s.verifier == nil {
-		return domain.User{}, "", ErrPasskeyUnknown
+		return domain.Passkey{}, ErrPasskeyUnknown
 	}
 	var lookup error // the store failing, not the passkey
 	p, err := s.verifier.FinishLogin(c.state, response, func(credentialID string) (domain.Passkey, error) {
@@ -176,14 +194,11 @@ func (s *Service) FinishPasskeyLogin(ctx context.Context, ceremonyID string, res
 		return p, err
 	})
 	if lookup != nil {
-		return domain.User{}, "", lookup
+		return domain.Passkey{}, lookup
 	}
 	if err != nil {
 		s.log.Info("passkey sign-in refused", "err", err)
-		return domain.User{}, "", ErrPasskeyUnknown
+		return domain.Passkey{}, ErrPasskeyUnknown
 	}
-	if err := s.passkeys.PasskeyUsed(ctx, p.ID, p.Credential, time.Now()); err != nil {
-		return domain.User{}, "", err
-	}
-	return s.SignInAs(ctx, p.UserID)
+	return p, s.passkeys.PasskeyUsed(ctx, p.ID, p.Credential, time.Now())
 }

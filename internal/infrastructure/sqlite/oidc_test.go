@@ -69,3 +69,33 @@ func TestSessionIDToken(t *testing.T) {
 		t.Errorf("local session = %+v, %v", got, err)
 	}
 }
+
+// LinkSubject links an account made here once: not one linked already, nor to a subject that has an account.
+func TestLinkSubject(t *testing.T) {
+	ctx := context.Background()
+	s := newStore(t)
+	ana, _ := s.CreateUser(ctx, domain.User{Email: "ana@b.c", PasswordHash: "h"})
+	bo, _ := s.CreateUser(ctx, domain.User{Email: "bo@b.c", PasswordHash: "h"})
+	taken, _ := s.CreateUser(ctx, domain.User{Email: "eve@b.c", Issuer: idp, Subject: "sub-eve"})
+	if err := s.LinkSubject(ctx, ana.ID, idp, "sub-ana"); err != nil {
+		t.Fatal(err)
+	}
+	if got, err := s.GetUserBySubject(ctx, idp, "sub-ana"); err != nil || got.ID != ana.ID || got.PasswordHash != "h" {
+		t.Fatalf("linked = %+v, %v", got, err)
+	}
+	for name, tc := range map[string]struct {
+		id, subject string
+		want        error
+	}{
+		"linked already":            {ana.ID, "sub-other", domain.ErrConflict},
+		"a subject with an account": {bo.ID, taken.Subject, domain.ErrConflict},
+		"an account gone":           {"nobody", "sub-x", domain.ErrNotFound},
+	} {
+		if err := s.LinkSubject(ctx, tc.id, idp, tc.subject); !errors.Is(err, tc.want) {
+			t.Errorf("%s: %v, want %v", name, err, tc.want)
+		}
+	}
+	if got, _ := s.GetUser(ctx, bo.ID); got.Subject != "" || got.Issuer != "" {
+		t.Errorf("bo linked: %+v", got)
+	}
+}

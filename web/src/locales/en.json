@@ -43,7 +43,14 @@
     "backToLogin": "Back to sign-in",
     "resetTitle": "Choose a new password",
     "resetSubtitle": "Your other devices will be signed out.",
-    "resetSubmit": "Save and sign in"
+    "resetSubmit": "Save and sign in",
+    "linkTitle": "Link your existing account",
+    "linkSubtitle": "You signed in at {{provider}} as {{email}}, the email of an account here. Prove it is yours to link the two: from then on, you sign in at {{provider}}.",
+    "linkSubmit": "Link account",
+    "linkPasskey": "Link with a passkey",
+    "linkCancel": "Don't link, cancel",
+    "linkWrongPassword": "That isn't this account's password.",
+    "linkExpiredTitle": "Sign in again"
   },
   "feed": {
     "emptyTitle": "Nothing here yet",
@@ -454,7 +461,9 @@
     "mail_off": "This server sends no email: ask an admin to reset your password.",
     "invalid_reset": "This reset link is invalid, used or expired. Ask for a new one.",
     "reauth_required": "For your safety, sign in again before deleting your account.",
-    "passkeys_at_provider": "Your passkeys are managed by your sign-in provider."
+    "passkeys_at_provider": "Your passkeys are managed by your sign-in provider.",
+    "link_required": "An account here has this email: link it first.",
+    "link_expired": "This sign-in can no longer be linked: sign in again."
   },
   "records": {
     "pr": "PR",
