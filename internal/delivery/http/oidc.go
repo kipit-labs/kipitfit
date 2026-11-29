@@ -21,7 +21,7 @@ func newOIDC(a *API) *client.Client {
 
 func (o oidcApp) SignIn(w http.ResponseWriter, r *http.Request, id client.Identity) error {
 	_, token, err := o.a.auth.SignInOIDC(r.Context(), auth.Identity{Subject: id.Subject, Email: id.Email, Name: id.Name,
-		Admin: id.Admin, IDToken: id.IDToken})
+		Admin: id.Admin, IDToken: id.IDToken, AuthTime: id.AuthTime})
 	if err == nil {
 		o.a.setSessionCookie(w, token, int(auth.SessionTTL.Seconds()))
 	}

@@ -6,11 +6,14 @@ import { DangerZone } from "@kipit-labs/kipitidy/danger-zone";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@kipit-labs/kipitidy/dialog";
 import { FloatingInput } from "@kipit-labs/kipitidy/floating-input";
 
-import { api } from "@/lib/api";
+import { ApiError, api } from "@/lib/api";
 import { errorMessage } from "@/lib/errors";
 
-/** Deletes the account and everything in it, once the password is typed. */
-export function DeleteAccount() {
+/**
+ * Deletes the account and everything in it, once the password is typed. An account the provider made (provider is its
+ * issuer) has no password: a sign-in there in the last minutes confirms instead.
+ */
+export function DeleteAccount({ provider }: { provider?: string }) {
   const { t } = useTranslation();
   return (
     <DangerZone title={t("me.deleteTitle")} description={t("me.deleteDescription")}>
@@ -22,23 +25,27 @@ export function DeleteAccount() {
         </DialogTrigger>
         <DialogContent>
           {/* Unmounts when closed: the password doesn't stay. */}
-          <DeleteForm />
+          {provider ? <DeleteAfterSignIn provider={new URL(provider).host} /> : <DeleteForm />}
         </DialogContent>
       </Dialog>
     </DangerZone>
   );
 }
 
-function DeleteForm() {
-  const { t } = useTranslation();
+function useDelete(password?: string) {
   const qc = useQueryClient();
-  const [password, setPassword] = useState("");
-  const remove = useMutation({
+  return useMutation({
     meta: { error: false },
     mutationFn: () => api.deleteMe(password),
     // Back to sign-in, as on sign-out.
     onSuccess: () => qc.resetQueries(),
   });
+}
+
+function DeleteForm() {
+  const { t } = useTranslation();
+  const [password, setPassword] = useState("");
+  const remove = useDelete(password);
   return (
     <form
       className="contents"
@@ -68,5 +75,37 @@ function DeleteForm() {
         </Button>
       </DialogFooter>
     </form>
+  );
+}
+
+/** Deleting an account without a password: the server asks for a fresh sign-in at the provider when the last is old. */
+function DeleteAfterSignIn({ provider }: { provider: string }) {
+  const { t } = useTranslation();
+  const remove = useDelete();
+  const reauth = remove.error instanceof ApiError && remove.error.code === "reauth_required";
+  return (
+    <>
+      <DialogHeader>
+        <DialogTitle>{t("me.deleteConfirmTitle")}</DialogTitle>
+        <DialogDescription>{t("me.deleteConfirmProviderDescription", { provider })}</DialogDescription>
+      </DialogHeader>
+      {remove.isError && (
+        <p role="alert" className="text-sm text-destructive">
+          {errorMessage(remove.error)}
+        </p>
+      )}
+      <DialogFooter>
+        {reauth ? (
+          <Button asChild>
+            {/* A full-page trip: back on this page, the sign-in is fresh. */}
+            <a href="/api/auth/oidc/start?prompt=login&next=%2Fme">{t("me.signInAgain")}</a>
+          </Button>
+        ) : (
+          <Button variant="destructive" loading={remove.isPending} onClick={() => remove.mutate()}>
+            {t("me.deleteForever")}
+          </Button>
+        )}
+      </DialogFooter>
+    </>
   );
 }

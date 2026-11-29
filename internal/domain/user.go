@@ -20,8 +20,9 @@ type User struct {
 	Email        string `json:"email"`
 	Name         string `json:"name"`
 	PasswordHash string `json:"-"`
-	// Subject is who the user is at the OpenID Connect provider; "" for an account made here.
-	Subject string `json:"-"`
+	// Subject is who the user is at the OpenID Connect provider; "" for an account made here. The app shows such an
+	// account the provider's way to manage passkeys and to confirm deleting it.
+	Subject string `json:"subject,omitempty"`
 	IsAdmin bool   `json:"isAdmin"`
 	// Language is "en", "fr", or "" until picked.
 	Language   string            `json:"language"`
@@ -80,6 +81,8 @@ type Session struct {
 	LastSeenAt time.Time
 	// IDToken is the provider's, for a session signed in there: signing out sends it back. "" for any other.
 	IDToken string
+	// AuthAt is when the provider last checked who signed in, for a session signed in there; zero for any other.
+	AuthAt time.Time
 }
 
 type Invite struct {

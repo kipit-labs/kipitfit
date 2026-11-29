@@ -113,6 +113,9 @@ func (s *Store) UpdateUser(ctx context.Context, u domain.User) error {
 func (s *Store) CreateSession(ctx context.Context, sess domain.Session) error {
 	row := sessionRow{TokenHash: sess.TokenHash, UserID: sess.UserID, CreatedAt: now(),
 		ExpiresAt: sess.ExpiresAt.UTC().Truncate(time.Microsecond), IDToken: sess.IDToken}
+	if !sess.AuthAt.IsZero() {
+		row.AuthAt = bun.NullTime{Time: sess.AuthAt.UTC().Truncate(time.Microsecond)}
+	}
 	_, err := s.db.NewInsert().Model(&row).Exec(ctx)
 	return mapErr(err)
 }

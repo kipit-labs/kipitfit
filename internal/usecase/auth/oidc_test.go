@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/kipit-labs/kipitfit/internal/domain"
 )
@@ -16,7 +17,7 @@ func newOIDCService(t *testing.T, local bool) (*Service, *fakeUsers) {
 	t.Helper()
 	users := newFakeUsers()
 	c := NewService(users, fakeHasher{}, &fakePasskeys{}, &fakeVerifier{}, &fakeMailer{}, "setup", "https://fit.example", true,
-		OIDC{Provider: "id.example.com", LocalOff: !local}, slog.New(slog.NewTextHandler(io.Discard, nil)))
+		OIDC{Provider: "https://id.example.com", LocalOff: !local}, slog.New(slog.NewTextHandler(io.Discard, nil)))
 	if err := c.InitAuth(context.Background()); err != nil {
 		t.Fatal(err)
 	}
@@ -115,7 +116,7 @@ func TestLocalLoginOff(t *testing.T) {
 	ctx := context.Background()
 	c, _ := newOIDCService(t, false)
 	st, err := c.AuthState(ctx, "")
-	if err != nil || st.SetupRequired || st.LocalLogin || st.RegistrationOpen || st.Passkeys || st.OIDC != "id.example.com" {
+	if err != nil || st.SetupRequired || st.LocalLogin || st.RegistrationOpen || st.Passkeys || st.OIDC != "https://id.example.com" {
 		t.Fatalf("state = %+v, %v", st, err)
 	}
 	admin, _, err := c.SignInOIDC(ctx, Identity{Subject: "s", Email: "admin@example.com", Admin: true})
@@ -146,7 +147,89 @@ func TestLocalLoginOff(t *testing.T) {
 func TestLocalLoginOn(t *testing.T) {
 	c, _ := newOIDCService(t, true)
 	st, err := c.AuthState(context.Background(), "")
-	if err != nil || !st.SetupRequired || !st.LocalLogin || st.OIDC != "id.example.com" {
+	if err != nil || !st.SetupRequired || !st.LocalLogin || st.OIDC != "https://id.example.com" {
 		t.Fatalf("state = %+v, %v", st, err)
+	}
+}
+
+// An account the provider made has no password: it deletes itself after a fresh sign-in there, within reauthWindow
+// of when the provider says the person last proved who they are, never on an old session.
+func TestDeleteMeWithoutPassword(t *testing.T) {
+	start := time.Date(2026, 11, 29, 12, 0, 0, 0, time.UTC)
+	for _, tc := range []struct {
+		name string
+		// authAgo is how long before the sign-in the provider last checked the person; later is how long after
+		// the sign-in they delete.
+		authAgo, later time.Duration
+		token          string // "" for the session's own
+		want           error
+	}{
+		{name: "right after a fresh sign-in"},
+		{name: "nine minutes later", later: 9 * time.Minute},
+		{name: "eleven minutes later", later: 11 * time.Minute, want: ErrReauthRequired},
+		{name: "a sign-in on an old check at the provider", authAgo: time.Hour, want: ErrReauthRequired},
+		{name: "a session that ended", token: "gone", want: ErrReauthRequired},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			ctx := context.Background()
+			c, users := newOIDCService(t, true)
+			now := start
+			c.now = func() time.Time { return now }
+			id := ana
+			id.AuthTime = start.Add(-tc.authAgo)
+			me, token, err := c.SignInOIDC(ctx, id)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if tc.token != "" {
+				token = tc.token
+			}
+			now = start.Add(tc.later)
+			err = c.DeleteMe(ctx, me, token, "")
+			if !errors.Is(err, tc.want) {
+				t.Fatalf("delete = %v, want %v", err, tc.want)
+			}
+			if _, gone := users.users[me.ID]; gone == (tc.want == nil) {
+				t.Errorf("deleted: %v", !gone)
+			}
+		})
+	}
+}
+
+// A provider's clock ahead of ours doesn't make a sign-in fresh for longer.
+func TestSignInOIDCAuthTimeAhead(t *testing.T) {
+	ctx := context.Background()
+	c, _ := newOIDCService(t, true)
+	now := time.Date(2026, 11, 29, 12, 0, 0, 0, time.UTC)
+	c.now = func() time.Time { return now }
+	id := ana
+	id.AuthTime = now.Add(time.Hour)
+	me, token, err := c.SignInOIDC(ctx, id)
+	if err != nil {
+		t.Fatal(err)
+	}
+	now = now.Add(11 * time.Minute)
+	if err := c.DeleteMe(ctx, me, token, ""); !errors.Is(err, ErrReauthRequired) {
+		t.Errorf("delete = %v", err)
+	}
+}
+
+// Passkeys of an account the provider made are the provider's: every passkey call is refused.
+func TestPasskeysAtProvider(t *testing.T) {
+	ctx := context.Background()
+	c, _ := newOIDCService(t, true)
+	me, _, err := c.SignInOIDC(ctx, ana)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for name, call := range map[string]func() error{
+		"list":   func() error { _, err := c.Passkeys(ctx, me); return err },
+		"begin":  func() error { _, err := c.BeginPasskey(ctx, me, ""); return err },
+		"finish": func() error { _, err := c.FinishPasskey(ctx, me, "ceremony", "Key", nil); return err },
+		"delete": func() error { return c.DeletePasskey(ctx, me, "id") },
+	} {
+		if err := call(); !errors.Is(err, ErrPasskeysAtProvider) {
+			t.Errorf("%s: %v", name, err)
+		}
 	}
 }

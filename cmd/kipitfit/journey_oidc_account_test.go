@@ -1,0 +1,46 @@
+package main
+
+import (
+	"net/http"
+	"testing"
+	"time"
+
+	kipitid "github.com/kipit-labs/kipitid/client"
+	"github.com/kipit-labs/kipitid/client/clienttest"
+)
+
+// An account kipitid made has no password and keeps its passkeys there. Deleting it needs a sign-in at kipitid in
+// the last minutes: one from a kipitid session of an hour ago is refused until a fresh sign-in (prompt=login).
+func TestJourneyOIDCAccount(t *testing.T) {
+	idp := clienttest.New(t, "kipitfit", oidcSecret)
+	app := newTestAppWith(t, nil, withOIDC(idp, false))
+	app.setUp(t)
+
+	ana := clienttest.User{Subject: "sub-ana", Email: "ana@kipitfit.test", Name: "Ana", AuthTime: time.Now().Add(-time.Hour)}
+	idp.SignIn(&ana)
+	b := app.browser(t)
+	b.visit(kipitid.StartPath)
+	var me user
+	want(t, "me", b.do("GET", "/api/me", nil, &me), http.StatusOK)
+
+	want(t, "list passkeys", b.do("GET", "/api/passkeys", nil, nil), http.StatusForbidden, "passkeys_at_provider")
+	want(t, "add a passkey", b.do("POST", "/api/passkeys/begin", map[string]string{"password": ""}, nil),
+		http.StatusForbidden, "passkeys_at_provider")
+	want(t, "remove a passkey", b.do("DELETE", "/api/passkeys/x", nil, nil), http.StatusForbidden, "passkeys_at_provider")
+
+	want(t, "delete on an old sign-in", b.do("DELETE", "/api/me", map[string]string{"password": ""}, nil),
+		http.StatusForbidden, "reauth_required")
+	if at := b.visit(kipitid.StartPath + "?prompt=login&next=/me"); at.String() != appURL+"/me" {
+		t.Fatalf("signed in again, landed on %s", at)
+	}
+	want(t, "delete after signing in again", b.do("DELETE", "/api/me", map[string]string{"password": ""}, nil), http.StatusNoContent)
+	want(t, "me after", b.do("GET", "/api/me", nil, nil), http.StatusUnauthorized)
+
+	// She's gone: her next sign-in makes a new account.
+	b.visit(kipitid.StartPath)
+	var again user
+	want(t, "me again", b.do("GET", "/api/me", nil, &again), http.StatusOK)
+	if again.ID == me.ID {
+		t.Errorf("same account after deleting it: %+v", again)
+	}
+}

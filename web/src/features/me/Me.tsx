@@ -36,6 +36,8 @@ export function Me() {
   });
   const auth = useQuery(authQuery).data;
   const passkeys = auth?.passkeys;
+  // An account the provider made keeps its passkeys there, and confirms its deletion by signing in there again.
+  const provider = me.subject ? auth?.oidc : undefined;
   // Local login off, people join at the provider: no invites here.
   const invites = me.isAdmin && auth?.localLogin !== false;
   return (
@@ -49,16 +51,27 @@ export function Me() {
         <ImportLink />
         {invites && <Invites />}
         {me.isAdmin && <Members me={me} />}
-        {passkeys && <Passkeys />}
+        {provider ? <PasskeysAtProvider issuer={provider} /> : passkeys && <Passkeys />}
         <Sessions />
         <About />
         <Button variant="outline" className="w-full" loading={logout.isPending} onClick={() => logout.mutate()}>
           <LogOut data-icon="inline-start" />
           {t("me.signOut")}
         </Button>
-        <DeleteAccount />
+        <DeleteAccount provider={provider} />
       </div>
     </>
+  );
+}
+
+function PasskeysAtProvider({ issuer }: { issuer: string }) {
+  const { t } = useTranslation();
+  return (
+    <Section title={t("me.passkeys.title")}>
+      <a href={issuer} className="text-sm underline underline-offset-4">
+        {t("me.passkeys.atProvider", { provider: new URL(issuer).host })}
+      </a>
+    </Section>
   );
 }
 

@@ -34,6 +34,7 @@ type Service struct {
 	registration bool
 	oidc         OIDC
 	log          *slog.Logger
+	now          func() time.Time
 	// dummyHash keeps login timing the same whether or not the user exists.
 	dummyHash func() string
 
@@ -48,7 +49,7 @@ type Service struct {
 func NewService(users domain.UserRepository, hasher domain.PasswordHasher, passkeys domain.PasskeyRepository, verifier domain.PasskeyVerifier,
 	mailer domain.Mailer, setupToken, appURL string, registration bool, oidc OIDC, log *slog.Logger) *Service {
 	return &Service{users: users, hasher: hasher, passkeys: passkeys, verifier: verifier, mailer: mailer, ceremonies: ceremonies{now: time.Now, open: map[string]ceremony{}},
-		configuredToken: setupToken, appURL: appURL, registration: registration, oidc: oidc, log: log,
+		configuredToken: setupToken, appURL: appURL, registration: registration, oidc: oidc, log: log, now: time.Now,
 		dummyHash: sync.OnceValue(func() string {
 			hash, _ := hasher.Hash("kipitfit-dummy-password")
 			return hash
@@ -248,17 +249,18 @@ func (s *Service) Logout(ctx context.Context, sessionToken string) (string, erro
 }
 
 func (s *Service) newSession(ctx context.Context, userID string) (string, error) {
-	return s.startSession(ctx, userID, "")
+	return s.startSession(ctx, userID, "", time.Time{})
 }
 
 // startSession signs userID in; idToken is the provider's, for a sign-in there.
-func (s *Service) startSession(ctx context.Context, userID, idToken string) (string, error) {
+func (s *Service) startSession(ctx context.Context, userID, idToken string, authAt time.Time) (string, error) {
 	token := randomToken(32)
 	err := s.users.CreateSession(ctx, domain.Session{
 		TokenHash: hashToken(token),
 		UserID:    userID,
 		ExpiresAt: time.Now().Add(SessionTTL),
 		IDToken:   idToken,
+		AuthAt:    authAt,
 	})
 	return token, err
 }

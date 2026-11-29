@@ -63,7 +63,7 @@ func TestJourneyOIDC(t *testing.T) {
 		LocalLogin bool
 	}
 	app.client(t).do("GET", "/api/auth/state", nil, &state)
-	if !state.LocalLogin || !strings.HasPrefix(state.OIDC, "127.0.0.1:") {
+	if !state.LocalLogin || !strings.HasPrefix(state.OIDC, "http://127.0.0.1:") {
 		t.Errorf("state = %+v", state)
 	}
 

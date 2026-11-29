@@ -114,7 +114,9 @@
     "deleteAccount": "Delete my account",
     "deleteConfirmTitle": "Delete your account?",
     "deleteConfirmDescription": "Your workouts, routines, exercises, measurements, friends, kudos and comments go with it, and it can't be undone. Export your data first to keep it. Type your password to confirm.",
+    "deleteConfirmProviderDescription": "Your workouts, routines, exercises, measurements, friends, kudos and comments go with it, and it can't be undone. Export your data first to keep it. You may need to sign in at {{provider}} again to confirm.",
     "deleteForever": "Delete forever",
+    "signInAgain": "Sign in again",
     "sessions": {
       "title": "Signed-in devices",
       "description": "Sign out a phone or computer you lost or no longer use.",
@@ -144,7 +146,8 @@
       "deleteDescription": "It won't sign you in anymore. Delete it from the device that holds it too.",
       "deleted": "Passkey removed",
       "deleteFailed": "Couldn't remove the passkey",
-      "unsupported": "This browser can't use passkeys here."
+      "unsupported": "This browser can't use passkeys here.",
+      "atProvider": "Manage your passkeys at {{provider}}"
     },
     "inviteEmailed": "Emailed to {{email}}. The link, shown only now:"
   },
@@ -449,7 +452,9 @@
     "passkey_unknown": "This passkey isn't known here: it may have been removed.",
     "passkey_name_invalid": "Give the passkey a name, up to {{max}} characters.",
     "mail_off": "This server sends no email: ask an admin to reset your password.",
-    "invalid_reset": "This reset link is invalid, used or expired. Ask for a new one."
+    "invalid_reset": "This reset link is invalid, used or expired. Ask for a new one.",
+    "reauth_required": "For your safety, sign in again before deleting your account.",
+    "passkeys_at_provider": "Your passkeys are managed by your sign-in provider."
   },
   "records": {
     "pr": "PR",
