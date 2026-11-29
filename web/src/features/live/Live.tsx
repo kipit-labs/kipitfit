@@ -35,7 +35,7 @@ import { PlateSheet } from "@/features/tools/PlateSheet";
 import { defaultRestS } from "@/lib/routines";
 import { fieldsOf, setLabels, setText, weightSign } from "@/lib/sets";
 import { formatDuration, formatKm, formatWeight, parseDuration, parseKm, parseWeight } from "@/lib/units";
-import { doneSets, elapsedS, hint, recordsOf, volumeOf, type Live as LiveState, type LiveExercise, type LiveSet } from "@/features/live/model";
+import { doneSets, elapsedS, hint, previousSet, recordsOf, volumeOf, type Live as LiveState, type LiveExercise, type LiveSet } from "@/features/live/model";
 import { unlockAudio } from "@/features/live/signal";
 import { dispatch, loadPrevious, setLive, useLive } from "@/features/live/store";
 import { useNow } from "@/features/live/useNow";
@@ -291,7 +291,7 @@ function ExerciseCard({
         </div>
         {e.sets.map((s, j) => {
           const h = hint(live, i, j);
-          const prev = live.previous[e.exercise.id]?.[j];
+          const prev = previousSet(live, i, j);
           const set = (patch: Partial<LiveSet>) => dispatch({ type: "updateSet", i, j, patch });
           return (
             // A tick fills fields from their hints: remount so each rereads its value.

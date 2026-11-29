@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { ExerciseSummary, Routine } from "@/lib/api";
 
-import { doneSets, editing, elapsedS, recordsOf, reduce, start, toWorkout, updatedRoutine, volumeOf, type Live } from "./model";
+import { doneSets, editing, elapsedS, hint, previousSet, recordsOf, reduce, start, toWorkout, updatedRoutine, volumeOf, type Live } from "./model";
 import { ulid } from "./ulid";
 
 const ex = (id: string, kind: ExerciseSummary["kind"] = "weight_reps"): ExerciseSummary => ({
@@ -61,6 +61,27 @@ describe("live workout", () => {
     // Unticking keeps the values.
     l = run(l, { type: "toggleSet", i: 0, j: 1, now: t0 });
     expect(l.exercises[0].sets[1]).toMatchObject({ done: false, weightG: 85000 });
+  });
+
+  it("matches last time's sets by type, not position: a warm-up never fills a working set", () => {
+    const working = { type: "normal" as const, weightG: 80000, repsMin: 5, repsMax: 5 };
+    const r: Routine = { ...routine, exercises: [{ ...routine.exercises[0], sets: [working, working] }] };
+    const set = (type: "warmup" | "normal", weightG: number, reps: number) => ({ type, weightG, reps, rpe: null, durationS: null, distanceM: null });
+    let l = run(start("id", "u", t0, r), {
+      type: "previous",
+      previous: { bench: [set("warmup", 41250, 8), set("normal", 82500, 5)] },
+      bests: { bench: { e1rm: 96250, weight: 82500, set_volume: 412500, session_volume: 412500, reps: 5 } },
+    });
+    // Working set 1 is last time's working set 1; working set 2 had none, so the routine's target.
+    expect(previousSet(l, 0, 0)).toEqual(set("normal", 82500, 5));
+    expect(previousSet(l, 0, 1)).toBeUndefined();
+    expect(hint(l, 0, 1)).toMatchObject({ weightG: 80000, reps: 5 });
+    l = run(l, { type: "toggleSet", i: 0, j: 0, now: t0 });
+    expect(l.exercises[0].sets[0]).toMatchObject({ done: true, weightG: 82500, reps: 5 });
+    expect(recordsOf(l, 0)).toEqual([]);
+    // Set 2 turned into a warm-up takes last time's warm-up.
+    l = run(l, { type: "updateSet", i: 0, j: 1, patch: { type: "warmup" } });
+    expect(previousSet(l, 0, 1)).toEqual(set("warmup", 41250, 8));
   });
 
   it("badges the done sets that beat a best, never a first time", () => {
