@@ -1,6 +1,8 @@
 package exercisedb
 
 import (
+	"encoding/json"
+	"strings"
 	"testing"
 
 	"github.com/kipit-labs/kipitfit/internal/domain"
@@ -53,5 +55,31 @@ func TestLoad(t *testing.T) {
 	}
 	if (Dataset{}).Version() == "" {
 		t.Error("no version")
+	}
+}
+
+// Every exercise has its own French name, and the file names no other.
+func TestNamesFr(t *testing.T) {
+	exs, err := Dataset{}.Load()
+	if err != nil {
+		t.Fatal(err)
+	}
+	var fr map[string]string
+	if err := json.Unmarshal(namesFr, &fr); err != nil {
+		t.Fatal(err)
+	}
+	if len(fr) != len(exs) {
+		t.Errorf("%d French names for %d exercises", len(fr), len(exs))
+	}
+	seen := map[string]string{}
+	for _, e := range exs {
+		if strings.TrimSpace(e.NameFr) != e.NameFr || e.NameFr == "" {
+			t.Errorf("%s: French name %q", e.Slug, e.NameFr)
+			continue
+		}
+		if other, dup := seen[strings.ToLower(e.NameFr)]; dup {
+			t.Errorf("%s and %s are both %q", other, e.Slug, e.NameFr)
+		}
+		seen[strings.ToLower(e.NameFr)] = e.Slug
 	}
 }
