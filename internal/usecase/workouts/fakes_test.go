@@ -325,9 +325,9 @@ func newEnv() env {
 	repo := &fakeWorkouts{exercises: exs, users: users, friends: friends, byID: map[string]domain.Workout{}}
 	measures := &fakeMeasures{}
 	rec := records.NewService(repo, measures, ex)
-	soc := social.NewService(users, friends)
+	soc := social.NewService(users, friends, nil)
 	routines := fakeRoutines{byID: map[string]domain.Routine{"push": {ID: "push", UserID: me.ID, Name: "Push"}}}
 	inter := &fakeInteractions{users: users, kudos: map[[2]string]bool{}}
-	return env{Service: NewService(repo, routines, inter, fakeCards{}, ex, rec, soc), routines: routines, measures: measures, users: users, store: exs, records: rec, me: me,
+	return env{Service: NewService(repo, routines, inter, fakeCards{}, ex, rec, soc, nil), routines: routines, measures: measures, users: users, store: exs, records: rec, me: me,
 		friend: friend, stranger: stranger, byKind: byKind}
 }

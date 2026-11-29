@@ -27,6 +27,7 @@ import (
 	"github.com/kipit-labs/kipitfit/internal/usecase/imports"
 	"github.com/kipit-labs/kipitfit/internal/usecase/library"
 	"github.com/kipit-labs/kipitfit/internal/usecase/measurements"
+	"github.com/kipit-labs/kipitfit/internal/usecase/push"
 	"github.com/kipit-labs/kipitfit/internal/usecase/records"
 	"github.com/kipit-labs/kipitfit/internal/usecase/routines"
 	"github.com/kipit-labs/kipitfit/internal/usecase/social"
@@ -37,6 +38,16 @@ func newAPI(t *testing.T) *API {
 	t.Helper()
 	a, _ := newAPIMedia(t)
 	return a
+}
+
+// noPush stands in for the push services: what pushes are sent is the journeys' business.
+type noPush struct{}
+
+func (noPush) NewVAPID() (domain.VAPID, error) {
+	return domain.VAPID{PublicKey: "BPublicKey", PrivateKey: "private"}, nil
+}
+func (noPush) Send(context.Context, domain.VAPID, string, domain.PushSubscription, domain.PushMessage) error {
+	return nil
 }
 
 // newAPIMedia is newAPI with an in-memory media bucket.
@@ -56,10 +67,11 @@ func newAPIMedia(t *testing.T) (*API, *media.Memory) {
 	}
 	ex := exercises.NewService(st)
 	rec := records.NewService(st, st, ex)
-	soc := social.NewService(st, st)
-	wk := workouts.NewService(st, st, st, ogimage.Renderer{}, ex, rec, soc)
+	ps := push.NewService(st, st, st, noPush{}, cfg.AppURL, log)
+	soc := social.NewService(st, st, ps)
+	wk := workouts.NewService(st, st, st, ogimage.Renderer{}, ex, rec, soc, ps)
 	rt, ms := routines.NewService(st, ex), measurements.NewService(st)
-	return New(Services{Auth: authSvc, Exercises: ex, Exports: exports.NewService(st, importer.Writer{}, ex, rt, ms), Imports: imports.NewService(importer.Parser{}, st, st, ex, wk), Records: rec, Library: library.NewService(st, st, exercisedb.Dataset{}, m, log), Measurements: ms,
+	return New(Services{Auth: authSvc, Exercises: ex, Exports: exports.NewService(st, importer.Writer{}, ex, rt, ms), Imports: imports.NewService(importer.Parser{}, st, st, ex, wk), Records: rec, Library: library.NewService(st, st, exercisedb.Dataset{}, m, log), Measurements: ms, Push: ps,
 		Routines: rt, Social: soc, Workouts: wk}, cfg, log), m
 }
 

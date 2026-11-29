@@ -18,11 +18,16 @@ func init() { ErrCommentTooLong.Params = map[string]any{"max": domain.MaxComment
 
 // SetKudos gives or takes back me's kudos on a workout me may see.
 func (s *Service) SetKudos(ctx context.Context, me domain.User, id string, on bool) error {
-	if _, _, err := s.visibleWorkout(ctx, me, id); err != nil {
+	w, _, err := s.visibleWorkout(ctx, me, id)
+	if err != nil {
 		return err
 	}
 	if on {
-		return s.interactions.AddKudos(ctx, id, me.ID)
+		if err := s.interactions.AddKudos(ctx, id, me.ID); err != nil {
+			return err
+		}
+		s.push.Kudos(ctx, me, w)
+		return nil
 	}
 	return s.interactions.RemoveKudos(ctx, id, me.ID)
 }
@@ -37,7 +42,8 @@ func (s *Service) Comments(ctx context.Context, me domain.User, id string) ([]do
 
 // PostComment leaves me's comment on a workout me may see.
 func (s *Service) PostComment(ctx context.Context, me domain.User, id, body string) (domain.Comment, error) {
-	if _, _, err := s.visibleWorkout(ctx, me, id); err != nil {
+	w, _, err := s.visibleWorkout(ctx, me, id)
+	if err != nil {
 		return domain.Comment{}, err
 	}
 	body = strings.TrimSpace(body)
@@ -47,7 +53,11 @@ func (s *Service) PostComment(ctx context.Context, me domain.User, id, body stri
 	if utf8.RuneCountInString(body) > domain.MaxComment {
 		return domain.Comment{}, ErrCommentTooLong
 	}
-	return s.interactions.CreateComment(ctx, domain.Comment{WorkoutID: id, UserID: me.ID, Body: body})
+	c, err := s.interactions.CreateComment(ctx, domain.Comment{WorkoutID: id, UserID: me.ID, Body: body})
+	if err == nil {
+		s.push.Comment(ctx, me, w, body)
+	}
+	return c, err
 }
 
 // DeleteComment removes a comment: its author and the workout's owner may.

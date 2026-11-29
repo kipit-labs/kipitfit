@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"net/url"
+	"slices"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -21,6 +22,8 @@ type Profile struct {
 	Visibility *domain.Visibility `json:"visibility"`
 	// Plates replace the plate set; null in JSON leaves it, so the standard set can't be asked back here.
 	Plates *domain.Plates `json:"plates"`
+	// PushMuted replaces the notification kinds turned off.
+	PushMuted *[]domain.PushKind `json:"pushMuted"`
 }
 
 func (s *Service) UpdateMe(ctx context.Context, me domain.User, p Profile) (domain.User, error) {
@@ -54,6 +57,16 @@ func (s *Service) UpdateMe(ctx context.Context, me domain.User, p Profile) (doma
 			return domain.User{}, err
 		}
 		me.Plates = &plates
+	}
+	if p.PushMuted != nil {
+		muted := slices.Clone(*p.PushMuted)
+		for _, k := range muted {
+			if !slices.Contains(domain.PushKinds, k) {
+				return domain.User{}, domain.ErrPushKind
+			}
+		}
+		slices.Sort(muted)
+		me.PushMuted = slices.Compact(muted)
 	}
 	return me, s.users.UpdateUser(ctx, me)
 }

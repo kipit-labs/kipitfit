@@ -11,6 +11,7 @@ import (
 
 	"github.com/kipit-labs/kipitfit/internal/domain"
 	"github.com/kipit-labs/kipitfit/internal/usecase/exercises"
+	"github.com/kipit-labs/kipitfit/internal/usecase/push"
 	"github.com/kipit-labs/kipitfit/internal/usecase/records"
 	"github.com/kipit-labs/kipitfit/internal/usecase/social"
 )
@@ -39,12 +40,13 @@ type Service struct {
 	exercises    *exercises.Service
 	records      *records.Service
 	social       *social.Service
+	push         *push.Service
 }
 
 func NewService(repo domain.WorkoutRepository, routines domain.RoutineRepository, inter domain.InteractionRepository,
-	cards domain.CardRenderer, ex *exercises.Service, rec *records.Service, soc *social.Service,
+	cards domain.CardRenderer, ex *exercises.Service, rec *records.Service, soc *social.Service, p *push.Service,
 ) *Service {
-	return &Service{repo: repo, routines: routines, interactions: inter, cards: cards, exercises: ex, records: rec, social: soc}
+	return &Service{repo: repo, routines: routines, interactions: inter, cards: cards, exercises: ex, records: rec, social: soc, push: p}
 }
 
 var ulidRE = regexp.MustCompile(`^[0-9A-HJKMNP-TV-Z]{26}$`)

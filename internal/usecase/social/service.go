@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/kipit-labs/kipitfit/internal/domain"
+	"github.com/kipit-labs/kipitfit/internal/usecase/push"
 )
 
 var ErrSelfFriend = domain.Coded(domain.ErrInvalid, "self_friend", "you can't befriend yourself")
@@ -16,10 +17,11 @@ var ErrSelfFriend = domain.Coded(domain.ErrInvalid, "self_friend", "you can't be
 type Service struct {
 	users   domain.UserRepository
 	friends domain.FriendshipRepository
+	push    *push.Service
 }
 
-func NewService(users domain.UserRepository, friends domain.FriendshipRepository) *Service {
-	return &Service{users: users, friends: friends}
+func NewService(users domain.UserRepository, friends domain.FriendshipRepository, p *push.Service) *Service {
+	return &Service{users: users, friends: friends, push: p}
 }
 
 // Profile is a user as a viewer sees them. CanView is whether their workouts
@@ -107,6 +109,7 @@ func (s *Service) AddFriend(ctx context.Context, me domain.User, id string) (dom
 		if err != nil {
 			return "", err
 		}
+		s.push.FriendRequest(ctx, me, id)
 		return domain.RelationOutgoing, nil
 	}
 	if err != nil {
@@ -116,6 +119,7 @@ func (s *Service) AddFriend(ctx context.Context, me domain.User, id string) (dom
 		if err := s.friends.AcceptFriendship(ctx, id, me.ID); err != nil {
 			return "", err
 		}
+		s.push.FriendAccepted(ctx, me, id)
 		return domain.RelationFriends, nil
 	}
 	return f.RelationFor(me.ID), nil

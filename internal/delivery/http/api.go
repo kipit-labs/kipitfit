@@ -17,6 +17,7 @@ import (
 	"github.com/kipit-labs/kipitfit/internal/usecase/imports"
 	"github.com/kipit-labs/kipitfit/internal/usecase/library"
 	"github.com/kipit-labs/kipitfit/internal/usecase/measurements"
+	"github.com/kipit-labs/kipitfit/internal/usecase/push"
 	"github.com/kipit-labs/kipitfit/internal/usecase/records"
 	"github.com/kipit-labs/kipitfit/internal/usecase/routines"
 	"github.com/kipit-labs/kipitfit/internal/usecase/social"
@@ -35,6 +36,7 @@ type Services struct {
 	Imports      *imports.Service
 	Library      *library.Service
 	Measurements *measurements.Service
+	Push         *push.Service
 	Records      *records.Service
 	Routines     *routines.Service
 	Social       *social.Service
@@ -48,6 +50,7 @@ type API struct {
 	imports      *imports.Service
 	library      *library.Service
 	measurements *measurements.Service
+	push         *push.Service
 	records      *records.Service
 	routines     *routines.Service
 	social       *social.Service
@@ -59,7 +62,7 @@ type API struct {
 }
 
 func New(s Services, cfg config.Config, log *slog.Logger) *API {
-	a := &API{auth: s.Auth, exercises: s.Exercises, exports: s.Exports, imports: s.Imports, library: s.Library, measurements: s.Measurements, records: s.Records, routines: s.Routines,
+	a := &API{auth: s.Auth, exercises: s.Exercises, exports: s.Exports, imports: s.Imports, library: s.Library, measurements: s.Measurements, push: s.Push, records: s.Records, routines: s.Routines,
 		social: s.Social, workouts: s.Workouts, cfg: cfg, log: log, limiter: newFailLimiter(10, 15*time.Minute)}
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /api/health", func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusNoContent) })
@@ -115,6 +118,9 @@ func New(s Services, cfg config.Config, log *slog.Logger) *API {
 	mux.HandleFunc("GET /api/stats", a.stats)
 	mux.HandleFunc("GET /api/previous", a.previous)
 	mux.HandleFunc("GET /api/bests", a.bests)
+	mux.HandleFunc("GET /api/push", a.pushDevices)
+	mux.HandleFunc("PUT /api/push/subscription", a.subscribePush)
+	mux.HandleFunc("DELETE /api/push/subscription", a.unsubscribePush)
 	mux.HandleFunc("GET /api/media/{key...}", a.media)
 	mux.HandleFunc("GET /api/library", a.libraryInfo)
 	mux.HandleFunc("/api/", func(w http.ResponseWriter, _ *http.Request) {

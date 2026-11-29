@@ -139,7 +139,7 @@ summary, `card.png`, URLs from `KIPITFIT_APP_URL`), so chat apps show a preview.
 | POST | `/api/auth/logout` | none | Ends the session. |
 | POST | `/api/invites/accept` | invite token | `{token, name, password}`: creates the invited account and signs in. |
 | GET | `/api/me` | session | The signed-in user. |
-| PATCH | `/api/me` | session | `{name?, language?, unit?, visibility?, plates?}` (`plates` `{barG, platesG}`: the bar and plate sizes you own, `plates_invalid` outside a 0–100 kg bar and 1–20 sizes; `null` on the user is the standard set of their unit): visibility (who sees your workouts) `private`, `friends` (the default) or `public`; language `""`, `en` or `fr`; unit `kg` or `lb`. |
+| PATCH | `/api/me` | session | `{name?, language?, unit?, visibility?, plates?, pushMuted?}` (`plates` `{barG, platesG}`: the bar and plate sizes you own, `plates_invalid` outside a 0–100 kg bar and 1–20 sizes; `null` on the user is the standard set of their unit): visibility (who sees your workouts) `private`, `friends` (the default) or `public`; language `""`, `en` or `fr`; unit `kg` or `lb`; `pushMuted` the notification kinds turned off (`rest`, `kudos`, `comment`, `friend`; `push_kind_invalid`). |
 | GET | `/api/admin/invites` | admin | Pending invites, newest first. |
 | POST | `/api/admin/invites` | admin | `{email}`: returns the invite with its `link`, shown only once. |
 | DELETE | `/api/admin/invites/{id}` | admin | Revokes an invite. |
@@ -179,6 +179,9 @@ summary, `card.png`, URLs from `KIPITFIT_APP_URL`), so chat apps show a preview.
 | POST | `/api/import` | session | The same form plus `mapping` (JSON `{name: exerciseId or ""}` for a new exercise, the names whose match you changed): imports the workouts not in your history yet (same start minute), private. `{imported, skipped, exercises}` (created); the picks are kept for the next import. |
 | GET | `/api/export.csv?tz=` | session | Your workouts as a Hevy CSV download (`weight_kg`, `distance_km`), local times in `tz` (IANA, UTC when none): what Hevy, Strong and `/api/import` read. |
 | GET | `/api/export.json` | session | Everything kipitfit keeps of you as a JSON download: `{exportedAt, account, exercises (your own), routines, workouts, measurements}`; no password or sessions. |
+| GET | `/api/push` | session | `{publicKey, devices: [{name, endpoint, createdAt}]}`: the VAPID key browsers subscribe with, and your browsers that get notifications. |
+| PUT | `/api/push/subscription` | session | `{name, endpoint, keys: {p256dh, auth}}` (the browser's `PushSubscription.toJSON()` and a device name): this browser gets your notifications (kudos, comments, friend requests), in your language. Only known push services (`push_endpoint_invalid`). |
+| DELETE | `/api/push/subscription` | session | `{endpoint}`: that browser of yours stops getting them. A browser its push service says is gone is dropped too. |
 | GET | `/api/previous?exercise=a,b,c` | session | `{exerciseId: sets}`: each exercise's sets in your latest workout that has it (at most 50 exercises). |
 | GET | `/api/bests?exercise=a,b,c` | session | `{exerciseId: {kind: value}}`: your current bests, for spotting records while logging (at most 50 exercises; never-done ones left out). |
 | GET | `/api/stats?from=<RFC 3339>` | session | each workout since `from` (≤ 400 days back), oldest first: `{id, startedAt, endedAt, volumeG, sets, muscles: {muscle: working sets}}` |
