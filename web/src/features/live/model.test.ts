@@ -84,6 +84,23 @@ describe("live workout", () => {
     expect(previousSet(l, 0, 1)).toEqual(set("warmup", 41250, 8));
   });
 
+  it("matches the routine's targets by type, not position, once a set is removed or retyped", () => {
+    const r: Routine = {
+      ...routine,
+      exercises: [{ ...routine.exercises[0], sets: [routine.exercises[0].sets[0], { type: "normal", weightG: 80000, repsMin: 5, repsMax: 5 }] }],
+    };
+    const bests = { bench: { e1rm: 93333, weight: 80000, set_volume: 400000, session_volume: 400000, reps: 5 } };
+    const fresh = () => run(start("id", "u", t0, r), { type: "previous", previous: {}, bests });
+    // The warm-up removed: the working set left keeps its 80×5, not the warm-up's 40×10.
+    let l = run(fresh(), { type: "removeSet", i: 0, j: 0 }, { type: "toggleSet", i: 0, j: 0, now: t0 });
+    expect(l.exercises[0].sets[0]).toMatchObject({ type: "normal", done: true, weightG: 80000, reps: 5 });
+    expect(recordsOf(l, 0)).toEqual([]);
+    // The warm-up turned into a working set: it is working set 1, so it takes working set 1's target.
+    l = run(fresh(), { type: "updateSet", i: 0, j: 0, patch: { type: "normal" } }, { type: "toggleSet", i: 0, j: 0, now: t0 });
+    expect(l.exercises[0].sets[0]).toMatchObject({ type: "normal", done: true, weightG: 80000, reps: 5 });
+    expect(recordsOf(l, 0)).toEqual([]);
+  });
+
   it("badges the done sets that beat a best, never a first time", () => {
     let l = run(start("id", "u", t0), { type: "addExercises", exercises: [bench, plank] });
     l = run(
@@ -225,6 +242,19 @@ describe("live workout", () => {
     expect(s.exercises).toHaveLength(1);
     expect(s.exercises[0]).toMatchObject({ exerciseId: "bench", restS: 90 });
     expect(s.exercises[0].sets[1]).toEqual({ type: "normal", weightG: 90000, repsMin: 8, repsMax: 8, durationS: null, distanceM: null });
+  });
+  it("copies working weights onto the routine set of the same type and rank, after a set was removed", () => {
+    const working = routine.exercises[0].sets[1];
+    const r: Routine = { ...routine, exercises: [{ ...routine.exercises[0], sets: [routine.exercises[0].sets[0], working, working] }] };
+    const l = run(
+      start("id", "u", t0, r),
+      { type: "removeSet", i: 0, j: 0 },
+      { type: "updateSet", i: 0, j: 0, patch: { weightG: 85000 } },
+      { type: "toggleSet", i: 0, j: 0, now: t0 },
+      { type: "updateSet", i: 0, j: 1, patch: { weightG: 90000 } },
+      { type: "toggleSet", i: 0, j: 1, now: t0 },
+    );
+    expect(updatedRoutine(l, "weights")!.exercises[0].sets).toEqual([r.exercises[0].sets[0], { ...working, weightG: 85000 }, { ...working, weightG: 90000 }]);
   });
 });
 
