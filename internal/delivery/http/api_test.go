@@ -23,6 +23,7 @@ import (
 	"github.com/kipit-labs/kipitfit/internal/usecase/auth"
 	"github.com/kipit-labs/kipitfit/internal/usecase/exercises"
 	"github.com/kipit-labs/kipitfit/internal/usecase/library"
+	"github.com/kipit-labs/kipitfit/internal/usecase/measurements"
 	"github.com/kipit-labs/kipitfit/internal/usecase/records"
 	"github.com/kipit-labs/kipitfit/internal/usecase/routines"
 	"github.com/kipit-labs/kipitfit/internal/usecase/social"
@@ -53,7 +54,7 @@ func newAPIMedia(t *testing.T) (*API, *media.Memory) {
 	ex := exercises.NewService(st)
 	rec := records.NewService(st, ex)
 	soc := social.NewService(st, st)
-	return New(Services{Auth: authSvc, Exercises: ex, Records: rec, Library: library.NewService(st, st, exercisedb.Dataset{}, m, log),
+	return New(Services{Auth: authSvc, Exercises: ex, Records: rec, Library: library.NewService(st, st, exercisedb.Dataset{}, m, log), Measurements: measurements.NewService(st),
 		Routines: routines.NewService(st, ex), Social: soc, Workouts: workouts.NewService(st, st, st, ogimage.Renderer{}, ex, rec, soc)}, cfg, log), m
 }
 

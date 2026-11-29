@@ -6,8 +6,8 @@ Design doc: `docs/design.md` — read before architectural changes. Roadmap in "
 - ONE process with one SQLite file: no Postgres/Redis/worker containers for its own state. No Node at runtime.
 - Clean architecture, dependencies point inward: `internal/domain` (entities, ports, coded errors, rules several use
   cases share) has no framework imports; `internal/usecase/<area>` holds the logic, one `Service` per area (auth,
-  exercises, library, routines, workouts, records); `internal/infrastructure` the adapters (SQLite, the S3 media
-  bucket, bcrypt, the built-in exercise dataset, pack readers); `internal/delivery/http` the handlers. Wiring only in
+  exercises, library, routines, workouts, records, social, measurements); `internal/infrastructure` the adapters
+  (SQLite, the S3 media bucket, bcrypt, the built-in exercise dataset, pack readers); `internal/delivery/http` the handlers. Wiring only in
   `cmd/kipitfit/main.go` (`wire()`). Handlers never touch SQL. depguard in `.golangci.yml` enforces it: never
   `//nolint` it, fix the dependency.
 - Interfaces only where the code meets the outside (database, bucket, password hashing, files), declared as ports in

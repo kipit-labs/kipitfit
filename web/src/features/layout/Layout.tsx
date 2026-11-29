@@ -29,6 +29,7 @@ export function Layout() {
   const path = useLocation().pathname;
   const inLibrary = ["/exercises", "/routines", "/live", "/history", "/workouts"].some((p) => path.startsWith(p));
   const inMe = path.startsWith("/friends");
+  const inProgress = path.startsWith("/measurements");
   const me = useMe();
   const live = useLive(me.id);
   const qc = useQueryClient();
@@ -68,7 +69,7 @@ export function Layout() {
                   className={({ isActive }) =>
                     cn(
                       "flex h-16 flex-col items-center justify-center gap-1 text-xs text-muted-foreground transition-colors",
-                      (isActive || (inLibrary && to === "/workout") || (inMe && to === "/me")) && "font-medium text-primary",
+                      (isActive || (inLibrary && to === "/workout") || (inMe && to === "/me") || (inProgress && to === "/progress")) && "font-medium text-primary",
                     )
                   }
                 >

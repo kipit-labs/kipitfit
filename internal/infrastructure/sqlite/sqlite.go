@@ -34,6 +34,7 @@ var (
 	_ domain.WorkoutRepository     = (*Store)(nil)
 	_ domain.FriendshipRepository  = (*Store)(nil)
 	_ domain.InteractionRepository = (*Store)(nil)
+	_ domain.MeasurementRepository = (*Store)(nil)
 )
 
 // Open opens (or creates) the database at path and applies pending migrations.
