@@ -77,7 +77,7 @@ export type PushKind = "rest" | "kudos" | "comment" | "friend";
 export type PushDevice = { name: string; endpoint: string; createdAt: string };
 
 /** registrationOpen: anyone may sign up (else only invites let people in). */
-export type AuthState = { setupRequired: boolean; registrationOpen: boolean; passkeys?: boolean; user?: User };
+export type AuthState = { setupRequired: boolean; registrationOpen: boolean; passkeys?: boolean; mail?: boolean; user?: User };
 
 /** A passkey that signs me in without a password. */
 export type Passkey = { id: string; name: string; createdAt: string; lastUsedAt?: string };
@@ -308,7 +308,9 @@ export const api = {
     request<void>("/push/rest", { method: "PUT", keepalive: true, body: JSON.stringify({ endsAt: new Date(endsAt).toISOString(), endpoint }) }),
   cancelRest: () => request<void>("/push/rest", { method: "DELETE", keepalive: true }),
   invites: () => request<Invite[]>("/admin/invites"),
-  createInvite: (email: string) => send<Invite & { link: string }>("POST", "/admin/invites", { email }),
+  createInvite: (email: string) => send<Invite & { link: string; emailed: boolean }>("POST", "/admin/invites", { email }),
+  forgotPassword: (email: string) => send<void>("POST", "/auth/forgot", { email }),
+  resetPassword: (b: { token: string; password: string }) => send<User>("POST", "/auth/reset", b),
   deleteInvite: (id: string) => send<void>("DELETE", `/admin/invites/${id}`),
   members: () => request<Member[]>("/admin/users"),
   makeAdmin: (id: string) => send<void>("PUT", `/admin/users/${id}/admin`),

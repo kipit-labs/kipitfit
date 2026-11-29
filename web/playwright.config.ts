@@ -1,6 +1,7 @@
 import { defineConfig, devices } from "@playwright/test";
 
 const port = 8092;
+const smtpPort = 2592;
 export const SETUP_TOKEN = "e2e-setup-token";
 
 // UI tests drive the real app (Go binary, embedded build, SQLite) in a real browser: WebKit at phone size, as on the
@@ -22,7 +23,10 @@ export default defineConfig({
     { name: "iphone", use: { ...devices["iPhone 13"] } },
     { name: "desktop", use: { ...devices["Desktop Chrome"] } },
   ],
-  webServer: {
+  webServer: [
+    // A fake SMTP server: the emails the app sends land in e2e-mail/, for the tests to read (e2e/mail.ts).
+    { command: `exec node e2e/smtp.mjs ${smtpPort}`, port: smtpPort, reuseExistingServer: false },
+    {
     command: "rm -rf e2e-data && exec ../bin/kipitfit",
     url: `http://localhost:${port}/api/health`,
     reuseExistingServer: false,
@@ -35,6 +39,11 @@ export default defineConfig({
       // On, so the sign-up page can be tested; invites work either way (the API tests cover it off).
       KIPITFIT_REGISTRATION_ENABLED: "true",
       KIPITFIT_S3_ENDPOINT: "",
+      KIPITFIT_SMTP_HOST: "127.0.0.1",
+      KIPITFIT_SMTP_PORT: String(smtpPort),
+      KIPITFIT_SMTP_SECURITY: "none",
+      KIPITFIT_SMTP_FROM: "kipitfit <fit@e2e.test>",
     },
   },
+  ],
 });

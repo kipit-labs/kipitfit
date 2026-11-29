@@ -8,7 +8,7 @@ import { Loading } from "@kipit-labs/kipitidy/loading";
 import { isLanguage, setLanguage } from "@/i18n";
 import { authQuery } from "@/lib/auth";
 
-import { AcceptInvite, Login, Register, Setup } from "./features/auth/Auth";
+import { AcceptInvite, ForgotPassword, Login, Register, ResetPassword, Setup } from "./features/auth/Auth";
 import { Layout } from "./features/layout/Layout";
 import { PublicLayout } from "./features/layout/PublicLayout";
 
@@ -43,13 +43,16 @@ export function App() {
         </Button>
       </div>
     );
-  const { setupRequired, registrationOpen, user } = auth.data;
+  const { setupRequired, registrationOpen, mail, user } = auth.data;
+  // An emailed link works signed in too: it may be another account's, or the person's on a shared device.
+  if (pathname === "/reset") return <ResetPassword />;
   if (!user) {
     if (pathname === "/invite") return <AcceptInvite />;
+    if (pathname === "/forgot" && mail) return <ForgotPassword />;
     if (pathname === "/register" && registrationOpen) return <Register />;
     if (publicPage.test(pathname) && !setupRequired) return <PublicLayout />;
     return setupRequired ? <Setup /> : <Login />;
   }
-  if (pathname === "/invite" || pathname === "/register") return <Navigate to="/" replace />;
+  if (pathname === "/invite" || pathname === "/register" || pathname === "/forgot") return <Navigate to="/" replace />;
   return <Layout />;
 }

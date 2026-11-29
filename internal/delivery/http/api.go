@@ -58,12 +58,15 @@ type API struct {
 	cfg          config.Config
 	log          *slog.Logger
 	limiter      *failLimiter
+	mailIPs      *failLimiter // reset emails asked for, per IP
+	mailTo       *failLimiter // and per address
 	handler      http.Handler
 }
 
 func New(s Services, cfg config.Config, log *slog.Logger) *API {
 	a := &API{auth: s.Auth, exercises: s.Exercises, exports: s.Exports, imports: s.Imports, library: s.Library, measurements: s.Measurements, push: s.Push, records: s.Records, routines: s.Routines,
-		social: s.Social, workouts: s.Workouts, cfg: cfg, log: log, limiter: newFailLimiter(10, 15*time.Minute)}
+		social: s.Social, workouts: s.Workouts, cfg: cfg, log: log, limiter: newFailLimiter(10, 15*time.Minute),
+		mailIPs: newFailLimiter(30, time.Hour), mailTo: newFailLimiter(3, time.Hour)}
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /api/health", func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusNoContent) })
 	mux.HandleFunc("GET /api/auth/state", a.authState)
@@ -71,6 +74,8 @@ func New(s Services, cfg config.Config, log *slog.Logger) *API {
 	mux.HandleFunc("POST /api/auth/login", a.login)
 	mux.HandleFunc("POST /api/auth/passkey/begin", a.beginPasskeyLogin)
 	mux.HandleFunc("POST /api/auth/passkey/finish", a.finishPasskeyLogin)
+	mux.HandleFunc("POST /api/auth/forgot", a.forgotPassword)
+	mux.HandleFunc("POST /api/auth/reset", a.resetPassword)
 	mux.HandleFunc("POST /api/auth/register", a.register)
 	mux.HandleFunc("POST /api/auth/logout", a.logout)
 	mux.HandleFunc("POST /api/invites/accept", a.acceptInvite)

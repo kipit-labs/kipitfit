@@ -7,6 +7,7 @@ import (
 	"net/netip"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 )
 
@@ -35,6 +36,9 @@ type Config struct {
 	// S3* locate the bucket for exercise media (pack pictures). With no
 	// endpoint, media is off and the app shows equipment icons.
 	S3Endpoint, S3Bucket, S3AccessKeyID, S3SecretAccessKey, S3Region string
+	// SMTP* is the server email goes through (invites, password resets). With no host, the app sends no email.
+	SMTPHost, SMTPSecurity, SMTPUsername, SMTPPassword, SMTPFrom string
+	SMTPPort                                                     int
 
 	// Version is the running build (set by main, not the environment).
 	Version string
@@ -60,6 +64,16 @@ func Load() (Config, error) {
 		S3SecretAccessKey: env("KIPITFIT_S3_SECRET_ACCESS_KEY", ""),
 		// RustFS and MinIO accept any region; R2 wants "auto".
 		S3Region: env("KIPITFIT_S3_REGION", "us-east-1"),
+
+		SMTPHost:     env("KIPITFIT_SMTP_HOST", ""),
+		SMTPSecurity: env("KIPITFIT_SMTP_SECURITY", "starttls"),
+		SMTPUsername: env("KIPITFIT_SMTP_USERNAME", ""),
+		SMTPPassword: env("KIPITFIT_SMTP_PASSWORD", ""),
+		SMTPFrom:     env("KIPITFIT_SMTP_FROM", ""),
+	}
+	var err error
+	if c.SMTPPort, err = strconv.Atoi(env("KIPITFIT_SMTP_PORT", "587")); err != nil {
+		return c, errors.New("KIPITFIT_SMTP_PORT must be a number")
 	}
 	if c.RealIPHeader != "" && len(c.TrustedProxies) == 0 {
 		return c, errors.New("KIPITFIT_REAL_IP_HEADER needs KIPITFIT_TRUSTED_PROXIES: the proxies allowed to set it")

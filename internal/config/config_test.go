@@ -29,3 +29,13 @@ func TestLoad(t *testing.T) {
 		t.Error("a real IP header without trusted proxies was accepted")
 	}
 }
+
+func TestSMTPPort(t *testing.T) {
+	if c, err := Load(); err != nil || c.SMTPPort != 587 || c.SMTPSecurity != "starttls" {
+		t.Errorf("defaults: %d %q %v", c.SMTPPort, c.SMTPSecurity, err)
+	}
+	t.Setenv("KIPITFIT_SMTP_PORT", "four")
+	if _, err := Load(); err == nil {
+		t.Error("a port that isn't a number")
+	}
+}

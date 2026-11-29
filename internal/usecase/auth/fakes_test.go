@@ -7,6 +7,7 @@ import (
 	"maps"
 	"slices"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/kipit-labs/kipitfit/internal/domain"
@@ -19,12 +20,13 @@ type fakeUsers struct {
 	users    map[string]domain.User
 	sessions map[string]domain.Session
 	touches  int // TouchSession calls
+	resets   map[string]domain.PasswordReset
 	invites  map[string]domain.Invite
 	n        int
 }
 
 func newFakeUsers() *fakeUsers {
-	return &fakeUsers{users: map[string]domain.User{}, sessions: map[string]domain.Session{}, invites: map[string]domain.Invite{}}
+	return &fakeUsers{users: map[string]domain.User{}, sessions: map[string]domain.Session{}, resets: map[string]domain.PasswordReset{}, invites: map[string]domain.Invite{}}
 }
 
 func (f *fakeUsers) id() string {
@@ -297,4 +299,50 @@ func (v *fakeVerifier) FinishLogin(state, response []byte, find func(string) (do
 	p, err := find(string(response))
 	p.Credential = "count 1"
 	return p, err
+}
+
+func (f *fakeUsers) CreatePasswordReset(_ context.Context, r domain.PasswordReset) error {
+	for h, x := range f.resets {
+		if x.UserID == r.UserID {
+			delete(f.resets, h)
+		}
+	}
+	f.resets[r.TokenHash] = r
+	return nil
+}
+
+func (f *fakeUsers) TakePasswordReset(_ context.Context, tokenHash string) (string, error) {
+	r, ok := f.resets[tokenHash]
+	delete(f.resets, tokenHash)
+	if !ok || !r.ExpiresAt.After(time.Now()) {
+		return "", domain.ErrNotFound
+	}
+	return r.UserID, nil
+}
+
+func (f *fakeUsers) SetPassword(_ context.Context, userID, hash string) error {
+	u, ok := f.users[userID]
+	if !ok {
+		return domain.ErrNotFound
+	}
+	u.PasswordHash = hash
+	f.users[userID] = u
+	return nil
+}
+
+// fakeMailer keeps what it sends, or fails.
+type fakeMailer struct {
+	mu   sync.Mutex
+	sent []domain.Mail
+	fail bool
+}
+
+func (m *fakeMailer) Send(_ context.Context, mail domain.Mail) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if m.fail {
+		return errors.New("smtp: down")
+	}
+	m.sent = append(m.sent, mail)
+	return nil
 }

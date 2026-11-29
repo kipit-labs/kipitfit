@@ -21,6 +21,7 @@ import (
 	"github.com/kipit-labs/kipitfit/internal/infrastructure/ogimage"
 	"github.com/kipit-labs/kipitfit/internal/infrastructure/passkeys"
 	"github.com/kipit-labs/kipitfit/internal/infrastructure/security"
+	"github.com/kipit-labs/kipitfit/internal/infrastructure/smtp"
 	"github.com/kipit-labs/kipitfit/internal/infrastructure/sqlite"
 	"github.com/kipit-labs/kipitfit/internal/infrastructure/webpush"
 	"github.com/kipit-labs/kipitfit/internal/usecase/auth"
@@ -93,7 +94,7 @@ func serve() error {
 	if m == nil {
 		log.Info("media off: no KIPITFIT_S3_ENDPOINT, exercises show equipment icons")
 	}
-	handler, _, ps, err := wire(ctx, cfg, st, m, webpush.Sender{}, log)
+	handler, _, wait, err := wire(ctx, cfg, st, m, webpush.Sender{}, log)
 	if err != nil {
 		return err
 	}
@@ -120,21 +121,31 @@ func serve() error {
 	shutdown, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 	defer cancel()
 	err = srv.Shutdown(shutdown)
-	ps.Wait()
+	wait()
 	return err
 }
 
 // wire builds the app on an open store: the use cases, the API and the web
 // app behind the real-IP and security-header middleware. m is nil when media
-// is off; sender delivers Web Push. It returns the library too, for the pack import, and the pushes to wait for.
-func wire(ctx context.Context, cfg config.Config, st *sqlite.Store, m domain.MediaStore, sender domain.PushSender, log *slog.Logger) (http.Handler, *librarysvc.Service, *push.Service, error) {
+// is off; sender delivers Web Push. It returns the library too, for the pack import, and a wait for the pushes and
+// emails on their way.
+func wire(ctx context.Context, cfg config.Config, st *sqlite.Store, m domain.MediaStore, sender domain.PushSender, log *slog.Logger) (http.Handler, *librarysvc.Service, func(), error) {
 	var verifier domain.PasskeyVerifier // a nil interface, not a nil *passkeys.Verifier: passkeys off
 	if v, err := passkeys.New(cfg.AppURL); err != nil {
 		log.Info("passkeys off", "err", err)
 	} else {
 		verifier = v
 	}
-	authSvc := auth.NewService(st, security.NewBcryptHasher(0), st, verifier, cfg.SetupToken, cfg.AppURL, cfg.RegistrationEnabled, log)
+	var mailer domain.Mailer // nil without an SMTP server: no email
+	if cfg.SMTPHost != "" {
+		sm, err := smtp.New(smtp.Config{Host: cfg.SMTPHost, Port: cfg.SMTPPort, Security: cfg.SMTPSecurity, Username: cfg.SMTPUsername,
+			Password: cfg.SMTPPassword, From: cfg.SMTPFrom})
+		if err != nil {
+			return nil, nil, nil, err
+		}
+		mailer = sm
+	}
+	authSvc := auth.NewService(st, security.NewBcryptHasher(0), st, verifier, mailer, cfg.SetupToken, cfg.AppURL, cfg.RegistrationEnabled, log)
 	if err := authSvc.InitAuth(ctx); err != nil {
 		return nil, nil, nil, err
 	}
@@ -165,5 +176,8 @@ func wire(ctx context.Context, cfg config.Config, st *sqlite.Store, m domain.Med
 	mux.Handle("/api/", api)
 	mux.Handle("GET /workouts/{id}", api.WorkoutPage(web.Index()))
 	mux.Handle("/", web.Handler())
-	return httpdelivery.RealIP(cfg.RealIPHeader, cfg.TrustedProxies)(httpdelivery.SecureHeaders(mux, cfg.CookieSecure)), lib, ps, nil
+	return httpdelivery.RealIP(cfg.RealIPHeader, cfg.TrustedProxies)(httpdelivery.SecureHeaders(mux, cfg.CookieSecure)), lib, func() {
+		ps.Wait()
+		authSvc.Wait()
+	}, nil
 }

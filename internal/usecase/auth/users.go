@@ -76,6 +76,8 @@ func (s *Service) UpdateMe(ctx context.Context, me domain.User, p Profile) (doma
 type InviteLink struct {
 	domain.Invite
 	Link string `json:"link"`
+	// Emailed is whether the invite went out by email; else the admin shares the link.
+	Emailed bool `json:"emailed"`
 }
 
 func (s *Service) CreateInvite(ctx context.Context, me domain.User, email string) (InviteLink, error) {
@@ -101,7 +103,8 @@ func (s *Service) CreateInvite(ctx context.Context, me domain.User, email string
 	if err != nil {
 		return InviteLink{}, err
 	}
-	return InviteLink{Invite: i, Link: s.appURL + "/invite?token=" + url.QueryEscape(token)}, nil
+	link := s.appURL + "/invite?token=" + url.QueryEscape(token)
+	return InviteLink{Invite: i, Link: link, Emailed: s.send(ctx, inviteMail(me, email, link))}, nil
 }
 
 func (s *Service) ListInvites(ctx context.Context, me domain.User) ([]domain.Invite, error) {

@@ -21,15 +21,15 @@ import (
 	"github.com/kipit-labs/kipitfit/internal/domain"
 	"github.com/kipit-labs/kipitfit/internal/infrastructure/sqlite"
 	librarysvc "github.com/kipit-labs/kipitfit/internal/usecase/library"
-	"github.com/kipit-labs/kipitfit/internal/usecase/push"
 )
 
 const setupToken = "setup-token"
 
 type testApp struct {
-	url    string
-	core   *librarysvc.Service
-	push   *push.Service
+	url  string
+	core *librarysvc.Service
+	// wait returns once the pushes and emails under way are sent.
+	wait   func()
 	pushes *fakePush
 }
 
@@ -64,7 +64,7 @@ func (f *fakePush) Send(_ context.Context, _ domain.VAPID, _ string, s domain.Pu
 
 // sentPushes waits for the pushes under way and returns those sent since the last call.
 func (a *testApp) sentPushes() []pushed {
-	a.push.Wait()
+	a.wait()
 	a.pushes.mu.Lock()
 	defer a.pushes.mu.Unlock()
 	out := a.pushes.sent
@@ -90,13 +90,13 @@ func newTestAppWith(t *testing.T, m domain.MediaStore, set func(*config.Config))
 	cfg := config.Config{SetupToken: setupToken, AppURL: "http://kipitfit.test"}
 	set(&cfg)
 	pushes := &fakePush{gone: map[string]bool{}, rang: make(chan struct{}, 100)}
-	h, c, ps, err := wire(ctx, cfg, st, m, pushes, slog.New(slog.NewTextHandler(io.Discard, nil)))
+	h, c, wait, err := wire(ctx, cfg, st, m, pushes, slog.New(slog.NewTextHandler(io.Discard, nil)))
 	if err != nil {
 		t.Fatal(err)
 	}
 	srv := httptest.NewServer(h)
 	t.Cleanup(srv.Close)
-	return &testApp{url: srv.URL, core: c, push: ps, pushes: pushes}
+	return &testApp{url: srv.URL, core: c, wait: wait, pushes: pushes}
 }
 
 // client is one browser: it keeps its session cookie.

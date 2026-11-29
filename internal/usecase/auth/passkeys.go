@@ -80,9 +80,6 @@ func (c *ceremonies) take(id string) (ceremony, bool) {
 	return x, ok && c.now().Before(x.expires)
 }
 
-// PasskeysOn is whether passkeys work at the app's address.
-func (s *Service) PasskeysOn() bool { return s.verifier != nil }
-
 func (s *Service) Passkeys(ctx context.Context, me domain.User) ([]domain.Passkey, error) {
 	return s.passkeys.ListPasskeys(ctx, me.ID)
 }

@@ -25,6 +25,8 @@ type Service struct {
 	hasher          domain.PasswordHasher
 	passkeys        domain.PasskeyRepository
 	verifier        domain.PasskeyVerifier // nil: passkeys off
+	mailer          domain.Mailer          // nil: no email
+	sends           sync.WaitGroup         // reset emails on their way
 	ceremonies      ceremonies
 	configuredToken string
 	appURL          string
@@ -38,12 +40,13 @@ type Service struct {
 	setupToken string
 }
 
-// NewService builds the service. verifier is nil when passkeys can't work at appURL; setupToken replaces the random
+// NewService builds the service. verifier is nil when passkeys can't work at appURL, mailer when the hoster set no
+// SMTP server; setupToken replaces the random
 // token the first admin needs when set; appURL starts invite links; registration lets anyone sign up, else only
 // invites do.
 func NewService(users domain.UserRepository, hasher domain.PasswordHasher, passkeys domain.PasskeyRepository, verifier domain.PasskeyVerifier,
-	setupToken, appURL string, registration bool, log *slog.Logger) *Service {
-	return &Service{users: users, hasher: hasher, passkeys: passkeys, verifier: verifier, ceremonies: ceremonies{now: time.Now, open: map[string]ceremony{}},
+	mailer domain.Mailer, setupToken, appURL string, registration bool, log *slog.Logger) *Service {
+	return &Service{users: users, hasher: hasher, passkeys: passkeys, verifier: verifier, mailer: mailer, ceremonies: ceremonies{now: time.Now, open: map[string]ceremony{}},
 		configuredToken: setupToken, appURL: appURL, registration: registration, log: log,
 		dummyHash: sync.OnceValue(func() string {
 			hash, _ := hasher.Hash("kipitfit-dummy-password")
@@ -62,8 +65,11 @@ const (
 type AuthState struct {
 	SetupRequired bool `json:"setupRequired"`
 	// RegistrationOpen is whether the sign-up form takes new accounts.
-	RegistrationOpen bool         `json:"registrationOpen"`
-	User             *domain.User `json:"user,omitempty"`
+	RegistrationOpen bool `json:"registrationOpen"`
+	// Passkeys and Mail are whether the server can use them: the sign-in page offers them.
+	Passkeys bool         `json:"passkeys"`
+	Mail     bool         `json:"mail"`
+	User     *domain.User `json:"user,omitempty"`
 }
 
 // InitAuth creates the one-time token required to create the first admin,
@@ -93,14 +99,16 @@ func (s *Service) AuthState(ctx context.Context, sessionToken string) (AuthState
 	if n == 0 {
 		return AuthState{SetupRequired: true}, nil
 	}
+	st := AuthState{RegistrationOpen: s.registration, Passkeys: s.verifier != nil, Mail: s.mailer != nil}
 	u, err := s.Authenticate(ctx, sessionToken, "")
 	if errors.Is(err, domain.ErrUnauthorized) {
-		return AuthState{RegistrationOpen: s.registration}, nil
+		return st, nil
 	}
 	if err != nil {
 		return AuthState{}, err
 	}
-	return AuthState{RegistrationOpen: s.registration, User: &u}, nil
+	st.User = &u
+	return st, nil
 }
 
 // Setup creates the first admin account and returns a session token.

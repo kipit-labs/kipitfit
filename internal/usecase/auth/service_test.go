@@ -18,7 +18,7 @@ const pw = "correct horse"
 func newService(t *testing.T) (*Service, *fakeUsers) {
 	t.Helper()
 	users := newFakeUsers()
-	c := NewService(users, fakeHasher{}, &fakePasskeys{}, &fakeVerifier{}, "setup", "https://fit.example", false, slog.New(slog.NewTextHandler(io.Discard, nil)))
+	c := NewService(users, fakeHasher{}, &fakePasskeys{}, &fakeVerifier{}, &fakeMailer{}, "setup", "https://fit.example", false, slog.New(slog.NewTextHandler(io.Discard, nil)))
 	if err := c.InitAuth(context.Background()); err != nil {
 		t.Fatal(err)
 	}

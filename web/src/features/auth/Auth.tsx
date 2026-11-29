@@ -165,6 +165,11 @@ export function Login() {
           onChange={(e) => setEmail(e.target.value)}
         />
         <PasswordInput value={password} onChange={setPassword} />
+        {state?.mail && (
+          <Link to="/forgot" className="block text-right text-sm font-medium text-primary underline-offset-4 hover:underline">
+            {t("auth.forgotLink")}
+          </Link>
+        )}
       </Form>
       {passkeys && <PasskeySignIn />}
     </Shell>
@@ -243,6 +248,62 @@ export function AcceptInvite() {
         submit={t("auth.inviteSubmit")}
       >
         <FloatingInput label={t("auth.name")} autoFocus autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} />
+        <PasswordInput isNew value={password} onChange={setPassword} />
+      </Form>
+    </Shell>
+  );
+}
+
+/** Asks for an emailed link to choose a new password; says the same whether or not the email has an account. */
+export function ForgotPassword() {
+  const { t } = useTranslation();
+  const [email, setEmail] = useState("");
+  const forgot = useMutation({ meta: { error: false }, mutationFn: api.forgotPassword });
+  const back = (
+    <Link to="/" className="font-medium text-primary underline-offset-4 hover:underline">
+      {t("auth.backToLogin")}
+    </Link>
+  );
+  return (
+    <Shell title={t("auth.forgotTitle")} subtitle={t("auth.forgotSubtitle")} footer={back}>
+      {forgot.isSuccess ? (
+        <CardContent>
+          <p role="status" className="text-sm">
+            {t("auth.forgotSent", { email })}
+          </p>
+        </CardContent>
+      ) : (
+        <Form onSubmit={() => forgot.mutate(email)} pending={forgot.isPending} error={forgot.error} submit={t("auth.forgotSubmit")}>
+          <FloatingInput
+            label={t("auth.email")}
+            type="email"
+            required
+            autoFocus
+            autoComplete="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+          />
+        </Form>
+      )}
+    </Shell>
+  );
+}
+
+/** Sets a new password from the emailed link, then signs in. */
+export function ResetPassword() {
+  const { t } = useTranslation();
+  const navigate = useNavigate();
+  const [params] = useSearchParams();
+  const [password, setPassword] = useState("");
+  const reset = useSignIn(api.resetPassword);
+  return (
+    <Shell title={t("auth.resetTitle")} subtitle={t("auth.resetSubtitle")}>
+      <Form
+        onSubmit={() => reset.mutate({ token: params.get("token") ?? "", password }, { onSuccess: () => navigate("/", { replace: true }) })}
+        pending={reset.isPending}
+        error={reset.error}
+        submit={t("auth.resetSubmit")}
+      >
         <PasswordInput isNew value={password} onChange={setPassword} />
       </Form>
     </Shell>

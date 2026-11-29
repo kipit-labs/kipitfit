@@ -54,6 +54,12 @@ func (noPush) Send(context.Context, domain.VAPID, string, domain.PushSubscriptio
 // newAPIMedia is newAPI with an in-memory media bucket.
 func newAPIMedia(t *testing.T) (*API, *media.Memory) {
 	t.Helper()
+	return newAPIMailer(t, nil)
+}
+
+// newAPIMailer is newAPIMedia sending email with mailer.
+func newAPIMailer(t *testing.T, mailer domain.Mailer) (*API, *media.Memory) {
+	t.Helper()
 	st, err := sqlite.Open(context.Background(), filepath.Join(t.TempDir(), "kipitfit.db"))
 	if err != nil {
 		t.Fatal(err)
@@ -66,7 +72,7 @@ func newAPIMedia(t *testing.T) (*API, *media.Memory) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	authSvc := auth.NewService(st, security.NewBcryptHasher(0), st, pk, cfg.SetupToken, cfg.AppURL, cfg.RegistrationEnabled, log)
+	authSvc := auth.NewService(st, security.NewBcryptHasher(0), st, pk, mailer, cfg.SetupToken, cfg.AppURL, cfg.RegistrationEnabled, log)
 	if err := authSvc.InitAuth(context.Background()); err != nil {
 		t.Fatal(err)
 	}

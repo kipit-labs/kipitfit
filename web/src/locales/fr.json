@@ -33,7 +33,16 @@
     "haveAccount": "Déjà un compte ?",
     "loginLink": "Se connecter",
     "or": "ou",
-    "passkeySignIn": "Utiliser une clé d'accès"
+    "passkeySignIn": "Utiliser une clé d'accès",
+    "forgotLink": "Mot de passe oublié ?",
+    "forgotTitle": "Réinitialiser le mot de passe",
+    "forgotSubtitle": "Nous vous envoyons par e-mail un lien pour en choisir un nouveau.",
+    "forgotSubmit": "Recevoir le lien",
+    "forgotSent": "Si un compte utilise {{email}}, un lien est en route. Il marche pendant une heure.",
+    "backToLogin": "Retour à la connexion",
+    "resetTitle": "Choisir un nouveau mot de passe",
+    "resetSubtitle": "Vos autres appareils seront déconnectés.",
+    "resetSubmit": "Enregistrer et se connecter"
   },
   "feed": {
     "emptyTitle": "Rien pour l'instant",
@@ -139,7 +148,8 @@
       "deleted": "Clé d'accès retirée",
       "deleteFailed": "Impossible de retirer la clé d'accès",
       "unsupported": "Ce navigateur ne peut pas utiliser de clé d'accès ici."
-    }
+    },
+    "inviteEmailed": "Envoyée par e-mail à {{email}}. Le lien, affiché une seule fois :"
   },
   "exercises": {
     "title": "Exercices",
@@ -437,7 +447,9 @@
     "passkey_expired": "La demande de clé d'accès a expiré. Réessayez.",
     "passkey_refused": "La clé d'accès de votre navigateur a été refusée. Réessayez.",
     "passkey_unknown": "Cette clé d'accès est inconnue ici : elle a peut-être été supprimée.",
-    "passkey_name_invalid": "Donnez un nom à la clé d'accès, {{max}} caractères au plus."
+    "passkey_name_invalid": "Donnez un nom à la clé d'accès, {{max}} caractères au plus.",
+    "mail_off": "Ce serveur n'envoie pas d'e-mail : demandez à un admin de réinitialiser votre mot de passe.",
+    "invalid_reset": "Ce lien de réinitialisation est invalide, utilisé ou expiré. Demandez-en un nouveau."
   },
   "records": {
     "pr": "Record",

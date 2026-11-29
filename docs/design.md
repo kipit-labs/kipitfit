@@ -193,6 +193,7 @@ seconds. No floats in the database, so 92.5 kg is always 92 500 and conversion t
 | `users` | email, password_hash, name, unit (kg\|lb), visibility, language, is_admin, plates (JSON `{barG, platesG}`, NULL for the unit's standard set) | kipitiny's users + settings for units and plates |
 | `sessions`, `invites` | token_hash, user_id / email, expires_at; a session's user_agent, last_seen_at | in the skeleton; the sessions list on Me |
 | `passkeys` | user_id, name, credential_id (unique), credential (JSON), last_used_at | passkeys |
+| `password_resets` | token_hash, user_id, expires_at | mail |
 | `passkeys`, `email_tokens` | as in kipitiny | later |
 | `exercises` | owner_id (NULL = library), slug, name, kind, category, equipment, primary_muscles / secondary_muscles / instructions (JSON), force, level, mechanic | library rows upserted by slug on start when the embedded dataset changes (`meta.exercise_library_version`), never deleted; custom rows per user, archived (`archived_at`) instead of deleted while a routine or workout uses them |
 | `routine_folders` | user_id, name, position | |
@@ -339,13 +340,14 @@ One PR stack per phase.
    requests: a switch per device and one per kind on Me. The rest timer rings through a push while the app is in the
    background.*
 9. **v1 gaps** — what the v1 list has that no phase covered: save a workout (yours or a friend's) as a routine,
-   delete your account, admins who can make others admin. Passkeys, sessions list, mail and French exercise names
-   wait. *Workout to routine built: a friend's custom exercises become yours. Admins built: a Members list on Me with
-   Make admin. Delete account built: with the password, refused for the only admin while others remain.*
+   delete your account, admins who can make others admin. French exercise names wait. *Workout to routine built: a
+   friend's custom exercises become yours. Admins built: a Members list on Me with Make admin. Delete account built: with the password, refused for the only admin while others remain.*
 10. **Account security** — sessions list, passkeys, mail. *Sessions list built: Me lists your signed-in browsers (last
    used, written at most every 5 minutes) to sign one out, or all but this one. Passkeys built: added on Me with the
    password (discoverable, user verified), "Use a passkey" on sign-in, without an email; go-webauthn behind the
-   `PasskeyVerifier` port, ceremonies kept in memory for 5 minutes.*
+   `PasskeyVerifier` port, ceremonies kept in memory for 5 minutes. Mail built: with `KIPITFIT_SMTP_*`, invites are
+   emailed (the link still shows) and "Forgot password?" mails a one-hour reset link that signs out every session;
+   without, nothing changes.*
 
 ## UI kit
 
