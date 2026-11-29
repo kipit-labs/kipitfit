@@ -43,7 +43,7 @@ export function LinkAccount() {
       </Shell>
     );
 
-  const { email } = pending.data;
+  const { email, passkeys } = pending.data;
   const provider = state?.oidc ? new URL(state.oidc).host : "";
   const wrong = link.error instanceof ApiError && link.error.code === "invalid_credentials";
   const busy = link.isPending || passkey.isPending || cancel.isPending;
@@ -65,7 +65,7 @@ export function LinkAccount() {
         )}
       </Form>
       <CardContent className="space-y-3">
-        {state?.passkeys && passkeysSupported() && (
+        {passkeys && passkeysSupported() && (
           <>
             <Button
               variant="outline"

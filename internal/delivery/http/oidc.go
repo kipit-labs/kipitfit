@@ -78,7 +78,8 @@ func (a *API) pendingLink(w http.ResponseWriter, r *http.Request) {
 		a.fail(w, auth.ErrLinkExpired)
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]string{"email": strings.ToLower(strings.TrimSpace(id.Email))})
+	// passkeys: whether a passkey can link the account, with local login off too (unlike the state's).
+	writeJSON(w, http.StatusOK, map[string]any{"email": strings.ToLower(strings.TrimSpace(id.Email)), "passkeys": a.auth.PasskeysOn()})
 }
 
 // linkAccount links the waiting sign-in to the account with its email, once its password proves it is the person's.

@@ -5,6 +5,8 @@ import { withAuthenticator } from "./passkey";
 
 // Signing in at the provider (e2e/oidc.mjs, a fake kipitid), next to passwords.
 const provider = /^Sign in with localhost:\d+$/;
+// No service worker: it would answer the requests page.route changes.
+test.use({ serviceWorkers: "block" });
 
 test("a member signs in with kipitid, is admin by its groups, and signing out signs out of kipitid", async ({ page }) => {
   const email = `e2e-${crypto.randomUUID()}@e2e.test`;
@@ -79,6 +81,11 @@ test("an account made before kipitid links with its passkey", async ({ page, con
   await expect(page.getByText("Passkey “Ana's phone” added")).toBeVisible();
 
   await page.getByRole("button", { name: "Sign out", exact: true }).click();
+  // As with local login off: no passkey sign-in, yet the link page offers the account's passkey.
+  await page.route("**/api/auth/state", async (route) => {
+    const res = await route.fetch();
+    await route.fulfill({ response: res, json: { ...(await res.json()), passkeys: false, localLogin: false } });
+  });
   await signInAtProvider(page, account.email);
   await page.getByRole("button", { name: "Link with a passkey" }).click();
   await tab(page, "Me").click();

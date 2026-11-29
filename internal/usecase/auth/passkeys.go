@@ -87,6 +87,9 @@ func (s *Service) Passkeys(ctx context.Context, me domain.User) ([]domain.Passke
 	return s.passkeys.ListPasskeys(ctx, me.ID)
 }
 
+// PasskeysOn is whether passkeys work at the app's URL, whatever local login says.
+func (s *Service) PasskeysOn() bool { return s.verifier != nil }
+
 // BeginPasskey starts adding a passkey to me's account, once me typed the password again: a stolen session alone
 // can't add a way back in.
 func (s *Service) BeginPasskey(ctx context.Context, me domain.User, password string) (PasskeyPrompt, error) {
