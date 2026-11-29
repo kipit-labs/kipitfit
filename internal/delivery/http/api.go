@@ -89,7 +89,7 @@ func New(s Services, cfg config.Config, log *slog.Logger) *API {
 	if cfg.OIDCIssuer != "" {
 		a.oidc = newOIDC(a)
 		mux.HandleFunc("GET "+client.StartPath, a.oidc.Start)
-		mux.HandleFunc("GET "+client.CallbackPath, a.oidc.Callback)
+		mux.HandleFunc("GET "+client.CallbackPath, a.oidcCallback)
 	}
 	mux.HandleFunc("POST /api/invites/accept", a.acceptInvite)
 	mux.HandleFunc("GET /api/me", a.me)

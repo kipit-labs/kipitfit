@@ -19,10 +19,22 @@ func newOIDC(a *API) *client.Client {
 		AppURL: a.cfg.AppURL, SecureCookies: a.cfg.CookieSecure}, oidcApp{a})
 }
 
+// oidcCallback is the client's callback under the per-IP failure limiter: each redeemed code counts at the provider
+// against the app's own address, so forged callbacks (a sign-in cookie of their own and a bogus code) are stopped
+// here before the provider stops answering the app.
+func (a *API) oidcCallback(w http.ResponseWriter, r *http.Request) {
+	if !a.limiter.allow(r.Context(), clientIP(r)) {
+		http.Redirect(w, r, "/?error=too_many_attempts", http.StatusFound)
+		return
+	}
+	a.oidc.Callback(w, r)
+}
+
 func (o oidcApp) SignIn(w http.ResponseWriter, r *http.Request, id client.Identity) error {
 	_, token, err := o.a.auth.SignInOIDC(r.Context(), auth.Identity{Subject: id.Subject, Email: id.Email, Name: id.Name,
 		Admin: id.Admin, IDToken: id.IDToken, AuthTime: id.AuthTime})
 	if err == nil {
+		o.a.limiter.reset(clientIP(r))
 		o.a.setSessionCookie(w, token, int(auth.SessionTTL.Seconds()))
 	}
 	return err
@@ -37,6 +49,9 @@ func (o oidcApp) Failed(w http.ResponseWriter, r *http.Request, err error) {
 	case errors.As(err, &ce):
 		code = ce.Code
 		o.a.log.Info("OpenID Connect sign-in failed", "err", err)
+		if ce == client.ErrRefused || ce == client.ErrExpired { // a code or sign-in cookie that wasn't the browser's
+			o.a.limiter.fail(r.Context(), clientIP(r))
+		}
 	case errors.As(err, &de):
 		code = de.Code
 	default:

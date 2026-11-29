@@ -160,7 +160,7 @@ summary, `card.png`, URLs from `KIPITFIT_APP_URL`), so chat apps show a preview.
 | POST | `/api/auth/register` | none | `{email, name, password}`: creates an account and signs in; `403` `registration_closed` unless `KIPITFIT_REGISTRATION_ENABLED` (and before the admin exists). Same limiter as sign-in. |
 | POST | `/api/auth/logout` | none | Ends the session: `204`, or `200` `{redirect}` for a session signed in at the provider, where the page sends the browser to sign out there too. |
 | GET | `/api/auth/oidc/start` | none | `?next=/page`: sends the browser to the provider to sign in; `&prompt=login` asks it to check who it is again. |
-| GET | `/api/auth/oidc/callback` | the provider's code | Signs in or makes the account, then lands on `next`; a failure lands on `/?error=<code>`. |
+| GET | `/api/auth/oidc/callback` | the provider's code | Signs in or makes the account, then lands on `next`; a failure lands on `/?error=<code>`. A refused or expired sign-in counts against the IP like a failed password sign-in (then `too_many_attempts`): each code fit redeems counts at the provider against fit's own address. |
 | POST | `/api/auth/forgot` | none | `{email}`: mails a one-hour reset link if an account uses it; `204` either way. 3 per address and 30 per IP an hour, then 429. `400` `mail_off` without SMTP. |
 | POST | `/api/auth/reset` | none | `{token, password}`: sets the new password, signs out every session and signs in; `400` `invalid_reset`. Same limiter as sign-in. |
 | POST | `/api/invites/accept` | invite token | `{token, name, password}`: creates the invited account and signs in. |
