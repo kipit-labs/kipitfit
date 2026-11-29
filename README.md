@@ -120,6 +120,7 @@ internal/
   delivery/http/           handlers, sessions, the login limiter, security headers
   config/                  KIPITFIT_* settings
 web/                       React app (src/features/<area>, src/lib); web/embed.go embeds web/dist
+                           Its friends, kudos and comments UI is the shared @kipit-labs/social package
 ```
 
 Adding a feature usually means: an entity or port in `domain`, a service in `usecase`, an adapter in

@@ -505,18 +505,6 @@
     "routineSaved": "Enregistrée comme la routine « {{name}} »",
     "saveAsRoutineFailed": "Impossible de l'enregistrer comme routine."
   },
-  "visibility": {
-    "legend": "Qui peut la voir",
-    "private": "Moi seul",
-    "friends": "Amis",
-    "public": "Tout le monde",
-    "profile_private": "Personne d'autre ne voit vos séances.",
-    "profile_friends": "Vos amis voient vos séances.",
-    "profile_public": "Quiconque a le lien de votre profil ou d'une séance la voit.",
-    "workout_private": "Vous seul voyez cette séance.",
-    "workout_friends": "Vos amis voient cette séance.",
-    "workout_public": "Quiconque a son lien voit cette séance."
-  },
   "friends": {
     "title": "Amis",
     "description": "Ajoutez des amis pour voir vos séances respectives.",
@@ -532,44 +520,16 @@
     "notAnId": "Ce n'est pas un lien de profil ni un identifiant.",
     "ownId": "C'est votre propre profil.",
     "notFound": "Personne n'a cet identifiant.",
-    "requests": "Demandes",
-    "count_one": "{{count}} ami",
-    "count_many": "{{count}} amis",
-    "count_other": "{{count}} amis",
-    "none": "Pas encore d'amis.",
-    "sent": "Envoyées",
-    "add": "Ajouter",
-    "accept": "Accepter",
-    "decline": "Refuser",
-    "cancel": "Annuler la demande",
-    "unfriend": "Retirer",
-    "unfriendTitle": "Retirer {{name}} de vos amis ?",
-    "unfriendDescription": "Vous ne verrez plus vos séances réservées aux amis.",
-    "you": "C'est vous.",
-    "noName": "Sans nom",
-    "failed": "Impossible de mettre à jour l'amitié."
+    "noName": "Sans nom"
   },
   "profile": {
     "workouts": "Séances",
-    "emptyTitle": "Aucune séance à afficher",
-    "hidden_private": "{{name}} garde ses séances privées.",
-    "hidden_friends": "{{name}} ne partage ses séances qu'avec ses amis."
+    "emptyTitle": "Aucune séance à afficher"
   },
   "interactions": {
-    "kudos_one": "{{count}} kudos",
-    "kudos_many": "{{count}} kudos",
-    "kudos_other": "{{count}} kudos",
-    "kudosFailed": "Impossible de mettre à jour vos kudos.",
     "commentCount_one": "{{count}} commentaire",
     "commentCount_many": "{{count}} commentaires",
-    "commentCount_other": "{{count}} commentaires",
-    "comments": "Commentaires",
-    "none": "Pas encore de commentaires.",
-    "add": "Ajouter un commentaire",
-    "post": "Publier",
-    "delete": "Supprimer le commentaire",
-    "deleteFailed": "Impossible de supprimer le commentaire.",
-    "signIn": "Connectez-vous pour réagir et commenter"
+    "commentCount_other": "{{count}} commentaires"
   },
   "body": {
     "title": "Corps",
@@ -680,6 +640,29 @@
       "kudos": "Kudos sur mes séances",
       "comment": "Commentaires sur mes séances",
       "friend": "Demandes d'ami"
+    }
+  },
+  "social": {
+    "friends": {
+      "unfriendDescription": "Vous ne verrez plus vos séances réservées aux amis."
+    },
+    "profile": {
+      "hidden_private": "{{name}} garde ses séances privées.",
+      "hidden_friends": "{{name}} ne partage ses séances qu'avec ses amis."
+    },
+    "visibility": {
+      "profile_private": "Personne d'autre ne voit vos séances.",
+      "profile_friends": "Vos amis voient vos séances.",
+      "profile_public": "Quiconque a le lien de votre profil ou d'une séance la voit.",
+      "item_private": "Vous seul voyez cette séance.",
+      "item_friends": "Vos amis voient cette séance.",
+      "item_public": "Quiconque a son lien voit cette séance."
+    },
+    "kudos": {
+      "count_one": "{{count}} kudos",
+      "count_many": "{{count}} kudos",
+      "count_other": "{{count}} kudos",
+      "failed": "Impossible de mettre à jour vos kudos."
     }
   }
 }

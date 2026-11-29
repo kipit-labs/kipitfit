@@ -10,16 +10,15 @@ import { FloatingInput } from "@kipit-labs/kipitidy/floating-input";
 import { Loading } from "@kipit-labs/kipitidy/loading";
 import { Section } from "@kipit-labs/kipitidy/section";
 import { Segmented, SegmentedItem } from "@kipit-labs/kipitidy/segmented";
+import { useConnections, VisibilityPicker } from "@kipit-labs/social";
 
 import { currentLanguage, isLanguage, setLanguage } from "@/i18n";
 import { api, type AuthState, type User } from "@/lib/api";
 import { authQuery, useMe } from "@/lib/auth";
 import { errorMessage } from "@/lib/errors";
-import { friendsQuery } from "@/lib/friends";
 import { install, useInstall } from "@/lib/install";
 
 import { PageTitle } from "@/features/layout/Layout";
-import { VisibilityPicker } from "@/features/friends/Visibility";
 import { DeleteAccount } from "@/features/me/DeleteAccount";
 import { Members } from "@/features/me/Members";
 import { Notifications } from "@/features/me/Notifications";
@@ -99,7 +98,7 @@ function Profile({ me }: { me: User }) {
 /** To the friends page, with how many requests wait there. */
 function FriendsLink() {
   const { t } = useTranslation();
-  const requests = useQuery(friendsQuery).data?.incoming.length ?? 0;
+  const requests = useConnections().data?.incoming.length ?? 0;
   return (
     <Link to="/friends" className="flex items-center gap-3 rounded-xl border bg-card p-4 transition-colors hover:bg-muted">
       <Users className="size-5 text-muted-foreground" aria-hidden />

@@ -495,18 +495,6 @@
     "routineSaved": "Saved as the routine “{{name}}”",
     "saveAsRoutineFailed": "Couldn't save it as a routine."
   },
-  "visibility": {
-    "legend": "Who can see it",
-    "private": "Only me",
-    "friends": "Friends",
-    "public": "Everyone",
-    "profile_private": "Nobody else sees your workouts.",
-    "profile_friends": "Your friends see your workouts.",
-    "profile_public": "Anyone with a link to your profile or a workout sees it.",
-    "workout_private": "Only you see this workout.",
-    "workout_friends": "Your friends see this workout.",
-    "workout_public": "Anyone with its link sees this workout."
-  },
   "friends": {
     "title": "Friends",
     "description": "Add friends to see each other's workouts.",
@@ -521,41 +509,15 @@
     "notAnId": "That isn't a profile link or ID.",
     "ownId": "That's your own profile.",
     "notFound": "No one has this ID.",
-    "requests": "Requests",
-    "count_one": "{{count}} friend",
-    "count_other": "{{count}} friends",
-    "none": "No friends yet.",
-    "sent": "Sent",
-    "add": "Add friend",
-    "accept": "Accept",
-    "decline": "Decline",
-    "cancel": "Cancel request",
-    "unfriend": "Unfriend",
-    "unfriendTitle": "Unfriend {{name}}?",
-    "unfriendDescription": "You'll no longer see each other's friends-only workouts.",
-    "you": "This is you.",
-    "noName": "No name",
-    "failed": "Couldn't update the friendship."
+    "noName": "No name"
   },
   "profile": {
     "workouts": "Workouts",
-    "emptyTitle": "No workouts to show",
-    "hidden_private": "{{name}} keeps their workouts private.",
-    "hidden_friends": "{{name}} shares workouts with friends only."
+    "emptyTitle": "No workouts to show"
   },
   "interactions": {
-    "kudos_one": "{{count}} kudos",
-    "kudos_other": "{{count}} kudos",
-    "kudosFailed": "Couldn't update your kudos.",
     "commentCount_one": "{{count}} comment",
-    "commentCount_other": "{{count}} comments",
-    "comments": "Comments",
-    "none": "No comments yet.",
-    "add": "Add a comment",
-    "post": "Post",
-    "delete": "Delete comment",
-    "deleteFailed": "Couldn't delete the comment.",
-    "signIn": "Sign in to give kudos and comment"
+    "commentCount_other": "{{count}} comments"
   },
   "body": {
     "title": "Body",
@@ -660,6 +622,28 @@
       "kudos": "Kudos on my workouts",
       "comment": "Comments on my workouts",
       "friend": "Friend requests"
+    }
+  },
+  "social": {
+    "friends": {
+      "unfriendDescription": "You'll no longer see each other's friends-only workouts."
+    },
+    "profile": {
+      "hidden_private": "{{name}} keeps their workouts private.",
+      "hidden_friends": "{{name}} shares workouts with friends only."
+    },
+    "visibility": {
+      "profile_private": "Nobody else sees your workouts.",
+      "profile_friends": "Your friends see your workouts.",
+      "profile_public": "Anyone with a link to your profile or a workout sees it.",
+      "item_private": "Only you see this workout.",
+      "item_friends": "Your friends see this workout.",
+      "item_public": "Anyone with its link sees this workout."
+    },
+    "kudos": {
+      "count_one": "{{count}} kudos",
+      "count_other": "{{count}} kudos",
+      "failed": "Couldn't update your kudos."
     }
   }
 }

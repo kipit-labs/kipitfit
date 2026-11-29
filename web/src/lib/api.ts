@@ -32,6 +32,9 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   return res.status === 204 ? (undefined as T) : ((await res.json()) as T);
 }
 
+/** The social package's requests, made by request so they throw ApiError: url is the full path, /api included. */
+export const socialFetcher = <T>(url: string, init: RequestInit) => request<T>(url.replace(/^\/api/, ""), init);
+
 const send = <T>(method: string, path: string, body?: unknown) =>
   request<T>(path, { method, body: body === undefined ? undefined : JSON.stringify(body) });
 
@@ -39,18 +42,9 @@ export type Unit = "kg" | "lb";
 
 /** Who sees a user's workouts, or one workout's. */
 export type Visibility = "private" | "friends" | "public";
-export const visibilities: Visibility[] = ["private", "friends", "public"];
 
 /** What other users see of an account. */
 export type Person = { id: string; name: string };
-
-/** How the viewer relates to a user. */
-export type Relation = "none" | "self" | "friends" | "outgoing" | "incoming";
-
-/** A user as the viewer sees them; canView: their workouts show by default. */
-export type Profile = { user: Person; visibility: Visibility; relation: Relation; canView: boolean };
-
-export type Connections = { friends: Person[]; incoming: Person[]; outgoing: Person[] };
 
 /** A bar's weight and the plate sizes on hand, in grams, heaviest first. */
 export type Plates = { barG: number; platesG: number[] };
@@ -244,8 +238,6 @@ export type MeasureKind =
 /** value: grams for weight, tenths of a percent for body fat, millimetres for lengths. */
 export type Measurement = { id: string; kind: MeasureKind; value: number; measuredAt: string };
 
-export type Comment = { id: string; author: Person; body: string; createdAt: string };
-
 export type WorkoutPage = { workouts: LoggedWorkout[]; next?: string };
 
 const page = (after: string) => (after ? `?after=${encodeURIComponent(after)}` : "");
@@ -350,18 +342,7 @@ export const api = {
   workouts: (after = "") => request<WorkoutPage>(`/workouts${page(after)}`),
   workout: (id: string) => request<LoggedWorkout>(`/workouts/${id}`),
   deleteWorkout: (id: string) => send<void>("DELETE", `/workouts/${id}`),
-  giveKudos: (id: string) => send<void>("PUT", `/workouts/${id}/kudos`),
-  takeKudos: (id: string) => send<void>("DELETE", `/workouts/${id}/kudos`),
-  comments: (id: string) => request<Comment[]>(`/workouts/${id}/comments`),
-  postComment: (id: string, body: string) => send<Comment>("POST", `/workouts/${id}/comments`, { body }),
-  deleteComment: (id: string, commentId: string) => send<void>("DELETE", `/workouts/${id}/comments/${commentId}`),
   feed: (after = "") => request<WorkoutPage>(`/feed${page(after)}`),
-  friends: () => request<Connections>("/social/connections"),
-  /** Sends a friend request, or accepts the one this user sent. */
-  addFriend: (id: string) => send<{ relation: Relation }>("PUT", `/social/friends/${encodeURIComponent(id)}`),
-  /** Unfriends, cancels a sent request or declines a received one. */
-  removeFriend: (id: string) => send<void>("DELETE", `/social/friends/${encodeURIComponent(id)}`),
-  profile: (id: string) => request<Profile>(`/social/people/${encodeURIComponent(id)}`),
   userWorkouts: (id: string, after = "") => request<WorkoutPage>(`/users/${encodeURIComponent(id)}/workouts${page(after)}`),
   measurements: () => request<Measurement[]>("/measurements"),
   addMeasurement: (m: Omit<Measurement, "id">) => send<Measurement>("POST", "/measurements", m),

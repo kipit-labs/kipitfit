@@ -1,11 +1,13 @@
-import { useQuery } from "@tanstack/react-query";
-import { useEffect } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { Navigate, useLocation } from "react-router";
+import { Navigate, useLocation, useNavigate } from "react-router";
 import { Button } from "@kipit-labs/kipitidy/button";
 import { Loading } from "@kipit-labs/kipitidy/loading";
+import { SocialProvider } from "@kipit-labs/social";
 
 import { isLanguage, setLanguage } from "@/i18n";
+import { socialFetcher } from "@/lib/api";
 import { authQuery } from "@/lib/auth";
 
 import { AcceptInvite, ForgotPassword, Login, Register, ResetPassword, Setup } from "./features/auth/Auth";
@@ -20,6 +22,34 @@ export function Home() {
   // Router state, never the URL: a link can't send someone off the site.
   const from = (useLocation().state as { from?: string } | null)?.from;
   return <Navigate to={from ?? "/workout"} replace />;
+}
+
+/** The shared friends, kudos and comments UI, on kipitfit's routes and session. */
+export function Social({ children }: { children: ReactNode }) {
+  const viewerId = useQuery(authQuery).data?.user?.id;
+  const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const qc = useQueryClient();
+  return (
+    <SocialProvider
+      apiBase="/api/social"
+      appName="kipitfit"
+      href={(person) => `/users/${person.id}`}
+      viewerId={viewerId}
+      signInHref="/"
+      // Signing in at "/" comes back to this page (Home).
+      navigate={(to) => navigate(to, to === "/" ? { state: { from: pathname } } : undefined)}
+      onChange={(change) => {
+        // The feed and profiles list workouts with their counts; friendships decide which.
+        void qc.invalidateQueries({ queryKey: ["feed"] });
+        void qc.invalidateQueries({ queryKey: ["users"] });
+        if (change.type !== "friend") void qc.invalidateQueries({ queryKey: ["workouts", change.path.split("/").pop()] });
+      }}
+      fetcher={socialFetcher}
+    >
+      {children}
+    </SocialProvider>
+  );
 }
 
 /** Shows the sign-in screen the auth state calls for, else the app. */

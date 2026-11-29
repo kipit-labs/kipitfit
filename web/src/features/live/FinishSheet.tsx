@@ -6,6 +6,7 @@ import { FloatingInput } from "@kipit-labs/kipitidy/floating-input";
 import { FloatingTextarea } from "@kipit-labs/kipitidy/floating-textarea";
 import { Segmented, SegmentedItem } from "@kipit-labs/kipitidy/segmented";
 import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from "@kipit-labs/kipitidy/sheet";
+import { VisibilityPicker } from "@kipit-labs/social";
 
 import type { Unit, Visibility } from "@/lib/api";
 import { useMe } from "@/lib/auth";
@@ -15,7 +16,6 @@ import { doneSets, elapsedS, recordsOf, toWorkout, updatedRoutine, volumeOf, typ
 import { finish } from "@/features/live/store";
 
 import { RecordBadge } from "@/features/progress/RecordBadge";
-import { VisibilityPicker } from "@/features/friends/Visibility";
 import { exerciseName } from "@/lib/exercises";
 
 /** Ends the live workout: summary, title, notes, what to do with the routine, then save. */
@@ -101,7 +101,7 @@ function Form({ live, title: initial, unit }: { live: Live; title: string; unit:
       )}
       <FloatingInput label={t("live.title")} required maxLength={100} value={title} onChange={(e) => setTitle(e.target.value)} />
       <FloatingTextarea label={t("routines.notes")} maxLength={1000} value={notes} onChange={(e) => setNotes(e.target.value)} />
-      <VisibilityPicker legend={t("visibility.legend")} of="workout" value={visibility} onChange={setVisibility} />
+      <VisibilityPicker of="item" value={visibility} onChange={setVisibility} />
       {live.routine && (
         <fieldset className="space-y-2">
           <legend className="mb-2 text-sm font-medium">{t("live.updateRoutine", { name: live.routine.name })}</legend>
