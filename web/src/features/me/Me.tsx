@@ -29,8 +29,15 @@ export function Me() {
   const { t } = useTranslation();
   const me = useMe();
   const qc = useQueryClient();
-  const logout = useMutation({ mutationFn: api.logout, onSuccess: () => qc.resetQueries() });
-  const passkeys = useQuery(authQuery).data?.passkeys;
+  // Signed in at the provider, signing out goes on there, so its session ends too.
+  const logout = useMutation({
+    mutationFn: api.logout,
+    onSuccess: (out) => (out?.redirect ? window.location.assign(out.redirect) : qc.resetQueries()),
+  });
+  const auth = useQuery(authQuery).data;
+  const passkeys = auth?.passkeys;
+  // Local login off, people join at the provider: no invites here.
+  const invites = me.isAdmin && auth?.localLogin !== false;
   return (
     <>
       <PageTitle>{t("nav.me")}</PageTitle>
@@ -40,7 +47,7 @@ export function Me() {
         <Notifications me={me} />
         <FriendsLink />
         <ImportLink />
-        {me.isAdmin && <Invites />}
+        {invites && <Invites />}
         {me.isAdmin && <Members me={me} />}
         {passkeys && <Passkeys />}
         <Sessions />
