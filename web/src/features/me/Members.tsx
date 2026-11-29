@@ -31,11 +31,12 @@ export function Members({ me }: { me: User }) {
             <li key={m.id} className="flex items-center gap-2 py-2 pr-2 pl-3">
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-medium">{m.id === me.id ? `${m.name} (${t("me.you")})` : m.name}</p>
-                <p className="truncate text-xs text-muted-foreground">{m.email}</p>
+                {/* No email: someone of kipitid who never signed in here. */}
+                <p className="truncate text-xs text-muted-foreground">{m.email || t("friends.notJoinedShort")}</p>
               </div>
               {m.isAdmin ? (
                 <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-medium">{t("me.admin")}</span>
-              ) : (
+              ) : !m.email ? null : (
                 <ConfirmDialog
                   trigger={
                     <Button size="sm" variant="outline" aria-label={`${t("me.makeAdmin")}: ${m.name}`} disabled={promote.isPending}>
