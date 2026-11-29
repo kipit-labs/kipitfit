@@ -20,6 +20,7 @@ import { install, useInstall } from "@/lib/install";
 
 import { PageTitle } from "@/features/layout/Layout";
 import { VisibilityPicker } from "@/features/friends/Visibility";
+import { Notifications } from "@/features/me/Notifications";
 
 export function Me() {
   const { t } = useTranslation();
@@ -32,6 +33,7 @@ export function Me() {
       <div className="space-y-4">
         <Profile me={me} />
         <InstallCard />
+        <Notifications me={me} />
         <FriendsLink />
         <ImportLink />
         {me.isAdmin && <Invites />}

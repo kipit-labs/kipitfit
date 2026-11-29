@@ -14,7 +14,7 @@ func newService(users ...domain.User) *Service {
 	for _, u := range users {
 		us.byID[u.ID] = u
 	}
-	return NewService(us, &fakeFriends{users: us, pairs: map[[2]string]domain.Friendship{}})
+	return NewService(us, &fakeFriends{users: us, pairs: map[[2]string]domain.Friendship{}}, nil)
 }
 
 var (

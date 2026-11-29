@@ -163,6 +163,18 @@ func TestUpdateMe(t *testing.T) {
 			t.Errorf("plates %+v: %v", p, err)
 		}
 	}
+
+	// Muted kinds are kept sorted, once each; an unknown kind is refused, an empty list turns all back on.
+	muted := []domain.PushKind{domain.PushKudos, domain.PushComment, domain.PushKudos}
+	if u, err = c.UpdateMe(ctx, u, Profile{PushMuted: &muted}); err != nil || !slices.Equal(u.PushMuted, []domain.PushKind{domain.PushComment, domain.PushKudos}) {
+		t.Fatalf("muted = %v, %v", u.PushMuted, err)
+	}
+	if _, err := c.UpdateMe(ctx, u, Profile{PushMuted: &[]domain.PushKind{"spam"}}); !errors.Is(err, domain.ErrPushKind) {
+		t.Errorf("unknown kind: %v", err)
+	}
+	if u, err = c.UpdateMe(ctx, u, Profile{PushMuted: &[]domain.PushKind{}}); err != nil || len(u.PushMuted) != 0 {
+		t.Errorf("unmute all = %v, %v", u.PushMuted, err)
+	}
 }
 
 // With registration on, anyone signs up once the admin exists; with it off,

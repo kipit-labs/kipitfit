@@ -121,7 +121,7 @@ func newEnv() env {
 	history := &fakeWorkouts{}
 	exs := exercises.NewService(ex)
 	rec := records.NewService(history, nil, exs)
-	wk := workouts.NewService(history, nil, nil, nil, exs, rec, social.NewService(nil, nil))
+	wk := workouts.NewService(history, nil, nil, nil, exs, rec, social.NewService(nil, nil, nil), nil)
 	parser := &fakeParser{}
 	mappings := &fakeMappings{byUser: map[string]map[string]string{}}
 	return env{Service: NewService(parser, mappings, history, exs, wk), parser: parser, mappings: mappings, ex: ex,

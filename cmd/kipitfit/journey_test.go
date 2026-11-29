@@ -14,19 +14,59 @@ import (
 	"net/http/httptest"
 	"path/filepath"
 	"strings"
+	"sync"
 	"testing"
 
 	"github.com/kipit-labs/kipitfit/internal/config"
 	"github.com/kipit-labs/kipitfit/internal/domain"
 	"github.com/kipit-labs/kipitfit/internal/infrastructure/sqlite"
 	librarysvc "github.com/kipit-labs/kipitfit/internal/usecase/library"
+	"github.com/kipit-labs/kipitfit/internal/usecase/push"
 )
 
 const setupToken = "setup-token"
 
 type testApp struct {
-	url  string
-	core *librarysvc.Service
+	url    string
+	core   *librarysvc.Service
+	push   *push.Service
+	pushes *fakePush
+}
+
+// fakePush records the pushes the app sends instead of reaching push services; gone endpoints answer as unsubscribed.
+type fakePush struct {
+	mu   sync.Mutex
+	sent []pushed
+	gone map[string]bool
+}
+
+type pushed struct {
+	endpoint string
+	domain.PushMessage
+}
+
+func (f *fakePush) NewVAPID() (domain.VAPID, error) {
+	return domain.VAPID{PublicKey: "BPublicKey", PrivateKey: "private"}, nil
+}
+
+func (f *fakePush) Send(_ context.Context, _ domain.VAPID, _ string, s domain.PushSubscription, m domain.PushMessage) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if f.gone[s.Endpoint] {
+		return domain.ErrPushGone
+	}
+	f.sent = append(f.sent, pushed{s.Endpoint, m})
+	return nil
+}
+
+// sentPushes waits for the pushes under way and returns those sent since the last call.
+func (a *testApp) sentPushes() []pushed {
+	a.push.Wait()
+	a.pushes.mu.Lock()
+	defer a.pushes.mu.Unlock()
+	out := a.pushes.sent
+	a.pushes.sent = nil
+	return out
 }
 
 // newTestApp serves wire() on a fresh database; m is nil for media off.
@@ -46,13 +86,14 @@ func newTestAppWith(t *testing.T, m domain.MediaStore, set func(*config.Config))
 	t.Cleanup(func() { _ = st.Close() })
 	cfg := config.Config{SetupToken: setupToken, AppURL: "http://kipitfit.test"}
 	set(&cfg)
-	h, c, err := wire(ctx, cfg, st, m, slog.New(slog.NewTextHandler(io.Discard, nil)))
+	pushes := &fakePush{gone: map[string]bool{}}
+	h, c, ps, err := wire(ctx, cfg, st, m, pushes, slog.New(slog.NewTextHandler(io.Discard, nil)))
 	if err != nil {
 		t.Fatal(err)
 	}
 	srv := httptest.NewServer(h)
 	t.Cleanup(srv.Close)
-	return &testApp{url: srv.URL, core: c}
+	return &testApp{url: srv.URL, core: c, push: ps, pushes: pushes}
 }
 
 // client is one browser: it keeps its session cookie.

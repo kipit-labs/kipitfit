@@ -90,3 +90,27 @@ test("Me invites to install the app", async ({ page, account: _, phone }) => {
   await expect(card).toHaveCount(0);
   expect(await page.evaluate(() => (window as unknown as { prompted: boolean }).prompted)).toBe(true);
 });
+
+// Which kinds of notifications the account gets is kept on the account, whatever the device.
+test("Me turns notification kinds off and on", async ({ page, account: _, phone }) => {
+  // Headless Chromium denies notifications whatever it's granted: as a browser that hasn't asked yet.
+  await page.addInitScript(() => "Notification" in window && Object.defineProperty(Notification, "permission", { get: () => "default" }));
+  await page.reload();
+  await page.getByRole("link", { name: "Me" }).click();
+  const kudos = page.getByRole("switch", { name: "Kudos on my workouts" });
+  await expect(kudos).toBeChecked();
+  await kudos.click();
+  await expect(kudos).not.toBeChecked();
+  await page.reload();
+  await expect(kudos).not.toBeChecked();
+  await expect(page.getByRole("switch", { name: "Comments on my workouts" })).toBeChecked();
+  await kudos.click();
+  await expect(kudos).toBeChecked();
+  // An iPhone browser has push only once installed; desktop Chromium can turn it on here.
+  if (phone) await expect(page.getByText(/install the app first|can't show notifications/)).toBeVisible();
+  else {
+    const device = page.getByRole("switch", { name: "On this device" });
+    await expect(device).toBeEnabled();
+    await expect(device).not.toBeChecked();
+  }
+});

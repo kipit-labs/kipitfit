@@ -36,6 +36,8 @@ var (
 	_ domain.InteractionRepository   = (*Store)(nil)
 	_ domain.MeasurementRepository   = (*Store)(nil)
 	_ domain.ImportMappingRepository = (*Store)(nil)
+	_ domain.PushRepository          = (*Store)(nil)
+	_ domain.SettingRepository       = (*Store)(nil)
 )
 
 // Open opens (or creates) the database at path and applies pending migrations.
@@ -91,7 +93,7 @@ func (s *Store) GetUserByEmail(ctx context.Context, email string) (domain.User, 
 
 func (s *Store) UpdateUser(ctx context.Context, u domain.User) error {
 	row := newUserRow(u)
-	res, err := s.db.NewUpdate().Model(&row).Column("name", "language", "unit", "visibility", "plates").WherePK().Exec(ctx)
+	res, err := s.db.NewUpdate().Model(&row).Column("name", "language", "unit", "visibility", "plates", "push_muted").WherePK().Exec(ctx)
 	if err != nil {
 		return mapErr(err)
 	}

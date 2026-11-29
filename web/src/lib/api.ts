@@ -65,8 +65,15 @@ export type User = {
   visibility: Visibility;
   /** null: the standard set of the unit. */
   plates: Plates | null;
+  /** The notification kinds turned off; null for none. */
+  pushMuted: PushKind[] | null;
   createdAt: string;
 };
+
+export type PushKind = "rest" | "kudos" | "comment" | "friend";
+
+/** A browser that gets the user's notifications. */
+export type PushDevice = { name: string; endpoint: string; createdAt: string };
 
 /** registrationOpen: anyone may sign up (else only invites let people in). */
 export type AuthState = { setupRequired: boolean; registrationOpen: boolean; user?: User };
@@ -278,7 +285,11 @@ export const api = {
   register: (b: { email: string; name: string; password: string }) => send<User>("POST", "/auth/register", b),
   logout: () => send<void>("POST", "/auth/logout"),
   acceptInvite: (b: { token: string; name: string; password: string }) => send<User>("POST", "/invites/accept", b),
-  updateMe: (b: Partial<Pick<User, "name" | "language" | "unit" | "visibility"> & { plates: Plates }>) => send<User>("PATCH", "/me", b),
+  updateMe: (b: Partial<Pick<User, "name" | "language" | "unit" | "visibility"> & { plates: Plates; pushMuted: PushKind[] }>) =>
+    send<User>("PATCH", "/me", b),
+  push: () => request<{ publicKey: string; devices: PushDevice[] }>("/push"),
+  subscribePush: (name: string, sub: PushSubscriptionJSON) => send<void>("PUT", "/push/subscription", { name, ...sub }),
+  unsubscribePush: (endpoint: string) => send<void>("DELETE", "/push/subscription", { endpoint }),
   invites: () => request<Invite[]>("/admin/invites"),
   createInvite: (email: string) => send<Invite & { link: string }>("POST", "/admin/invites", { email }),
   deleteInvite: (id: string) => send<void>("DELETE", `/admin/invites/${id}`),

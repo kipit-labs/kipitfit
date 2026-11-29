@@ -3,7 +3,7 @@
 // - /assets (hashed names): from the cache, else the network, kept.
 // - GET /api: the network first (up to a few seconds), else its last answer. Cleared when someone signs in or out,
 //   so one account never sees another's data. Media and exports are left to the network.
-// - Push notifications (later phases).
+// - Push: shows what the server sends (kudos, comments, friends, the end of a rest); a tap opens its page.
 // Mutations go to the network: the live workout's outbox retries them.
 
 const SHELL = "shell";
@@ -91,3 +91,34 @@ async function api(req) {
   const late = new Promise((resolve) => setTimeout(() => resolve(cached), API_WAIT_MS));
   return Promise.race([network.catch(() => cached), late]);
 }
+
+self.addEventListener("push", (e) => {
+  let m = {};
+  try {
+    m = e.data?.json() ?? {};
+  } catch {}
+  e.waitUntil(
+    self.registration.showNotification(m.title || "kipitfit", {
+      body: m.body,
+      icon: "/icon-192.png",
+      badge: "/icon-192.png",
+      tag: m.tag,
+      renotify: !!m.tag, // a second kudos on one workout replaces the first, and still rings
+      data: { url: m.url || "/" },
+    }),
+  );
+});
+
+self.addEventListener("notificationclick", (e) => {
+  e.notification.close();
+  const url = new URL(e.notification.data?.url || "/", self.location.origin);
+  e.waitUntil(
+    (async () => {
+      const wins = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+      const win = wins.find((w) => new URL(w.url).origin === url.origin);
+      if (!win) return self.clients.openWindow(url.href);
+      await win.focus();
+      await win.navigate(url.href).catch(() => {});
+    })(),
+  );
+});

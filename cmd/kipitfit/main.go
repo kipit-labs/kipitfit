@@ -21,12 +21,14 @@ import (
 	"github.com/kipit-labs/kipitfit/internal/infrastructure/ogimage"
 	"github.com/kipit-labs/kipitfit/internal/infrastructure/security"
 	"github.com/kipit-labs/kipitfit/internal/infrastructure/sqlite"
+	"github.com/kipit-labs/kipitfit/internal/infrastructure/webpush"
 	"github.com/kipit-labs/kipitfit/internal/usecase/auth"
 	"github.com/kipit-labs/kipitfit/internal/usecase/exercises"
 	"github.com/kipit-labs/kipitfit/internal/usecase/exports"
 	"github.com/kipit-labs/kipitfit/internal/usecase/imports"
 	librarysvc "github.com/kipit-labs/kipitfit/internal/usecase/library"
 	"github.com/kipit-labs/kipitfit/internal/usecase/measurements"
+	"github.com/kipit-labs/kipitfit/internal/usecase/push"
 	"github.com/kipit-labs/kipitfit/internal/usecase/records"
 	"github.com/kipit-labs/kipitfit/internal/usecase/routines"
 	"github.com/kipit-labs/kipitfit/internal/usecase/social"
@@ -90,7 +92,7 @@ func serve() error {
 	if m == nil {
 		log.Info("media off: no KIPITFIT_S3_ENDPOINT, exercises show equipment icons")
 	}
-	handler, _, err := wire(ctx, cfg, st, m, log)
+	handler, _, ps, err := wire(ctx, cfg, st, m, webpush.Sender{}, log)
 	if err != nil {
 		return err
 	}
@@ -116,25 +118,28 @@ func serve() error {
 	}
 	shutdown, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 	defer cancel()
-	return srv.Shutdown(shutdown)
+	err = srv.Shutdown(shutdown)
+	ps.Wait()
+	return err
 }
 
 // wire builds the app on an open store: the use cases, the API and the web
 // app behind the real-IP and security-header middleware. m is nil when media
-// is off. It returns the library too, for the pack import.
-func wire(ctx context.Context, cfg config.Config, st *sqlite.Store, m domain.MediaStore, log *slog.Logger) (http.Handler, *librarysvc.Service, error) {
+// is off; sender delivers Web Push. It returns the library too, for the pack import, and the pushes to wait for.
+func wire(ctx context.Context, cfg config.Config, st *sqlite.Store, m domain.MediaStore, sender domain.PushSender, log *slog.Logger) (http.Handler, *librarysvc.Service, *push.Service, error) {
 	authSvc := auth.NewService(st, security.NewBcryptHasher(0), cfg.SetupToken, cfg.AppURL, cfg.RegistrationEnabled, log)
 	if err := authSvc.InitAuth(ctx); err != nil {
-		return nil, nil, err
+		return nil, nil, nil, err
 	}
 	lib := librarysvc.NewService(st, st, exercisedb.Dataset{}, m, log)
 	if err := lib.SyncExercises(ctx); err != nil {
-		return nil, nil, err
+		return nil, nil, nil, err
 	}
 	ex := exercises.NewService(st)
 	rec := records.NewService(st, st, ex)
-	soc := social.NewService(st, st)
-	wk := workouts.NewService(st, st, st, ogimage.Renderer{}, ex, rec, soc)
+	ps := push.NewService(st, st, st, sender, cfg.AppURL, log)
+	soc := social.NewService(st, st, ps)
+	wk := workouts.NewService(st, st, st, ogimage.Renderer{}, ex, rec, soc, ps)
 	rt, ms := routines.NewService(st, ex), measurements.NewService(st)
 	mux := http.NewServeMux()
 	api := httpdelivery.New(httpdelivery.Services{
@@ -144,6 +149,7 @@ func wire(ctx context.Context, cfg config.Config, st *sqlite.Store, m domain.Med
 		Imports:      imports.NewService(importer.Parser{}, st, st, ex, wk),
 		Library:      lib,
 		Measurements: ms,
+		Push:         ps,
 		Records:      rec,
 		Routines:     rt,
 		Social:       soc,
@@ -152,5 +158,5 @@ func wire(ctx context.Context, cfg config.Config, st *sqlite.Store, m domain.Med
 	mux.Handle("/api/", api)
 	mux.Handle("GET /workouts/{id}", api.WorkoutPage(web.Index()))
 	mux.Handle("/", web.Handler())
-	return httpdelivery.RealIP(cfg.RealIPHeader, cfg.TrustedProxies)(httpdelivery.SecureHeaders(mux, cfg.CookieSecure)), lib, nil
+	return httpdelivery.RealIP(cfg.RealIPHeader, cfg.TrustedProxies)(httpdelivery.SecureHeaders(mux, cfg.CookieSecure)), lib, ps, nil
 }

@@ -24,9 +24,14 @@ type User struct {
 	Unit       Unit       `json:"unit"`
 	Visibility Visibility `json:"visibility"`
 	// Plates are the bar and plates the user owns, nil for the standard set of their unit.
-	Plates    *Plates   `json:"plates"`
-	CreatedAt time.Time `json:"createdAt"`
+	Plates *Plates `json:"plates"`
+	// PushMuted are the notification kinds the user turned off.
+	PushMuted []PushKind `json:"pushMuted"`
+	CreatedAt time.Time  `json:"createdAt"`
 }
+
+// Muted tells whether the user turned notifications of kind k off.
+func (u User) Muted(k PushKind) bool { return slices.Contains(u.PushMuted, k) }
 
 // Plates are a bar's weight and the plate sizes on hand, in grams, heaviest
 // first; any number of each size.
@@ -83,7 +88,7 @@ type UserRepository interface {
 	CreateUser(ctx context.Context, u User) (User, error)
 	GetUser(ctx context.Context, id string) (User, error)
 	GetUserByEmail(ctx context.Context, email string) (User, error)
-	// UpdateUser saves u's name, language, unit, visibility and plates.
+	// UpdateUser saves u's name, language, unit, visibility, plates and muted notifications.
 	UpdateUser(ctx context.Context, u User) error
 
 	CreateSession(ctx context.Context, s Session) error

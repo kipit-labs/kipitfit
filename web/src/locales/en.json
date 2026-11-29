@@ -372,7 +372,9 @@
     "import_format": "This isn't a Hevy or Strong CSV export.",
     "import_empty": "The file has no workouts.",
     "file_too_large": "The file is over {{max}} MB.",
-    "offline": "No connection. Try again when you have signal."
+    "offline": "No connection. Try again when you have signal.",
+    "push_endpoint_invalid": "This browser can't receive notifications.",
+    "push_kind_invalid": "Unknown notification kind."
   },
   "records": {
     "pr": "PR",
@@ -573,5 +575,19 @@
     "description": "Open kipitfit from your home screen, full screen, even with no signal.",
     "ios": "In Safari, tap Share, then Add to Home Screen. Notifications on iPhone need it.",
     "install": "Install"
+  },
+  "push": {
+    "title": "Notifications",
+    "description": "Kudos, comments and friend requests, on the devices you turn them on.",
+    "thisDevice": "On this device",
+    "unsupported": "This browser can't show notifications.",
+    "needsInstall": "On iPhone, install the app first: notifications work from the Home Screen.",
+    "blocked": "Notifications are blocked for this site: allow them in the browser's settings.",
+    "failed": "Couldn't change notifications on this device.",
+    "kind": {
+      "kudos": "Kudos on my workouts",
+      "comment": "Comments on my workouts",
+      "friend": "Friend requests"
+    }
   }
 }

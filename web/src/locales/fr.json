@@ -380,7 +380,9 @@
     "import_format": "Ce n'est pas un export CSV de Hevy ou Strong.",
     "import_empty": "Le fichier ne contient aucune séance.",
     "file_too_large": "Le fichier dépasse {{max}} Mo.",
-    "offline": "Pas de connexion. Réessayez quand vous avez du réseau."
+    "offline": "Pas de connexion. Réessayez quand vous avez du réseau.",
+    "push_endpoint_invalid": "Ce navigateur ne peut pas recevoir de notifications.",
+    "push_kind_invalid": "Type de notification inconnu."
   },
   "records": {
     "pr": "Record",
@@ -593,5 +595,19 @@
     "description": "Ouvrez kipitfit depuis l'écran d'accueil, en plein écran, même sans réseau.",
     "ios": "Dans Safari, touchez Partager, puis Sur l'écran d'accueil. Les notifications sur iPhone en ont besoin.",
     "install": "Installer"
+  },
+  "push": {
+    "title": "Notifications",
+    "description": "Kudos, commentaires et demandes d'ami, sur les appareils où vous les activez.",
+    "thisDevice": "Sur cet appareil",
+    "unsupported": "Ce navigateur ne peut pas afficher de notifications.",
+    "needsInstall": "Sur iPhone, installez d'abord l'app : les notifications marchent depuis l'écran d'accueil.",
+    "blocked": "Les notifications sont bloquées pour ce site : autorisez-les dans les réglages du navigateur.",
+    "failed": "Impossible de changer les notifications sur cet appareil.",
+    "kind": {
+      "kudos": "Kudos sur mes séances",
+      "comment": "Commentaires sur mes séances",
+      "friend": "Demandes d'ami"
+    }
   }
 }

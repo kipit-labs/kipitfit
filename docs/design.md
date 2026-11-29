@@ -152,7 +152,7 @@ internal/
     security/        bcrypt password hashing
     importer/        Hevy / Strong CSV parsers, Hevy CSV writer
     mail/            verification + invite emails            (later)
-    notify/          Web Push: rest timer, kudos, comments  (later)
+    webpush/         Web Push sender (RFC 8291 + VAPID, stdlib)
   delivery/http/     net/http ServeMux, JSON, auth middleware
 web/                 React app, go:embed web/dist
   src/features/      one folder per area: workout, live (the live-workout store, persisted on device), routines,
@@ -164,7 +164,8 @@ web/                 React app, go:embed web/dist
 - Go 1.26, `net/http` ServeMux patterns, `log/slog`.
 - SQLite via `modernc.org/sqlite` (no CGO), bun queries, goose migrations.
 - bcrypt passwords, hashed session tokens, per-IP fail limiter: lifted from kipitiny. Passkeys (`go-webauthn`) later.
-- Web Push from kipitiny's `notify` package (later).
+- Web Push from kipitiny: RFC 8291 encryption and a VAPID token signed with the stdlib, the key pair made on first use
+  (`settings`), only known push services as endpoints.
 - React 19 + Vite + TypeScript, Tailwind v4, `@kipit-labs/kipitidy` imported per file.
 - TanStack Query for server data, react-router, recharts (through the kit's chart) for charts.
 - react-i18next with `en.json` + `fr.json` (French plurals need `_many`); API errors carry a `code`; tests fail on a
@@ -203,7 +204,8 @@ seconds. No floats in the database, so 92.5 kg is always 92 500 and conversion t
 | `measurements` | user_id, kind, value, measured_at | one row per value, in the kind's base unit (grams, tenths of a percent, millimetres); kinds: weight, body_fat, neck, chest, waist, hips, arm_l/r, thigh_l/r, calf_l/r |
 | `friendships` | user_a, user_b, requested_by, accepted_at | one row per pair (user_a < user_b), like kipitrek |
 | `kudos`, `comments` | workout_id, user_id, body | |
-| `push_subscriptions` | user_id, endpoint, keys | from kipitiny's Web Push |
+| `push_subscriptions` | user_id, name, endpoint (unique), p256dh, auth | one row per browser; dropped when its push service answers 404/410. `users.push_muted` (JSON) lists the kinds turned off |
+| `settings` | key, value | the instance's own values: the VAPID key pair (`webpush`) |
 | `import_mappings` | user_id, name, exercise_id | which exercise a name from another app went to, for the next import; goes with the exercise |
 
 ## HTTP API
@@ -225,7 +227,8 @@ simplest for a reorderable editor; `PUT /api/routines/order` reorders folders an
 | GET POST DELETE | `/api/workouts/{id}/comments` | built: a comment goes away by its author or the workout's owner |
 | POST | `/api/import/preview` → `/api/import` (multipart) | built: parse and propose exercise matches; then the app sends the file again with the changed picks. Stateless: nothing staged, only the mapping is kept for the next import |
 | GET | `/api/export.csv` · `/api/export.json` | built: your workouts as a Hevy CSV (what Hevy, Strong and the import read), or everything as JSON |
-| POST | `/api/push/subscribe` · `/api/push/rest` | Web Push; schedule a "rest over" push at a time |
+| GET PUT DELETE | `/api/push` · `/api/push/subscription` | built: the key and your devices; this browser on or off. Kudos, comments and friend requests push to the workout's owner, in their language, unless muted |
+| PUT DELETE | `/api/push/rest` | schedule a "rest over" push at a time |
 
 ## Rules of the domain
 
@@ -331,7 +334,8 @@ One PR stack per phase.
 8. **PWA polish** — Web Push for rest timer, kudos and comments; wake lock; offline app shell; install prompt.
    *Offline built: once opened, the app opens with no signal, shows the routines and data it last saw, and trains;
    the screen stays on during a workout. Install built: a card on Me until the app is installed, the browser's
-   prompt where there is one, Share › Add to Home Screen on iPhone.*
+   prompt where there is one, Share › Add to Home Screen on iPhone. Push built for kudos, comments and friend
+   requests: a switch per device and one per kind on Me.*
 
 ## UI kit
 
