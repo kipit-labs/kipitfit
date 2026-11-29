@@ -22,8 +22,11 @@ func Handler() http.Handler {
 		p := strings.TrimPrefix(r.URL.Path, "/")
 		if p != "" {
 			if _, err := fs.Stat(dist, p); err == nil {
-				if strings.HasPrefix(p, "assets/") { // Vite hashes these filenames
+				switch {
+				case strings.HasPrefix(p, "assets/"): // Vite hashes these filenames
 					w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
+				case p == "sw.js": // a new release's worker must reach the phone
+					w.Header().Set("Cache-Control", "no-cache")
 				}
 				files.ServeHTTP(w, r)
 				return

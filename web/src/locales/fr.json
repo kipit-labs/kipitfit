@@ -379,7 +379,8 @@
     "plates_invalid": "Choisissez une barre de 0 à 100 kg et au moins un disque.",
     "import_format": "Ce n'est pas un export CSV de Hevy ou Strong.",
     "import_empty": "Le fichier ne contient aucune séance.",
-    "file_too_large": "Le fichier dépasse {{max}} Mo."
+    "file_too_large": "Le fichier dépasse {{max}} Mo.",
+    "offline": "Pas de connexion. Réessayez quand vous avez du réseau."
   },
   "records": {
     "pr": "Record",
