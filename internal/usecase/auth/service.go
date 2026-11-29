@@ -238,6 +238,9 @@ func (s *Service) Authenticate(ctx context.Context, sessionToken, userAgent stri
 	if errors.Is(err, domain.ErrNotFound) {
 		return domain.User{}, ErrSignedOut
 	}
+	if u.Subject != "" { // the provider's admin holds for the sign-in it said so at, not every session of the account
+		u.IsAdmin = u.IsAdmin && sess.Admin
+	}
 	return u, err
 }
 
@@ -255,20 +258,15 @@ func (s *Service) Logout(ctx context.Context, sessionToken string) (string, erro
 }
 
 func (s *Service) newSession(ctx context.Context, userID string) (string, error) {
-	return s.startSession(ctx, userID, "", time.Time{})
+	return s.startSession(ctx, domain.Session{UserID: userID})
 }
 
 // startSession signs userID in; idToken is the provider's, for a sign-in there.
-func (s *Service) startSession(ctx context.Context, userID, idToken string, authAt time.Time) (string, error) {
+// startSession stores sess (its user, and what the provider said for one signed in there) under a new token.
+func (s *Service) startSession(ctx context.Context, sess domain.Session) (string, error) {
 	token := randomToken(32)
-	err := s.users.CreateSession(ctx, domain.Session{
-		TokenHash: hashToken(token),
-		UserID:    userID,
-		ExpiresAt: time.Now().Add(SessionTTL),
-		IDToken:   idToken,
-		AuthAt:    authAt,
-	})
-	return token, err
+	sess.TokenHash, sess.ExpiresAt = hashToken(token), time.Now().Add(SessionTTL)
+	return token, s.users.CreateSession(ctx, sess)
 }
 
 // newUser checks name and password and hashes the password.

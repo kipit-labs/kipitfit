@@ -44,3 +44,32 @@ func TestJourneyOIDCAccount(t *testing.T) {
 		t.Errorf("same account after deleting it: %+v", again)
 	}
 }
+
+// kipitid says admin only for a sign-in with a second factor: Ana's laptop, signed in with a password only, stays a
+// member after her phone signs in as admin, and the phone's admin ends when kipitid stops saying so.
+func TestJourneyOIDCSessionAdmin(t *testing.T) {
+	idp := clienttest.New(t, "kipitfit", oidcSecret)
+	app := newTestAppWith(t, nil, withOIDC(idp, false))
+	app.setUp(t)
+
+	ana := clienttest.User{Subject: "sub-ana", Email: "ana@kipitfit.test", Name: "Ana"}
+	idp.SignIn(&ana)
+	laptop := app.browser(t)
+	laptop.visit(kipitid.StartPath)
+	ana.Groups = []string{"kipitfit:admin"}
+	phone := app.browser(t)
+	phone.visit(kipitid.StartPath)
+
+	want(t, "members on the phone", phone.do("GET", "/api/admin/users", nil, nil), http.StatusOK)
+	want(t, "members on the laptop", laptop.do("GET", "/api/admin/users", nil, nil), http.StatusForbidden)
+	var me user
+	want(t, "me on the laptop", laptop.do("GET", "/api/me", nil, &me), http.StatusOK)
+	if me.IsAdmin {
+		t.Errorf("laptop me = %+v", me)
+	}
+
+	// No longer admin at kipitid: her next sign-in anywhere ends the phone's admin too.
+	ana.Groups = nil
+	app.browser(t).visit(kipitid.StartPath)
+	want(t, "members on the phone after", phone.do("GET", "/api/admin/users", nil, nil), http.StatusForbidden)
+}

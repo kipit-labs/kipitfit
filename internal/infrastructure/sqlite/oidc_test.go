@@ -48,24 +48,24 @@ func TestUserSubject(t *testing.T) {
 	}
 }
 
-// A session keeps the ID token it was signed in with, and when the provider last checked who signed in; a session
-// signed in here has neither.
+// A session keeps the ID token it was signed in with, when the provider last checked who signed in and whether it
+// said admin; a session signed in here has none of them.
 func TestSessionIDToken(t *testing.T) {
 	ctx := context.Background()
 	s := newStore(t)
 	u, _ := s.CreateUser(ctx, domain.User{Email: "a@b.c", Subject: "s"})
 	authAt := time.Date(2026, 11, 29, 12, 0, 0, 123456000, time.UTC)
 	if err := s.CreateSession(ctx, domain.Session{TokenHash: "h", UserID: u.ID, ExpiresAt: time.Now().Add(time.Hour), IDToken: "eyJ",
-		AuthAt: authAt}); err != nil {
+		AuthAt: authAt, Admin: true}); err != nil {
 		t.Fatal(err)
 	}
-	if got, err := s.GetSession(ctx, "h"); err != nil || got.IDToken != "eyJ" || !got.AuthAt.Equal(authAt) {
+	if got, err := s.GetSession(ctx, "h"); err != nil || got.IDToken != "eyJ" || !got.AuthAt.Equal(authAt) || !got.Admin {
 		t.Errorf("session = %+v, %v", got, err)
 	}
 	if err := s.CreateSession(ctx, domain.Session{TokenHash: "local", UserID: u.ID, ExpiresAt: time.Now().Add(time.Hour)}); err != nil {
 		t.Fatal(err)
 	}
-	if got, err := s.GetSession(ctx, "local"); err != nil || got.IDToken != "" || !got.AuthAt.IsZero() {
+	if got, err := s.GetSession(ctx, "local"); err != nil || got.IDToken != "" || !got.AuthAt.IsZero() || got.Admin {
 		t.Errorf("local session = %+v, %v", got, err)
 	}
 }

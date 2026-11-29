@@ -61,7 +61,7 @@ func (s *Service) SignInOIDC(ctx context.Context, id Identity) (domain.User, str
 	if !id.AuthTime.IsZero() && id.AuthTime.Before(authAt) {
 		authAt = id.AuthTime
 	}
-	token, err := s.startSession(ctx, u.ID, id.IDToken, authAt)
+	token, err := s.startSession(ctx, domain.Session{UserID: u.ID, IDToken: id.IDToken, AuthAt: authAt, Admin: id.Admin})
 	return u, token, err
 }
 

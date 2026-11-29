@@ -9,8 +9,12 @@ ALTER TABLE sessions ADD COLUMN id_token TEXT NOT NULL DEFAULT '';
 -- When the provider last checked who signed in, for a session signed in there: an account without a password
 -- deletes itself only right after that. NULL for any other.
 ALTER TABLE sessions ADD COLUMN auth_at TEXT;
+-- Whether the provider made the person admin at this sign-in (kipitid does only after a second factor): an account
+-- it made is admin only in such sessions. 0 for any other.
+ALTER TABLE sessions ADD COLUMN admin INTEGER NOT NULL DEFAULT 0;
 
 -- +goose Down
+ALTER TABLE sessions DROP COLUMN admin;
 ALTER TABLE sessions DROP COLUMN auth_at;
 ALTER TABLE sessions DROP COLUMN id_token;
 DROP INDEX users_subject;
