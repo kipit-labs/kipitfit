@@ -17,8 +17,8 @@ import (
 	"github.com/kipit-labs/kipitfit/internal/config"
 )
 
-// oidcServer serves the API signing in at a fake provider; localOff turns passwords off.
-func oidcServer(t *testing.T, localOff bool) (*httptest.Server, *API, *clienttest.Provider) {
+// oidcServer serves the API signing in at a fake provider; localOff turns passwords off, set changes the config more.
+func oidcServer(t *testing.T, localOff bool, set ...func(*config.Config)) (*httptest.Server, *API, *clienttest.Provider) {
 	t.Helper()
 	idp := clienttest.New(t, "kipitfit", "fit-secret")
 	var a *API
@@ -27,6 +27,9 @@ func oidcServer(t *testing.T, localOff bool) (*httptest.Server, *API, *clienttes
 	srv.URL = strings.Replace(srv.URL, "127.0.0.1", "localhost", 1) // a host name, for passkeys
 	a, _ = newAPIWith(t, nil, func(c *config.Config) {
 		c.AppURL, c.OIDCIssuer, c.OIDCClientID, c.OIDCClientSecret, c.LocalLoginOff = srv.URL, idp.URL, "kipitfit", "fit-secret", localOff
+		for _, f := range set {
+			f(c)
+		}
 	})
 	return srv, a, idp
 }

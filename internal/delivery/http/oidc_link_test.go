@@ -2,7 +2,10 @@ package http
 
 import (
 	"encoding/json"
+	"fmt"
+	"io"
 	"net/http"
+	"net/netip"
 	"net/url"
 	"strings"
 	"testing"
@@ -10,6 +13,7 @@ import (
 	"github.com/kipit-labs/kipitid/client"
 	"github.com/kipit-labs/kipitid/client/clienttest"
 
+	"github.com/kipit-labs/kipitfit/internal/config"
 	"github.com/kipit-labs/kipitfit/internal/infrastructure/passkeys/passkeystest"
 )
 
@@ -140,13 +144,18 @@ func TestOIDCCancelLink(t *testing.T) {
 	}
 }
 
-// Guesses at the password count against the address like failed sign-ins, the same limit.
+// Guesses at the password count against the address like failed sign-ins, the same limit: 4 of them and 6 wrong
+// passwords at sign-in reach it, below the account's own limit.
 func TestOIDCLinkLimited(t *testing.T) {
 	srv, a, idp := oidcServer(t, false)
 	do(a, "POST", "/api/auth/setup", `{"setupToken":"setup","email":"ana@b.c","password":"correct horse"}`, "", "")
 	b := linkPending(t, srv.URL, idp)
 	for i := range 10 {
-		if status, _ := call(t, b, "POST", srv.URL+client.LinkPath, `{"password":"not my password"}`); status != http.StatusUnauthorized {
+		path, body := client.LinkPath, `{"password":"not my password"}`
+		if i >= 4 {
+			path, body = "/api/auth/login", `{"email":"someone@b.c","password":"a guess"}`
+		}
+		if status, _ := call(t, b, "POST", srv.URL+path, body); status != http.StatusUnauthorized {
 			t.Fatalf("guess %d: %d", i, status)
 		}
 	}
@@ -156,5 +165,34 @@ func TestOIDCLinkLimited(t *testing.T) {
 	}
 	if status, _ := call(t, newBrowser(), "POST", srv.URL+"/api/auth/login", `{"email":"ana@b.c","password":"correct horse"}`); status != http.StatusTooManyRequests {
 		t.Errorf("password sign-in over the limit: %d", status)
+	}
+}
+
+// Guesses at the password of one account to link count against that account too, from any address: a sign-in at
+// the provider with its email, then guesses from many addresses, stop at the account's limit.
+func TestOIDCLinkLimitedPerAccount(t *testing.T) {
+	srv, a, idp := oidcServer(t, false, func(c *config.Config) {
+		c.RealIPHeader, c.TrustedProxies = "X-Real-IP", []netip.Prefix{netip.MustParsePrefix("127.0.0.0/8")}
+	})
+	do(a, "POST", "/api/auth/setup", `{"setupToken":"setup","email":"ana@b.c","password":"correct horse"}`, "", "")
+	b := linkPending(t, srv.URL, idp)
+	from := func(ip, password string) (int, string) {
+		req, _ := http.NewRequest("POST", srv.URL+client.LinkPath, strings.NewReader(`{"password":"`+password+`"}`))
+		req.Header.Set("X-Real-IP", ip)
+		res, err := b.Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer res.Body.Close()
+		raw, _ := io.ReadAll(res.Body)
+		return res.StatusCode, string(raw)
+	}
+	for i := range 5 {
+		if status, _ := from(fmt.Sprintf("198.51.100.%d", i), "not my password"); status != http.StatusUnauthorized {
+			t.Fatalf("guess %d: %d", i, status)
+		}
+	}
+	if status, body := from("198.51.100.99", "correct horse"); status != http.StatusTooManyRequests || !strings.Contains(body, "too_many_attempts") {
+		t.Errorf("over the account's limit: %d %s", status, body)
 	}
 }

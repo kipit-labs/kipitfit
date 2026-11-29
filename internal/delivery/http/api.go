@@ -67,6 +67,7 @@ type API struct {
 	limiter      *failLimiter
 	mailIPs      *failLimiter   // reset emails asked for, per IP
 	mailTo       *failLimiter   // and per address
+	linkTo       *failLimiter   // wrong answers at the link step, per account (the held email)
 	oidc         *client.Client // nil: no provider
 	handler      http.Handler
 }
@@ -74,7 +75,7 @@ type API struct {
 func New(s Services, cfg config.Config, log *slog.Logger) *API {
 	a := &API{auth: s.Auth, exercises: s.Exercises, exports: s.Exports, imports: s.Imports, library: s.Library, measurements: s.Measurements, push: s.Push, records: s.Records, routines: s.Routines,
 		workouts: s.Workouts, cfg: cfg, log: log, limiter: newFailLimiter(10, 15*time.Minute),
-		mailIPs: newFailLimiter(30, time.Hour), mailTo: newFailLimiter(3, time.Hour)}
+		mailIPs: newFailLimiter(30, time.Hour), mailTo: newFailLimiter(3, time.Hour), linkTo: newFailLimiter(5, 15*time.Minute)}
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /api/health", func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusNoContent) })
 	mux.HandleFunc("GET /api/auth/state", a.authState)

@@ -38,7 +38,6 @@ func (o oidcApp) SignIn(w http.ResponseWriter, r *http.Request, id client.Identi
 		o.a.oidc.HoldLink(w, r, id)
 	}
 	if err == nil {
-		o.a.limiter.reset(clientIP(r))
 		o.a.setSessionCookie(w, token, int(auth.SessionTTL.Seconds()))
 	}
 	return err
@@ -114,13 +113,23 @@ func (a *API) passkeyLink(w http.ResponseWriter, r *http.Request) {
 
 // linked runs a link of the waiting sign-in under the failure limiter, one request at a time: a wrong password or
 // passkey keeps the sign-in waiting, anything else uses it up.
+// Wrong answers also count against the held email's account, from any address, like mailTo for reset emails.
 func (a *API) linked(w http.ResponseWriter, r *http.Request, body any, link func(auth.Identity) (domain.User, string, error)) {
+	held, _ := a.oidc.PendingLink(r)
+	account := strings.ToLower(strings.TrimSpace(held.Email))
+	if account != "" && !a.linkTo.allow(r.Context(), account) {
+		writeError(w, http.StatusTooManyRequests, "too_many_attempts", "too many attempts, try again later", nil)
+		return
+	}
 	a.limited(w, r, body, func() (any, string, error) {
 		id, release, ok := a.oidc.ClaimLink(r)
 		if !ok {
 			return nil, "", auth.ErrLinkExpired
 		}
 		u, token, err := link(identity(id))
+		if errors.Is(err, auth.ErrWrongCredentials) || errors.Is(err, auth.ErrPasskeyUnknown) {
+			a.linkTo.fail(r.Context(), account)
+		}
 		release(err == nil || errors.Is(err, auth.ErrLinkExpired))
 		if err == nil {
 			a.oidc.DropLink(w, r)

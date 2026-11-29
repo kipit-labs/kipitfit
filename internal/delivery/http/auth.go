@@ -144,7 +144,7 @@ func (a *API) limited(w http.ResponseWriter, r *http.Request, body any, check fu
 		a.fail(w, err)
 		return
 	}
-	a.limiter.reset(ip)
+	// No reset on success: a good sign-in between guesses would clear the address's failures.
 	a.setSessionCookie(w, token, int(auth.SessionTTL.Seconds()))
 	writeJSON(w, status, v)
 }
@@ -288,12 +288,6 @@ func (l *failLimiter) evict() {
 		}
 		delete(l.fails, ip)
 	}
-}
-
-func (l *failLimiter) reset(ip string) {
-	l.mu.Lock()
-	defer l.mu.Unlock()
-	delete(l.fails, ip)
 }
 
 // recent drops expired entries; callers hold mu.
