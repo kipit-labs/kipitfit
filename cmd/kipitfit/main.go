@@ -23,6 +23,7 @@ import (
 	"github.com/kipit-labs/kipitfit/internal/infrastructure/sqlite"
 	"github.com/kipit-labs/kipitfit/internal/usecase/auth"
 	"github.com/kipit-labs/kipitfit/internal/usecase/exercises"
+	"github.com/kipit-labs/kipitfit/internal/usecase/exports"
 	"github.com/kipit-labs/kipitfit/internal/usecase/imports"
 	librarysvc "github.com/kipit-labs/kipitfit/internal/usecase/library"
 	"github.com/kipit-labs/kipitfit/internal/usecase/measurements"
@@ -134,15 +135,17 @@ func wire(ctx context.Context, cfg config.Config, st *sqlite.Store, m domain.Med
 	rec := records.NewService(st, st, ex)
 	soc := social.NewService(st, st)
 	wk := workouts.NewService(st, st, st, ogimage.Renderer{}, ex, rec, soc)
+	rt, ms := routines.NewService(st, ex), measurements.NewService(st)
 	mux := http.NewServeMux()
 	api := httpdelivery.New(httpdelivery.Services{
 		Auth:         authSvc,
 		Exercises:    ex,
+		Exports:      exports.NewService(st, importer.Writer{}, ex, rt, ms),
 		Imports:      imports.NewService(importer.Parser{}, st, st, ex, wk),
 		Library:      lib,
-		Measurements: measurements.NewService(st),
+		Measurements: ms,
 		Records:      rec,
-		Routines:     routines.NewService(st, ex),
+		Routines:     rt,
 		Social:       soc,
 		Workouts:     wk,
 	}, cfg, log)

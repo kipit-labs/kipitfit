@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { FileUp, Plus, Search } from "lucide-react";
+import { Download, FileUp, Plus, Search } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
@@ -43,7 +43,7 @@ export function Import() {
       <Back to="/me" label={t("nav.me")} />
       <PageTitle>{t("import.title")}</PageTitle>
       <div className="space-y-4">
-        <Section title={t("import.file")} description={t("import.intro")}>
+        <Section title={t("import.importTitle")} description={t("import.intro")}>
           <label className="flex cursor-pointer items-center gap-3 rounded-xl border border-dashed p-4 transition-colors hover:bg-muted">
             <FileUp className="size-5 shrink-0 text-muted-foreground" aria-hidden />
             <span className="min-w-0 flex-1 truncate text-sm">{file?.name ?? t("import.pick")}</span>
@@ -65,8 +65,32 @@ export function Import() {
         {file && preview.data && (
           <Review file={file} preview={preview.data} unit={unit} onUnit={setUnit} picks={picks} onPick={(name, p) => setPicks({ ...picks, [name]: p })} />
         )}
+        <Export />
       </div>
     </>
+  );
+}
+
+function Export() {
+  const { t } = useTranslation();
+  const tz = encodeURIComponent(Intl.DateTimeFormat().resolvedOptions().timeZone);
+  return (
+    <Section title={t("import.export")} description={t("import.exportDescription")}>
+      <div className="grid grid-cols-2 gap-2">
+        <Button variant="outline" asChild>
+          <a href={`/api/export.csv?tz=${tz}`} download>
+            <Download data-icon="inline-start" />
+            {t("import.exportCSV")}
+          </a>
+        </Button>
+        <Button variant="outline" asChild>
+          <a href="/api/export.json" download>
+            <Download data-icon="inline-start" />
+            {t("import.exportJSON")}
+          </a>
+        </Button>
+      </div>
+    </Section>
   );
 }
 

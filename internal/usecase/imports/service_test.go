@@ -207,3 +207,19 @@ func TestMatchQualified(t *testing.T) {
 		t.Error("matched nothing alike")
 	}
 }
+
+func TestGuessKind(t *testing.T) {
+	for want, sets := range map[domain.Kind][]domain.WorkoutSet{
+		domain.KindWeightReps:       {{Reps: ptr(5)}, {WeightG: ptr(20_000), Reps: ptr(5)}},
+		domain.KindRepsOnly:         {{Reps: ptr(10)}},
+		domain.KindDuration:         {{DurationS: ptr(60)}},
+		domain.KindDistanceDuration: {{DistanceM: ptr(400), DurationS: ptr(90)}},
+	} {
+		if got := guessKind(sets); got != want {
+			t.Errorf("%+v: %s, want %s", sets, got, want)
+		}
+	}
+	if got := guessKind(nil); got != domain.KindWeightReps {
+		t.Errorf("no sets: %s", got)
+	}
+}

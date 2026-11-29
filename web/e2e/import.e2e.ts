@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+
 import { expect, tab, test } from "./fixtures";
 
 // A synthetic Hevy export: two workouts, one exercise the library has under another name, one it doesn't have.
@@ -11,10 +13,10 @@ const hevy = [
 
 const file = { name: "hevy.csv", mimeType: "text/csv", buffer: Buffer.from(hevy) };
 
-test("a Hevy history is imported, its exercises matched, and not twice", async ({ page, account: _ }) => {
+test("a Hevy history is imported, its exercises matched, not twice, and exported", async ({ page, account: _ }) => {
   await tab(page, "Me").click();
-  await page.getByRole("link", { name: /^Import a history/ }).click();
-  await expect(page.getByRole("heading", { name: "Import a history", level: 1 })).toBeVisible();
+  await page.getByRole("link", { name: /^Your data/ }).click();
+  await expect(page.getByRole("heading", { name: "Your data", level: 1 })).toBeVisible();
 
   await page.getByLabel("Export file").setInputFiles({ name: "notes.csv", mimeType: "text/csv", buffer: Buffer.from("a,b\n1,2\n") });
   await expect(page.getByRole("alert")).toHaveText("This isn't a Hevy or Strong CSV export.");
@@ -56,4 +58,10 @@ test("a Hevy history is imported, its exercises matched, and not twice", async (
   await expect(page.getByRole("listitem", { name: "Zercher Carry" })).toContainText("As Zercher Carry");
   await expect(bench).toContainText("As Bench Press (Barbell)");
   await expect(page.getByRole("button", { name: "Nothing new to import" })).toBeDisabled();
+
+  // The workouts go out as a Hevy CSV, with the exercises they were imported as.
+  const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("link", { name: "Workouts (CSV)" }).click()]);
+  expect(download.suggestedFilename()).toMatch(/^kipitfit-\d{4}-\d{2}-\d{2}\.csv$/);
+  const csv = readFileSync(await download.path(), "utf8");
+  expect(csv).toContain('Legs,"19 Nov 2026, 18:00","19 Nov 2026, 19:00",,Front Barbell Squat,,,0,normal,120,5,,,');
 });

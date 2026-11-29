@@ -551,8 +551,8 @@
     "sizes": "Disques que vous avez"
   },
   "import": {
-    "title": "Importer un historique",
-    "description": "Récupérez vos séances de Hevy ou Strong.",
+    "title": "Vos données",
+    "description": "Importez depuis Hevy ou Strong, ou téléchargez vos séances.",
     "file": "Fichier d'export",
     "intro": "Dans Hevy ou Strong, exportez vos données en CSV depuis les réglages, puis choisissez le fichier ici. Les séances importées restent privées.",
     "pick": "Choisir un fichier CSV",
@@ -580,6 +580,11 @@
     "done_one": "{{count}} séance importée",
     "done_many": "{{count}} séances importées",
     "done_other": "{{count}} séances importées",
+    "importTitle": "Importer un historique",
+    "export": "Télécharger vos données",
+    "exportDescription": "Vos séances en CSV, que Hevy, Strong et kipitfit importent, ou tout en JSON.",
+    "exportCSV": "Séances (CSV)",
+    "exportJSON": "Tout (JSON)",
     "pickExercise": "Choisir un exercice"
   }
 }

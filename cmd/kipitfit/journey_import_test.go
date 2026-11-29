@@ -39,7 +39,8 @@ func (c *client) upload(path, file string, fields map[string]string, out any) re
 }
 
 // A member brings a Strong history in pounds, matched to the library, sees
-// it in their history, and a second import adds nothing.
+// it in their history, a second import adds nothing, and their export
+// reads back the same.
 func TestJourneyImport(t *testing.T) {
 	app := newTestApp(t, nil)
 	admin := app.setUp(t)
@@ -108,4 +109,18 @@ func TestJourneyImport(t *testing.T) {
 	}
 	r := ana.upload("/api/import/preview", strings.Repeat("x", 100), form, nil)
 	want(t, "not an export", r, http.StatusBadRequest, "import_format")
+
+	// Her export, a Hevy CSV, reads back as the same workout with the same exercises.
+	r = ana.do("GET", "/api/export.csv?tz=Europe/Paris", nil, nil)
+	want(t, "export", r, http.StatusOK)
+	want(t, "preview the export", ana.upload("/api/import/preview", r.String(), map[string]string{"tz": "Europe/Paris"}, &p), http.StatusOK)
+	if p.Source != "hevy" || p.New != 0 || len(p.Exercises) != 2 || p.Exercises[0].Exercise.Name != "Barbell Squat" ||
+		p.Exercises[1].Exercise.Name != "Zercher Carry" {
+		t.Errorf("export read back = %+v", p)
+	}
+	var all struct{ Workouts []struct{ Title string } }
+	want(t, "json export", ana.do("GET", "/api/export.json", nil, &all), http.StatusOK)
+	if len(all.Workouts) != 1 {
+		t.Errorf("json export = %+v", all)
+	}
 }

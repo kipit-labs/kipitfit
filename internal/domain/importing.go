@@ -2,6 +2,7 @@ package domain
 
 import (
 	"context"
+	"io"
 	"time"
 )
 
@@ -49,4 +50,10 @@ type WorkoutFileParser interface {
 type ImportMappingRepository interface {
 	ImportMappings(ctx context.Context, userID string) (map[string]string, error)
 	SaveImportMappings(ctx context.Context, userID string, byName map[string]string) error
+}
+
+// WorkoutFileWriter writes workouts as a Hevy CSV export, its times in loc:
+// the export other apps (and this one) import.
+type WorkoutFileWriter interface {
+	WriteWorkouts(w io.Writer, workouts []ImportedWorkout, loc *time.Location) error
 }
