@@ -42,7 +42,7 @@ type Identity struct {
 // them with a new session token. A first sign-in with the email of an account made here is refused: the provider
 // doesn't verify emails, so the email proves nothing.
 func (s *Service) SignInOIDC(ctx context.Context, id Identity) (domain.User, string, error) {
-	u, err := s.users.GetUserBySubject(ctx, id.Subject)
+	u, err := s.users.GetUserBySubject(ctx, s.oidc.Provider, id.Subject)
 	if errors.Is(err, domain.ErrNotFound) {
 		u, err = s.createOIDCUser(ctx, id)
 	}
@@ -101,10 +101,11 @@ func (s *Service) createOIDCUser(ctx context.Context, id Identity) (domain.User,
 	if len(name) > maxNameLength {
 		name = name[:maxNameLength]
 	}
-	u, err := s.users.CreateUser(ctx, domain.User{Email: email, Name: string(name), Subject: id.Subject, IsAdmin: id.Admin})
+	u, err := s.users.CreateUser(ctx, domain.User{Email: email, Name: string(name), Issuer: s.oidc.Provider, Subject: id.Subject,
+		IsAdmin: id.Admin})
 	if errors.Is(err, domain.ErrConflict) {
 		// Signed in twice at once (the other made the user), or the email got an account since.
-		if u, err := s.users.GetUserBySubject(ctx, id.Subject); err == nil {
+		if u, err := s.users.GetUserBySubject(ctx, s.oidc.Provider, id.Subject); err == nil {
 			return u, nil
 		}
 		return domain.User{}, ErrOIDCEmailTaken

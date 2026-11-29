@@ -9,7 +9,10 @@ import (
 	"github.com/kipit-labs/kipitfit/internal/domain"
 )
 
-// Users are found by their provider's subject, unique per user; accounts made here have none, and any number of them.
+// Users are found by their provider's issuer and subject, unique per user: a subject is only unique at its issuer.
+// Accounts made here have neither, and any number of them.
+const idp = "https://id.example.com"
+
 func TestUserSubject(t *testing.T) {
 	ctx := context.Background()
 	s := newStore(t)
@@ -19,19 +22,29 @@ func TestUserSubject(t *testing.T) {
 	if _, err := s.CreateUser(ctx, domain.User{Email: "b@b.c", PasswordHash: "h"}); err != nil {
 		t.Fatalf("a second account without a subject: %v", err)
 	}
-	ana, err := s.CreateUser(ctx, domain.User{Email: "ana@b.c", Subject: "sub-ana", IsAdmin: true})
+	ana, err := s.CreateUser(ctx, domain.User{Email: "ana@b.c", Issuer: idp, Subject: "sub-ana", IsAdmin: true})
 	if err != nil {
 		t.Fatal(err)
 	}
-	got, err := s.GetUserBySubject(ctx, "sub-ana")
-	if err != nil || got.ID != ana.ID || got.Subject != "sub-ana" || got.PasswordHash != "" || !got.IsAdmin {
+	got, err := s.GetUserBySubject(ctx, idp, "sub-ana")
+	if err != nil || got.ID != ana.ID || got.Issuer != idp || got.Subject != "sub-ana" || got.PasswordHash != "" || !got.IsAdmin {
 		t.Fatalf("by subject = %+v, %v", got, err)
 	}
-	if _, err := s.GetUserBySubject(ctx, ""); !errors.Is(err, domain.ErrNotFound) {
+	if _, err := s.GetUserBySubject(ctx, idp, ""); !errors.Is(err, domain.ErrNotFound) {
 		t.Errorf("empty subject: %v", err)
 	}
-	if _, err := s.CreateUser(ctx, domain.User{Email: "other@b.c", Subject: "sub-ana"}); !errors.Is(err, domain.ErrConflict) {
+	if _, err := s.GetUserBySubject(ctx, "https://other.example", "sub-ana"); !errors.Is(err, domain.ErrNotFound) {
+		t.Errorf("another issuer's subject: %v", err)
+	}
+	if _, err := s.CreateUser(ctx, domain.User{Email: "other@b.c", Issuer: idp, Subject: "sub-ana"}); !errors.Is(err, domain.ErrConflict) {
 		t.Errorf("subject reused: %v", err)
+	}
+	other, err := s.CreateUser(ctx, domain.User{Email: "other@b.c", Issuer: "https://other.example", Subject: "sub-ana"})
+	if err != nil {
+		t.Fatalf("the subject at another issuer: %v", err)
+	}
+	if got, err := s.GetUserBySubject(ctx, "https://other.example", "sub-ana"); err != nil || got.ID != other.ID {
+		t.Errorf("by the other issuer = %+v, %v", got, err)
 	}
 }
 

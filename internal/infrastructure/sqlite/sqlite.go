@@ -92,9 +92,9 @@ func (s *Store) GetUserByEmail(ctx context.Context, email string) (domain.User, 
 	return u.domain(), mapErr(err)
 }
 
-func (s *Store) GetUserBySubject(ctx context.Context, subject string) (domain.User, error) {
+func (s *Store) GetUserBySubject(ctx context.Context, issuer, subject string) (domain.User, error) {
 	var u userRow
-	err := s.db.NewSelect().Model(&u).Where("subject = ?", subject).Scan(ctx)
+	err := s.db.NewSelect().Model(&u).Where("issuer = ?", issuer).Where("subject = ?", subject).Scan(ctx)
 	return u.domain(), mapErr(err)
 }
 

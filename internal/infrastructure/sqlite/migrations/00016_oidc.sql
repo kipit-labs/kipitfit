@@ -1,7 +1,9 @@
 -- +goose Up
--- Who a user is at the OpenID Connect provider (kipitid) they sign in with; NULL for an account made here.
+-- Who a user is at the OpenID Connect provider (kipitid) they sign in with, a subject unique at its issuer; both NULL
+-- for an account made here.
 ALTER TABLE users ADD COLUMN subject TEXT;
-CREATE UNIQUE INDEX users_subject ON users (subject);
+ALTER TABLE users ADD COLUMN issuer TEXT;
+CREATE UNIQUE INDEX users_subject ON users (issuer, subject);
 -- The ID token a session was signed in with, sent back to the provider to sign out there too; '' for any other.
 ALTER TABLE sessions ADD COLUMN id_token TEXT NOT NULL DEFAULT '';
 -- When the provider last checked who signed in, for a session signed in there: an account without a password
@@ -12,4 +14,5 @@ ALTER TABLE sessions ADD COLUMN auth_at TEXT;
 ALTER TABLE sessions DROP COLUMN auth_at;
 ALTER TABLE sessions DROP COLUMN id_token;
 DROP INDEX users_subject;
+ALTER TABLE users DROP COLUMN issuer;
 ALTER TABLE users DROP COLUMN subject;

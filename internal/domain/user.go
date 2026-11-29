@@ -23,6 +23,8 @@ type User struct {
 	// Subject is who the user is at the OpenID Connect provider; "" for an account made here. The app shows such an
 	// account the provider's way to manage passkeys and to confirm deleting it.
 	Subject string `json:"subject,omitempty"`
+	// Issuer is the provider's that Subject is unique at; "" for an account made here.
+	Issuer  string `json:"-"`
 	IsAdmin bool   `json:"isAdmin"`
 	// Language is "en", "fr", or "" until picked.
 	Language   string            `json:"language"`
@@ -108,7 +110,7 @@ type UserRepository interface {
 	CreateUser(ctx context.Context, u User) (User, error)
 	GetUser(ctx context.Context, id string) (User, error)
 	GetUserByEmail(ctx context.Context, email string) (User, error)
-	GetUserBySubject(ctx context.Context, subject string) (User, error)
+	GetUserBySubject(ctx context.Context, issuer, subject string) (User, error)
 	// UpdateUser saves u's name, language, unit, visibility, plates and muted notifications.
 	UpdateUser(ctx context.Context, u User) error
 	// ListUsers returns every account, by name.

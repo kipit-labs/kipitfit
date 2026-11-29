@@ -88,7 +88,7 @@ Environment variables, all optional:
 | `KIPITFIT_OIDC_CLIENT_ID`, `KIPITFIT_OIDC_CLIENT_SECRET` | none | kipitfit's client at the provider; required with an issuer. Register `<KIPITFIT_APP_URL>/api/auth/oidc/callback` as its redirect URI and `<KIPITFIT_APP_URL>/` as its post-logout one. |
 | `KIPITFIT_LOCAL_LOGIN` | `true` | `false` hides the password form and refuses password and passkey sign-in, setup, invites and resets: the provider is the only way in. Needs an issuer. |
 
-**Signing in with kipitid.** The first sign-in makes the account, keyed by the provider's subject (`users.subject`);
+**Signing in with kipitid.** The first sign-in makes the account, keyed by the provider's issuer and subject (`users.issuer`, `users.subject`);
 the `groups` claim makes the person admin (`admin` or `kipitfit:admin`) or not at every sign-in. Signing out of
 kipitfit signs out of the provider too. kipitid doesn't verify emails yet, so a first sign-in with the email of an
 account made here is refused ("an account with this email already exists here") instead of linking the two; linking
