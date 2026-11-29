@@ -70,18 +70,27 @@ func TestSessionIDToken(t *testing.T) {
 	}
 }
 
-// LinkSubject links an account made here once: not one linked already, nor to a subject that has an account.
+// LinkSubject links an account made here once, dropping its password and passkeys: not one linked already, nor to a
+// subject that has an account.
 func TestLinkSubject(t *testing.T) {
 	ctx := context.Background()
 	s := newStore(t)
 	ana, _ := s.CreateUser(ctx, domain.User{Email: "ana@b.c", PasswordHash: "h"})
 	bo, _ := s.CreateUser(ctx, domain.User{Email: "bo@b.c", PasswordHash: "h"})
+	for _, u := range []domain.User{ana, bo} {
+		if _, err := s.CreatePasskey(ctx, domain.Passkey{UserID: u.ID, Name: "Phone", CredentialID: "cred-" + u.ID, Credential: "{}"}); err != nil {
+			t.Fatal(err)
+		}
+	}
 	taken, _ := s.CreateUser(ctx, domain.User{Email: "eve@b.c", Issuer: idp, Subject: "sub-eve"})
 	if err := s.LinkSubject(ctx, ana.ID, idp, "sub-ana"); err != nil {
 		t.Fatal(err)
 	}
-	if got, err := s.GetUserBySubject(ctx, idp, "sub-ana"); err != nil || got.ID != ana.ID || got.PasswordHash != "h" {
+	if got, err := s.GetUserBySubject(ctx, idp, "sub-ana"); err != nil || got.ID != ana.ID || got.PasswordHash != "" {
 		t.Fatalf("linked = %+v, %v", got, err)
+	}
+	if keys, err := s.ListPasskeys(ctx, ana.ID); err != nil || len(keys) != 0 {
+		t.Errorf("ana's passkeys = %+v, %v", keys, err)
 	}
 	for name, tc := range map[string]struct {
 		id, subject string
@@ -95,7 +104,10 @@ func TestLinkSubject(t *testing.T) {
 			t.Errorf("%s: %v, want %v", name, err, tc.want)
 		}
 	}
-	if got, _ := s.GetUser(ctx, bo.ID); got.Subject != "" || got.Issuer != "" {
+	if got, _ := s.GetUser(ctx, bo.ID); got.Subject != "" || got.Issuer != "" || got.PasswordHash != "h" {
 		t.Errorf("bo linked: %+v", got)
+	}
+	if keys, _ := s.ListPasskeys(ctx, bo.ID); len(keys) != 1 {
+		t.Errorf("bo's passkeys = %+v", keys)
 	}
 }

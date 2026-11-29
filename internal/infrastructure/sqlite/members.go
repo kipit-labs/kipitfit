@@ -3,6 +3,8 @@ package sqlite
 import (
 	"context"
 
+	"github.com/uptrace/bun"
+
 	"github.com/kipit-labs/kipitfit/internal/domain"
 )
 
@@ -30,18 +32,23 @@ func (s *Store) SetAdmin(ctx context.Context, id string, admin bool) error {
 }
 
 func (s *Store) LinkSubject(ctx context.Context, id, issuer, subject string) error {
-	res, err := s.db.NewUpdate().Model((*userRow)(nil)).Set("issuer = ?", issuer).Set("subject = ?", subject).
-		Where("id = ?", id).Where("subject IS NULL").Exec(ctx)
-	if err != nil {
-		return mapErr(err)
-	}
-	if n, _ := res.RowsAffected(); n == 0 {
-		if _, err := s.GetUser(ctx, id); err != nil {
-			return err
+	return s.db.RunInTx(ctx, nil, func(ctx context.Context, tx bun.Tx) error {
+		res, err := tx.NewUpdate().Model((*userRow)(nil)).Set("issuer = ?", issuer).Set("subject = ?", subject).
+			Set("password_hash = ''").Where("id = ?", id).Where("subject IS NULL").Exec(ctx)
+		if err != nil {
+			return mapErr(err)
 		}
-		return domain.ErrConflict
-	}
-	return nil
+		if n, _ := res.RowsAffected(); n == 0 {
+			if found, err := tx.NewSelect().Model((*userRow)(nil)).Where("id = ?", id).Exists(ctx); err != nil {
+				return mapErr(err)
+			} else if !found {
+				return domain.ErrNotFound
+			}
+			return domain.ErrConflict
+		}
+		_, err = tx.NewDelete().Model((*passkeyRow)(nil)).Where("user_id = ?", id).Exec(ctx)
+		return mapErr(err)
+	})
 }
 
 // DeleteUser removes the account; every table with a user column cascades.

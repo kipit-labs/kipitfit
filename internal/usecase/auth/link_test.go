@@ -127,7 +127,8 @@ func TestLinkOIDC(t *testing.T) {
 				}
 				return
 			}
-			if u.ID != me.ID || u.Subject != bo.Subject || u.Issuer != "https://id.example.com" || u.Name != "Bo" || u.Email != "bo@example.com" {
+			if u.ID != me.ID || u.Subject != bo.Subject || u.Issuer != "https://id.example.com" || u.Name != "Bo" || u.Email != "bo@example.com" ||
+				u.PasswordHash != "" {
 				t.Errorf("linked as %+v", u)
 			}
 			if got, err := users.GetUserBySubject(ctx, "https://id.example.com", bo.Subject); err != nil || got.ID != me.ID {

@@ -75,6 +75,6 @@ func (s *Service) link(ctx context.Context, u domain.User, id Identity, by strin
 		return domain.User{}, "", err
 	}
 	s.log.Info("account linked to the sign-in provider", "user", u.ID, "issuer", s.oidc.Provider, "subject", id.Subject, "by", by)
-	u.Issuer, u.Subject = s.oidc.Provider, id.Subject
+	u.Issuer, u.Subject, u.PasswordHash = s.oidc.Provider, id.Subject, ""
 	return s.startOIDCSession(ctx, u, id)
 }
