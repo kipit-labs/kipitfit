@@ -93,6 +93,9 @@ type UserRepository interface {
 	// ListUsers returns every account, by name.
 	ListUsers(ctx context.Context) ([]User, error)
 	SetAdmin(ctx context.Context, id string, admin bool) error
+	// DeleteUser removes the account and everything of it: sessions, exercises, routines, workouts, friendships,
+	// kudos, comments, measurements, push subscriptions.
+	DeleteUser(ctx context.Context, id string) error
 
 	CreateSession(ctx context.Context, s Session) error
 	// GetSession returns ErrNotFound for unknown or expired sessions.

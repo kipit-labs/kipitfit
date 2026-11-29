@@ -1,6 +1,7 @@
 package http
 
 import (
+	"errors"
 	"net/http"
 
 	"github.com/kipit-labs/kipitfit/internal/usecase/auth"
@@ -62,4 +63,28 @@ func (a *API) members(w http.ResponseWriter, r *http.Request) {
 
 func (a *API) makeAdmin(w http.ResponseWriter, r *http.Request) {
 	noContent(a, w, a.auth.MakeAdmin(r.Context(), user(r), r.PathValue("id")))
+}
+
+// deleteMe deletes the account; wrong passwords count against the IP like failed sign-ins.
+func (a *API) deleteMe(w http.ResponseWriter, r *http.Request) {
+	ip := clientIP(r)
+	if !a.limiter.allow(r.Context(), ip) {
+		writeError(w, http.StatusTooManyRequests, "too_many_attempts", "too many attempts, try again later", nil)
+		return
+	}
+	var b struct {
+		Password string `json:"password"`
+	}
+	if !decode(w, r, &b) {
+		return
+	}
+	if err := a.auth.DeleteMe(r.Context(), user(r), b.Password); err != nil {
+		if errors.Is(err, auth.ErrWrongPassword) {
+			a.limiter.fail(r.Context(), ip)
+		}
+		a.fail(w, err)
+		return
+	}
+	a.setSessionCookie(w, "", -1)
+	w.WriteHeader(http.StatusNoContent)
 }

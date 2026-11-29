@@ -3,6 +3,9 @@ package main
 import (
 	"net/http"
 	"testing"
+	"time"
+
+	"github.com/kipit-labs/kipitfit/internal/ids"
 )
 
 // The admin makes Bo admin: he then sees the members and invites people himself.
@@ -31,4 +34,46 @@ func TestJourneyMakeAdmin(t *testing.T) {
 	if len(members) != 3 {
 		t.Errorf("members = %+v", members)
 	}
+}
+
+// Bo leaves: his account and everything of his go, his kudos and comment on Ana's workout too, and his email can be
+// invited again. The admin can't leave the others without an admin; once Ana is one, the admin can go.
+func TestJourneyDeleteAccount(t *testing.T) {
+	app := newTestApp(t, nil)
+	admin := app.setUp(t)
+	ana := app.join(t, admin, "ana@kipitfit.test", "Ana")
+	bo := app.join(t, admin, "bo@kipitfit.test", "Bo")
+	var anaMe, boMe user
+	ana.do("GET", "/api/me", nil, &anaMe)
+	bo.do("GET", "/api/me", nil, &boMe)
+	want(t, "Bo asks", bo.do("PUT", "/api/friends/"+anaMe.ID, nil, nil), http.StatusOK)
+	want(t, "Ana accepts", ana.do("PUT", "/api/friends/"+boMe.ID, nil, nil), http.StatusOK)
+	squat := libraryExercise(t, ana, "Barbell Squat")
+	id := ids.New()
+	finish(t, ana, id, "", squat.ID, time.Date(2026, 11, 20, 18, 0, 0, 0, time.UTC), set(100000, 5))
+	want(t, "kudos", bo.do("PUT", "/api/workouts/"+id+"/kudos", nil, nil), http.StatusNoContent)
+	want(t, "comment", bo.do("POST", "/api/workouts/"+id+"/comments", map[string]string{"body": "Nice"}, nil), http.StatusCreated)
+	finish(t, bo, ids.New(), "", squat.ID, time.Date(2026, 11, 21, 18, 0, 0, 0, time.UTC), set(80000, 5))
+
+	want(t, "wrong password", bo.do("DELETE", "/api/me", map[string]string{"password": "not my password"}, nil), http.StatusBadRequest, "wrong_password")
+	want(t, "Bo deletes his account", bo.do("DELETE", "/api/me", map[string]string{"password": password}, nil), http.StatusNoContent)
+	want(t, "signed out", bo.do("GET", "/api/me", nil, nil), http.StatusUnauthorized)
+	want(t, "can't sign back in", bo.do("POST", "/api/auth/login", map[string]string{"email": "bo@kipitfit.test", "password": password}, nil),
+		http.StatusUnauthorized)
+	var w sharedWorkout
+	ana.do("GET", "/api/workouts/"+id, nil, &w)
+	if w.Kudos != 0 || w.Comments != 0 {
+		t.Errorf("Bo's kudos and comment stayed: %+v", w)
+	}
+	var conns struct{ Friends []person }
+	ana.do("GET", "/api/friends", nil, &conns)
+	if len(conns.Friends) != 0 {
+		t.Errorf("Ana still has %+v", conns.Friends)
+	}
+	want(t, "his profile", ana.do("GET", "/api/users/"+boMe.ID, nil, nil), http.StatusNotFound)
+	app.join(t, admin, "bo@kipitfit.test", "Bo again")
+
+	want(t, "the only admin", admin.do("DELETE", "/api/me", map[string]string{"password": password}, nil), http.StatusConflict, "last_admin")
+	want(t, "make Ana admin", admin.do("PUT", "/api/admin/users/"+anaMe.ID+"/admin", nil, nil), http.StatusNoContent)
+	want(t, "then the admin can go", admin.do("DELETE", "/api/me", map[string]string{"password": password}, nil), http.StatusNoContent)
 }

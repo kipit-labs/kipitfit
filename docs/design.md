@@ -340,7 +340,7 @@ One PR stack per phase.
 9. **v1 gaps** — what the v1 list has that no phase covered: save a workout (yours or a friend's) as a routine,
    delete your account, admins who can make others admin. Passkeys, sessions list, mail and French exercise names
    wait. *Workout to routine built: a friend's custom exercises become yours. Admins built: a Members list on Me with
-   Make admin.*
+   Make admin. Delete account built: with the password, refused for the only admin while others remain.*
 
 ## UI kit
 

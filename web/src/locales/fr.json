@@ -101,7 +101,13 @@
     "makeAdminTitle": "Nommer {{name}} admin ?",
     "makeAdminDescription": "Cette personne pourra inviter et nommer d'autres admins, comme vous.",
     "makeAdminFailed": "Impossible de la nommer admin.",
-    "madeAdmin": "{{name}} est maintenant admin."
+    "madeAdmin": "{{name}} est maintenant admin.",
+    "deleteTitle": "Supprimer le compte",
+    "deleteDescription": "Tout ce que vous avez noté ici, définitivement.",
+    "deleteAccount": "Supprimer mon compte",
+    "deleteConfirmTitle": "Supprimer votre compte ?",
+    "deleteConfirmDescription": "Vos séances, routines, exercices, mesures, amis, kudos et commentaires partent avec, sans retour possible. Exportez vos données d'abord pour les garder. Saisissez votre mot de passe pour confirmer.",
+    "deleteForever": "Supprimer définitivement"
   },
   "exercises": {
     "title": "Exercices",
@@ -392,7 +398,9 @@
     "offline": "Pas de connexion. Réessayez quand vous avez du réseau.",
     "push_endpoint_invalid": "Ce navigateur ne peut pas recevoir de notifications.",
     "push_kind_invalid": "Type de notification inconnu.",
-    "rest_end_invalid": "Un repos se termine dans l'heure."
+    "rest_end_invalid": "Un repos se termine dans l'heure.",
+    "wrong_password": "Mot de passe incorrect.",
+    "last_admin": "Vous êtes le seul admin : nommez d'abord quelqu'un d'autre admin, pour que les autres en aient un."
   },
   "records": {
     "pr": "Record",

@@ -74,6 +74,7 @@ func New(s Services, cfg config.Config, log *slog.Logger) *API {
 	mux.HandleFunc("POST /api/invites/accept", a.acceptInvite)
 	mux.HandleFunc("GET /api/me", a.me)
 	mux.HandleFunc("PATCH /api/me", a.updateMe)
+	mux.HandleFunc("DELETE /api/me", a.deleteMe)
 	mux.HandleFunc("GET /api/admin/invites", a.listInvites)
 	mux.HandleFunc("POST /api/admin/invites", a.createInvite)
 	mux.HandleFunc("DELETE /api/admin/invites/{id}", a.deleteInvite)
