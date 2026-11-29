@@ -233,3 +233,35 @@ func TestPasskeysAtProvider(t *testing.T) {
 		}
 	}
 }
+
+// An account kipitid made signs in only there, with local login on too: someone who made it with another person's
+// email at kipitid can't share it with them through a reset here, nor through a password set some other way.
+func TestOIDCAccountNoLocalLogin(t *testing.T) {
+	ctx := context.Background()
+	c, users := newOIDCService(t, true)
+	me, _, err := c.SignInOIDC(ctx, ana)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := c.ForgotPassword(ctx, "ana@example.com"); err != nil {
+		t.Errorf("forgot = %v, want the same answer as for anyone", err)
+	}
+	c.Wait()
+	if sent := c.mailer.(*fakeMailer).sent; len(sent) != 0 || len(users.resets) != 0 {
+		t.Errorf("sent %+v, resets %+v", sent, users.resets)
+	}
+	// A reset link from before (or made any other way) doesn't set a password either.
+	if err := users.CreatePasswordReset(ctx, domain.PasswordReset{TokenHash: hashToken("old"), UserID: me.ID, ExpiresAt: time.Now().Add(time.Hour)}); err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := c.ResetPassword(ctx, "old", "a long new password"); !errors.Is(err, ErrInvalidReset) {
+		t.Errorf("reset = %v", err)
+	}
+	if users.users[me.ID].PasswordHash != "" {
+		t.Error("the reset set a password")
+	}
+	_ = users.SetPassword(ctx, me.ID, "hashed:a long new password")
+	if _, _, err := c.Login(ctx, "ana@example.com", "a long new password"); !errors.Is(err, ErrWrongCredentials) {
+		t.Errorf("login = %v", err)
+	}
+}

@@ -52,7 +52,7 @@ func (s *Service) ForgotPassword(ctx context.Context, email string) error {
 		return err
 	}
 	u, err := s.users.GetUserByEmail(ctx, email)
-	if errors.Is(err, domain.ErrNotFound) {
+	if errors.Is(err, domain.ErrNotFound) || err == nil && u.Subject != "" { // the provider's accounts have no password here
 		return nil
 	}
 	if err != nil {
@@ -82,6 +82,11 @@ func (s *Service) ResetPassword(ctx context.Context, token, password string) (do
 	}
 	if err != nil {
 		return domain.User{}, "", err
+	}
+	if u, err := s.users.GetUser(ctx, userID); err != nil {
+		return domain.User{}, "", err
+	} else if u.Subject != "" {
+		return domain.User{}, "", ErrInvalidReset
 	}
 	hash, err := s.hasher.Hash(password)
 	if err != nil {
