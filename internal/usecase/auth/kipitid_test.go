@@ -173,3 +173,21 @@ func TestLeaveKipitfit(t *testing.T) {
 		t.Errorf("after leaving: %+v, %v", got, ok)
 	}
 }
+
+// A first sign-in racing the sync, which makes the person meanwhile: they are that person, on kipitfit.
+func TestSignInOIDCRacesSync(t *testing.T) {
+	c, users, _ := newKipitidService(t)
+	c.users = &syncRace{fakeUsers: users}
+	u, _, err := c.SignInOIDC(context.Background(), ana)
+	if err != nil || u.Email != "ana@example.com" || len(users.users) != 1 || !users.users[u.ID].Joined() {
+		t.Errorf("signed in as %+v, %v; users %+v", u, err, users.users)
+	}
+}
+
+// syncRace makes the person of the user about to be made, as kipitid's sync running alongside would.
+type syncRace struct{ *fakeUsers }
+
+func (r *syncRace) CreateUser(ctx context.Context, u domain.User) (domain.User, error) {
+	_, _ = r.fakeUsers.CreateUser(ctx, domain.User{Name: u.Name, Issuer: u.Issuer, Subject: u.Subject})
+	return r.fakeUsers.CreateUser(ctx, u)
+}

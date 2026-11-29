@@ -145,8 +145,11 @@ func (s *Service) createOIDCUser(ctx context.Context, id Identity) (domain.User,
 	u, err := s.users.CreateUser(ctx, domain.User{Email: email, Name: string(name), Issuer: s.oidc.Provider, Subject: id.Subject,
 		IsAdmin: id.Admin})
 	if errors.Is(err, domain.ErrConflict) {
-		// Signed in twice at once (the other made the user), or the email got an account since.
-		if u, err := s.users.GetUserBySubject(ctx, s.oidc.Provider, id.Subject); err == nil {
+		// Signed in twice at once (the other made the user), kipitid's sync made the person meanwhile, or the email got
+		// an account since.
+		if u, err := s.users.GetUserBySubject(ctx, s.oidc.Provider, id.Subject); err == nil && !u.Joined() {
+			return s.joinOIDCUser(ctx, u, id)
+		} else if err == nil {
 			return u, nil
 		}
 		return domain.User{}, ErrOIDCEmailTaken
