@@ -204,5 +204,10 @@ func newService() (s *Service, ex *exercises.Service, store *fakeExercises, lift
 	store.byID[lift.ID], store.byID[plank.ID] = lift, plank
 	ex = exercises.NewService(store)
 	routines := &fakeRoutines{exercises: store, folders: map[string]domain.Folder{}, routines: map[string]domain.Routine{}}
-	return NewService(routines, ex), ex, store, lift, plank
+	return NewService(routines, ex, nil), ex, store, lift, plank
+}
+
+func exInput(name string, k domain.Kind) exercises.ExerciseInput {
+	muscles := []string{"shoulders"}
+	return exercises.ExerciseInput{Name: &name, Kind: &k, PrimaryMuscles: &muscles}
 }

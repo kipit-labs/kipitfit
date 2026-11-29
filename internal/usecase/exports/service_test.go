@@ -90,7 +90,7 @@ func newService(w *fakeWriter) (*Service, domain.User) {
 		list:     []domain.Exercise{{ID: "bench", Name: "Bench Press"}, {ID: "mine", Name: "Mine", Custom: true}},
 		archived: domain.Exercise{ID: "old", Name: "Old Curl", Custom: true, OwnerID: "me", Archived: true},
 	})
-	return NewService(ws, w, ex, routines.NewService(fakeRoutines{}, ex), measurements.NewService(fakeMeasures{})), me
+	return NewService(ws, w, ex, routines.NewService(fakeRoutines{}, ex, nil), measurements.NewService(fakeMeasures{})), me
 }
 
 func TestCSV(t *testing.T) {

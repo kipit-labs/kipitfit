@@ -21,6 +21,17 @@ func (a *API) createRoutine(w http.ResponseWriter, r *http.Request) {
 	reply(a, w, http.StatusCreated, rt, err)
 }
 
+func (a *API) routineFromWorkout(w http.ResponseWriter, r *http.Request) {
+	var in struct {
+		Name string `json:"name"`
+	}
+	if !decode(w, r, &in) {
+		return
+	}
+	rt, err := a.routines.SaveWorkout(r.Context(), user(r), r.PathValue("id"), in.Name)
+	reply(a, w, http.StatusCreated, rt, err)
+}
+
 func (a *API) updateRoutine(w http.ResponseWriter, r *http.Request) {
 	var in domain.Routine
 	if !decode(w, r, &in) {

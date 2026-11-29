@@ -337,6 +337,9 @@ One PR stack per phase.
    prompt where there is one, Share › Add to Home Screen on iPhone. Push built for kudos, comments and friend
    requests: a switch per device and one per kind on Me. The rest timer rings through a push while the app is in the
    background.*
+9. **v1 gaps** — what the v1 list has that no phase covered: save a workout (yours or a friend's) as a routine,
+   delete your account, admins who can make others admin. Passkeys, sessions list, mail and French exercise names
+   wait. *Workout to routine built: a friend's custom exercises become yours.*
 
 ## UI kit
 

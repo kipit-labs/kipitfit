@@ -140,7 +140,7 @@ func wire(ctx context.Context, cfg config.Config, st *sqlite.Store, m domain.Med
 	ps := push.NewService(st, st, st, sender, cfg.AppURL, log)
 	soc := social.NewService(st, st, ps)
 	wk := workouts.NewService(st, st, st, ogimage.Renderer{}, ex, rec, soc, ps)
-	rt, ms := routines.NewService(st, ex), measurements.NewService(st)
+	rt, ms := routines.NewService(st, ex, wk), measurements.NewService(st)
 	mux := http.NewServeMux()
 	api := httpdelivery.New(httpdelivery.Services{
 		Auth:         authSvc,

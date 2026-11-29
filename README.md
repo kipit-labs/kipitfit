@@ -163,6 +163,7 @@ summary, `card.png`, URLs from `KIPITFIT_APP_URL`), so chat apps show a preview.
 | GET | `/api/workouts/{id}` | optional | One workout with its exercises, sets and `records`. Someone else's when its visibility (its own, else its owner's) lets you see it, with its `owner` `{id, name}`; else 404. Signed out, only `public` ones. |
 | GET | `/api/workouts/{id}/card.png` | optional | A `public` workout's 1200×630 link preview, in its owner's language and unit; else 404. Cached 5 minutes. |
 | DELETE | `/api/workouts/{id}` | session | Deletes a workout; records are worked out from what's left. |
+| POST | `/api/workouts/{id}/routine` | session | `{name?}`: a new routine of yours from a workout you may see (yours or a friend's), named after it unless `name`: its exercises, supersets and notes, each set a target (reps as min and max). Someone else's custom exercise becomes yours of the same name, made the first time. `201` with the routine. |
 | PUT DELETE | `/api/workouts/{id}/kudos` | session | Gives or takes back your kudos on a workout you may see (yours too); 204 either way. Workouts carry `kudos`, `comments` (counts) and `kudoed`. |
 | GET POST | `/api/workouts/{id}/comments` | optional (`GET`) | The comments on a workout you may see, oldest first: `{id, author: {id, name}, body, createdAt}`; `POST {body}` adds one (1–1000 characters; `comment_empty`, `comment_too_long`). |
 | DELETE | `/api/workouts/{id}/comments/{commentId}` | session | Its author or the workout's owner deletes a comment; anyone else gets 404. |

@@ -173,3 +173,34 @@ func TestWorkoutsAPI(t *testing.T) {
 		t.Errorf("delete: %d %s", w.Code, w.Body)
 	}
 }
+
+// A workout you may see becomes a new routine of yours; one you can't see is 404.
+func TestWorkoutToRoutineAPI(t *testing.T) {
+	a := newAPI(t)
+	me, friend := twoSessions(t, a)
+	var ex struct{ ID string }
+	w := do(a, "POST", "/api/exercises", `{"name":"Landmine Press","kind":"weight_reps","primaryMuscles":["shoulders"]}`, me, "")
+	_ = json.Unmarshal(w.Body.Bytes(), &ex)
+	id := "01JDZ0000000000000000000AA"
+	do(a, "PUT", "/api/workouts/"+id, `{"title":"Push","startedAt":"2026-11-20T18:00:00Z","endedAt":"2026-11-20T19:00:00Z","exercises":[{"exerciseId":"`+
+		ex.ID+`","sets":[{"type":"normal","weightG":60000,"reps":5}]}]}`, me, "")
+
+	w = do(a, "POST", "/api/workouts/"+id+"/routine", `{}`, me, "")
+	var r struct {
+		ID, Name  string
+		Exercises []struct {
+			ExerciseID string
+			Sets       []struct{ WeightG, RepsMin, RepsMax int }
+		}
+	}
+	if _ = json.Unmarshal(w.Body.Bytes(), &r); w.Code != http.StatusCreated || r.Name != "Push" || len(r.Exercises) != 1 ||
+		r.Exercises[0].ExerciseID != ex.ID || r.Exercises[0].Sets[0] != (struct{ WeightG, RepsMin, RepsMax int }{60000, 5, 5}) {
+		t.Fatalf("save as routine: %d %s", w.Code, w.Body)
+	}
+	if w := do(a, "POST", "/api/workouts/"+id+"/routine", `{"name":"Push B"}`, me, ""); w.Code != http.StatusCreated || !strings.Contains(w.Body.String(), `"name":"Push B"`) {
+		t.Errorf("named: %d %s", w.Code, w.Body)
+	}
+	if w := do(a, "POST", "/api/workouts/"+id+"/routine", `{}`, friend, ""); w.Code != http.StatusNotFound {
+		t.Errorf("not friends yet: %d %s", w.Code, w.Body)
+	}
+}
