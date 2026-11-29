@@ -85,6 +85,9 @@ type Session struct {
 	IDToken string
 	// AuthAt is when the provider last checked who signed in, for a session signed in there; zero for any other.
 	AuthAt time.Time
+	// Admin is what the provider said at this sign-in, for a session signed in there: such an account is admin only in
+	// its sessions that say so. False for any other.
+	Admin bool
 }
 
 type Invite struct {

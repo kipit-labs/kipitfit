@@ -50,11 +50,12 @@ type sessionRow struct {
 	LastSeenAt bun.NullTime
 	IDToken    string
 	AuthAt     bun.NullTime
+	Admin      bool
 }
 
 func (r sessionRow) domain() domain.Session {
 	return domain.Session{TokenHash: r.TokenHash, UserID: r.UserID, CreatedAt: r.CreatedAt, ExpiresAt: r.ExpiresAt, UserAgent: r.UserAgent,
-		LastSeenAt: r.LastSeenAt.Time, IDToken: r.IDToken, AuthAt: r.AuthAt.Time}
+		LastSeenAt: r.LastSeenAt.Time, IDToken: r.IDToken, AuthAt: r.AuthAt.Time, Admin: r.Admin}
 }
 
 type inviteRow struct {
