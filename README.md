@@ -91,7 +91,9 @@ Environment variables, all optional:
 **Signing in with kipitid.** The first sign-in makes the account, keyed by the provider's issuer and subject
 (`users.issuer`, `users.subject`). The `groups` claim makes the person admin (`admin` or `kipitfit:admin`) or not, for
 that session only (`sessions.admin`): kipitid says admin only after a second factor, so a password-only session stays
-a member, and a sign-in that no longer says admin ends it in every session. Signing out of kipitfit signs out of the
+a member, and a sign-in that no longer says admin ends it in every session. This holds with any provider: whoever
+its `groups` claim puts in `admin` or `kipitfit:admin` is a kipitfit admin, so with another IdP make sure only your
+admins can be in those groups. Signing out of kipitfit signs out of the
 provider too. kipitid doesn't verify emails yet, so a first sign-in with the email of an
 account made here is refused ("an account with this email already exists here") instead of linking the two; linking
 an existing account by its password comes later. An account kipitid made has no password and signs in only there (password sign-in refuses it, and a reset sends
