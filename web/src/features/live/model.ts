@@ -33,7 +33,7 @@ export type LiveExercise = {
   /** Rest after each set in seconds, null for the default. */
   restS: number | null;
   sets: LiveSet[];
-  /** The routine's targets, by set position. */
+  /** The routine's targets, matched to the sets by type and rank. */
   targets?: RoutineSet[];
 };
 
@@ -154,7 +154,10 @@ export function reduce(live: Live, a: Action): Live {
     case "addSet":
       return { ...live, exercises: at(a.i, (e) => ({ ...e, sets: [...e.sets, blankSet()] })) };
     case "removeSet":
-      return { ...live, exercises: at(a.i, (e) => ({ ...e, sets: e.sets.filter((_, k) => k !== a.j) })) };
+      return {
+        ...live,
+        exercises: at(a.i, (e) => ({ ...e, sets: e.sets.filter((_, k) => k !== a.j), targets: e.targets?.filter((_, k) => k !== a.j) })),
+      };
     case "updateSet":
       return { ...live, exercises: at(a.i, (e) => ({ ...e, sets: e.sets.map((s, k) => (k === a.j ? { ...s, ...a.patch } : s)) })) };
     case "toggleSet": {
@@ -181,12 +184,17 @@ export function reduce(live: Live, a: Action): Live {
   }
 }
 
-/** Last time's set matching set j of exercise i: the same type, the same rank among the sets of that type. */
+/** The set of `from` matching sets[j]: the same type, the same rank among the sets of that type. */
+function sameRank<T extends { type: SetType }>(sets: { type: SetType }[], j: number, from: T[] | undefined): T | undefined {
+  const type = sets[j].type;
+  const n = sets.slice(0, j).filter((s) => s.type === type).length;
+  return from?.filter((s) => s.type === type)[n];
+}
+
+/** Last time's set matching set j of exercise i. */
 export function previousSet(live: Live, i: number, j: number): LoggedSet | undefined {
   const e = live.exercises[i];
-  const type = e.sets[j].type;
-  const n = e.sets.slice(0, j).filter((s) => s.type === type).length;
-  return live.previous[e.exercise.id]?.filter((s) => s.type === type)[n];
+  return sameRank(e.sets, j, live.previous[e.exercise.id]);
 }
 
 /** What the fields of set j show greyed: last time's matching set, else the routine's target. */
@@ -194,7 +202,7 @@ export function hint(live: Live, i: number, j: number): Partial<LoggedSet> {
   const prev = previousSet(live, i, j);
   if (prev) return prev;
   const e = live.exercises[i];
-  const t = e.targets?.[j];
+  const t = sameRank(e.sets, j, e.targets);
   if (!t) return {};
   return { weightG: t.weightG, reps: t.repsMax ?? t.repsMin, durationS: t.durationS, distanceM: t.distanceM };
 }
@@ -305,8 +313,8 @@ export type RoutineUpdate = "keep" | "weights" | "sets";
 
 /**
  * The routine rewritten from the finished workout, or null to leave it:
- * "weights" copies each done working set's weight onto the routine set at the
- * same position of the same exercise; "sets" replaces its exercises and sets.
+ * "weights" copies each done working set's weight onto the routine set of the
+ * same type and rank of the same exercise; "sets" replaces its exercises and sets.
  */
 export function updatedRoutine(live: Live, mode: RoutineUpdate): RoutineInput | null {
   const r = live.routine;
@@ -348,8 +356,8 @@ export function updatedRoutine(live: Live, mode: RoutineUpdate): RoutineInput | 
       return {
         ...strip(re),
         sets: re.sets.map((t, j) => {
-          const s = le?.sets[j];
-          return s?.done && s.weightG != null && t.type !== "warmup" && s.type !== "warmup" ? { ...t, weightG: s.weightG } : t;
+          const s = sameRank(re.sets, j, le?.sets);
+          return s?.done && s.weightG != null && t.type !== "warmup" ? { ...t, weightG: s.weightG } : t;
         }),
       };
     }),
