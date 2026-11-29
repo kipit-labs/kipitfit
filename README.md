@@ -80,6 +80,10 @@ Environment variables, all optional:
 | `KIPITFIT_S3_BUCKET` | `kipitfit` | Bucket, created beforehand. Keep it private: the app streams from it. |
 | `KIPITFIT_S3_ACCESS_KEY_ID`, `KIPITFIT_S3_SECRET_ACCESS_KEY` | none | Credentials with read and write on the bucket. |
 | `KIPITFIT_S3_REGION` | `us-east-1` | RustFS and MinIO take any; R2 wants `auto`. |
+| `KIPITFIT_SMTP_HOST` | none | The SMTP server email goes through (your provider's relay). Set, invites are emailed and "Forgot password?" mails a one-hour reset link; unset, no email at all. |
+| `KIPITFIT_SMTP_PORT`, `KIPITFIT_SMTP_SECURITY` | `587`, `starttls` | `starttls` (587), `tls` (465) or `none` (a relay on the same network, never with a password). |
+| `KIPITFIT_SMTP_USERNAME`, `KIPITFIT_SMTP_PASSWORD` | none | The sign-in, if the server wants one (PLAIN or LOGIN). |
+| `KIPITFIT_SMTP_FROM` | none | The sender, e.g. `kipitfit <fit@example.com>`; required with a host. |
 
 ## Exercise pictures
 
@@ -139,6 +143,8 @@ summary, `card.png`, URLs from `KIPITFIT_APP_URL`), so chat apps show a preview.
 | POST | `/api/auth/passkey/finish` | none | `{ceremony, credential}`: signs in the passkey's owner; `401` `passkey_unknown`. Same limiter as sign-in. |
 | POST | `/api/auth/register` | none | `{email, name, password}`: creates an account and signs in; `403` `registration_closed` unless `KIPITFIT_REGISTRATION_ENABLED` (and before the admin exists). Same limiter as sign-in. |
 | POST | `/api/auth/logout` | none | Ends the session. |
+| POST | `/api/auth/forgot` | none | `{email}`: mails a one-hour reset link if an account uses it; `204` either way. 3 per address and 30 per IP an hour, then 429. `400` `mail_off` without SMTP. |
+| POST | `/api/auth/reset` | none | `{token, password}`: sets the new password, signs out every session and signs in; `400` `invalid_reset`. Same limiter as sign-in. |
 | POST | `/api/invites/accept` | invite token | `{token, name, password}`: creates the invited account and signs in. |
 | GET | `/api/me` | session | The signed-in user. |
 | PATCH | `/api/me` | session | `{name?, language?, unit?, visibility?, plates?, pushMuted?}` (`plates` `{barG, platesG}`: the bar and plate sizes you own, `plates_invalid` outside a 0–100 kg bar and 1–20 sizes; `null` on the user is the standard set of their unit): visibility (who sees your workouts) `private`, `friends` (the default) or `public`; language `""`, `en` or `fr`; unit `kg` or `lb`; `pushMuted` the notification kinds turned off (`rest`, `kudos`, `comment`, `friend`; `push_kind_invalid`). |
@@ -151,7 +157,7 @@ summary, `card.png`, URLs from `KIPITFIT_APP_URL`), so chat apps show a preview.
 | POST | `/api/passkeys` | session | `{ceremony, name, credential}`: keeps the passkey (`201`); `400` `passkey_refused`, `passkey_expired`. |
 | DELETE | `/api/passkeys/{id}` | session | Removes one of yours. |
 | GET | `/api/admin/invites` | admin | Pending invites, newest first. |
-| POST | `/api/admin/invites` | admin | `{email}`: returns the invite with its `link`, shown only once. |
+| POST | `/api/admin/invites` | admin | `{email}`: returns the invite with its `link`, shown only once, and `emailed`: whether it went out by email (in the admin's language). |
 | DELETE | `/api/admin/invites/{id}` | admin | Revokes an invite. |
 | GET | `/api/admin/users` | admin | Every account, by name: `[{id, name, email, isAdmin, createdAt}]`. |
 | PUT | `/api/admin/users/{id}/admin` | admin | Makes that member admin: they invite people and make others admin too. |

@@ -91,7 +91,7 @@ func TestOff(t *testing.T) {
 	f := newFixture(t)
 	s := f.s
 	s.verifier = nil
-	if s.PasskeysOn() {
+	if st, _ := s.AuthState(ctx, ""); st.Passkeys {
 		t.Error("on without a verifier")
 	}
 	if _, err := s.BeginPasskeyLogin(ctx); !errors.Is(err, ErrPasskeysOff) {

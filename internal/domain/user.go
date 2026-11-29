@@ -86,6 +86,13 @@ type Invite struct {
 	UsedAt    *time.Time `json:"usedAt,omitempty"`
 }
 
+// PasswordReset is an emailed link that sets a new password, once.
+type PasswordReset struct {
+	TokenHash string
+	UserID    string
+	ExpiresAt time.Time
+}
+
 // UserRepository keeps accounts, their sessions and the invites to join.
 type UserRepository interface {
 	CountUsers(ctx context.Context) (int, error)
@@ -113,6 +120,11 @@ type UserRepository interface {
 	DeleteUserSession(ctx context.Context, userID, tokenHash string) error
 	// DeleteOtherSessions ends all the user's sessions but keep.
 	DeleteOtherSessions(ctx context.Context, userID, keep string) error
+	SetPassword(ctx context.Context, userID, hash string) error
+	// CreatePasswordReset replaces the user's earlier reset links.
+	CreatePasswordReset(ctx context.Context, r PasswordReset) error
+	// TakePasswordReset ends a reset link and returns whose it was: ErrNotFound when unknown or expired.
+	TakePasswordReset(ctx context.Context, tokenHash string) (userID string, err error)
 	DeleteExpiredSessions(ctx context.Context) error
 
 	CreateInvite(ctx context.Context, i Invite) (Invite, error)

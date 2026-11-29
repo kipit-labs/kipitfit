@@ -166,12 +166,12 @@ function Invites() {
   const qc = useQueryClient();
   const invites = useQuery({ queryKey: ["invites"], queryFn: api.invites });
   const [email, setEmail] = useState("");
-  const [link, setLink] = useState("");
+  const [sent, setSent] = useState<{ link: string; email: string; emailed: boolean }>();
   const create = useMutation({
     meta: { error: false },
     mutationFn: api.createInvite,
     onSuccess: (inv) => {
-      setLink(inv.link);
+      setSent(inv);
       setEmail("");
       void qc.invalidateQueries({ queryKey: ["invites"] });
     },
@@ -206,10 +206,10 @@ function Invites() {
           {t("me.invite")}
         </Button>
       </form>
-      {link && (
+      {sent && (
         <div className="space-y-1.5">
-          <p className="text-sm text-muted-foreground">{t("me.inviteLink")}</p>
-          <CopyField value={link} label={t("me.copy")} onCopy={() => toast.success(t("me.copied"))} />
+          <p className="text-sm text-muted-foreground">{sent.emailed ? t("me.inviteEmailed", { email: sent.email }) : t("me.inviteLink")}</p>
+          <CopyField value={sent.link} label={t("me.copy")} onCopy={() => toast.success(t("me.copied"))} />
         </div>
       )}
       {invites.isPending ? (

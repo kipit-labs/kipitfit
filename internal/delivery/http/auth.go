@@ -6,6 +6,7 @@ import (
 	"net"
 	"net/http"
 	"net/url"
+	"strings"
 	"sync"
 	"time"
 
@@ -22,6 +23,8 @@ var publicRoutes = map[string]bool{
 	"POST /api/auth/login":          true,
 	"POST /api/auth/passkey/begin":  true,
 	"POST /api/auth/passkey/finish": true,
+	"POST /api/auth/forgot":         true,
+	"POST /api/auth/reset":          true,
 	"POST /api/auth/logout":         true,
 	"POST /api/invites/accept":      true, // the invite token is the credential
 	"POST /api/auth/register":       true,
@@ -104,10 +107,7 @@ func (a *API) authState(w http.ResponseWriter, r *http.Request) {
 		a.fail(w, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, struct {
-		auth.AuthState
-		Passkeys bool `json:"passkeys"`
-	}{st, a.auth.PasskeysOn()})
+	writeJSON(w, http.StatusOK, st)
 }
 
 // limited runs a credential check under the per-IP failure limiter: check
@@ -288,4 +288,33 @@ func (l *failLimiter) recent(ip string) []time.Time {
 		l.fails[ip] = ts
 	}
 	return ts
+}
+
+// forgotPassword mails a reset link. Every request counts, per address so no one floods an inbox, and per IP so no
+// one mails the whole user list.
+func (a *API) forgotPassword(w http.ResponseWriter, r *http.Request) {
+	var b struct {
+		Email string `json:"email"`
+	}
+	if !decode(w, r, &b) {
+		return
+	}
+	ip, to := clientIP(r), strings.ToLower(strings.TrimSpace(b.Email))
+	if !a.mailIPs.allow(r.Context(), ip) || !a.mailTo.allow(r.Context(), to) {
+		writeError(w, http.StatusTooManyRequests, "too_many_attempts", "too many attempts, try again later", nil)
+		return
+	}
+	a.mailIPs.fail(r.Context(), ip)
+	a.mailTo.fail(r.Context(), to)
+	noContent(a, w, a.auth.ForgotPassword(r.Context(), b.Email))
+}
+
+func (a *API) resetPassword(w http.ResponseWriter, r *http.Request) {
+	var b struct {
+		Token    string `json:"token"`
+		Password string `json:"password"`
+	}
+	a.limited(w, r, &b, func() (any, string, error) {
+		return a.auth.ResetPassword(r.Context(), b.Token, b.Password)
+	}, http.StatusOK)
 }

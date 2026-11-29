@@ -33,7 +33,16 @@
     "haveAccount": "Already have an account?",
     "loginLink": "Sign in",
     "or": "or",
-    "passkeySignIn": "Use a passkey"
+    "passkeySignIn": "Use a passkey",
+    "forgotLink": "Forgot password?",
+    "forgotTitle": "Reset your password",
+    "forgotSubtitle": "We'll email you a link to choose a new one.",
+    "forgotSubmit": "Email me a link",
+    "forgotSent": "If an account uses {{email}}, a link is on its way. It works for an hour.",
+    "backToLogin": "Back to sign-in",
+    "resetTitle": "Choose a new password",
+    "resetSubtitle": "Your other devices will be signed out.",
+    "resetSubmit": "Save and sign in"
   },
   "feed": {
     "emptyTitle": "Nothing here yet",
@@ -134,7 +143,8 @@
       "deleted": "Passkey removed",
       "deleteFailed": "Couldn't remove the passkey",
       "unsupported": "This browser can't use passkeys here."
-    }
+    },
+    "inviteEmailed": "Emailed to {{email}}. The link, shown only now:"
   },
   "exercises": {
     "title": "Exercises",
@@ -429,7 +439,9 @@
     "passkey_expired": "The passkey prompt expired. Try again.",
     "passkey_refused": "Your browser's passkey was refused. Try again.",
     "passkey_unknown": "This passkey isn't known here: it may have been removed.",
-    "passkey_name_invalid": "Give the passkey a name, up to {{max}} characters."
+    "passkey_name_invalid": "Give the passkey a name, up to {{max}} characters.",
+    "mail_off": "This server sends no email: ask an admin to reset your password.",
+    "invalid_reset": "This reset link is invalid, used or expired. Ask for a new one."
   },
   "records": {
     "pr": "PR",

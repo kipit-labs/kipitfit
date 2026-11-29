@@ -1,4 +1,5 @@
 import { ADMIN, expect, inviteLink, PASSWORD, tab, test } from "./fixtures";
+import { linkIn, mailTo } from "./mail";
 import { withAuthenticator } from "./passkey";
 
 test("a member joins through an invite, signs out and back in", async ({ page, account }) => {
@@ -86,7 +87,15 @@ test("an admin makes a member admin", async ({ page, account, guest: admin }) =>
 
   await page.reload();
   await expect(page.getByRole("list", { name: "Members" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Invite", exact: true })).toBeVisible();
+
+  // Her first invite goes out by email; the link shows too.
+  const cy = `e2e-${crypto.randomUUID()}@e2e.test`;
+  await page.getByLabel("Email").fill(cy);
+  await page.getByRole("button", { name: "Invite", exact: true }).click();
+  await expect(page.getByText(`Emailed to ${cy}. The link, shown only now:`)).toBeVisible();
+  const mail = await mailTo(cy);
+  expect(mail).toContain("Ana invites you to train together on kipitfit.");
+  await expect(page.getByText(linkIn(mail).href, { exact: true })).toBeVisible();
 });
 
 // A member deletes their account from Me, with their password, and is signed out. (Wrong passwords are the API
@@ -159,4 +168,23 @@ test("a member adds a passkey and signs in with it alone", async ({ page, contex
   await page.getByRole("alertdialog").getByRole("button", { name: "Remove" }).click();
   await expect(page.getByText("Passkey removed")).toBeVisible();
   await expect(page.getByText("No passkeys yet.")).toBeVisible();
+});
+
+test("a member who forgot the password sets a new one from the emailed link", async ({ page, account }) => {
+  await tab(page, "Me").click();
+  await page.getByRole("button", { name: "Sign out", exact: true }).click();
+  await page.getByRole("link", { name: "Forgot password?" }).click();
+  await expect(page.getByRole("heading", { name: "Reset your password" })).toBeVisible();
+  await page.getByLabel("Email").fill(account.email);
+  await page.getByRole("button", { name: "Email me a link" }).click();
+  await expect(page.getByRole("status")).toHaveText(`If an account uses ${account.email}, a link is on its way. It works for an hour.`);
+
+  const mail = await mailTo(account.email);
+  expect(mail).toContain(`Hello ${account.name},`);
+  const link = linkIn(mail);
+  await page.goto(link.pathname + link.search);
+  await expect(page.getByRole("heading", { name: "Choose a new password" })).toBeVisible();
+  await page.getByLabel("Password").fill("a brand new password");
+  await page.getByRole("button", { name: "Save and sign in" }).click();
+  await expect(tab(page, "Workout")).toBeVisible();
 });

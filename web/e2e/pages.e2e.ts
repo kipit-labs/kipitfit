@@ -65,6 +65,10 @@ test("the signed-out pages and the admin's profile open", async ({ page, baseURL
   await renders(page, page.getByRole("heading", { name: "Join kipitfit" }));
   await page.goto("/register");
   await renders(page, page.getByRole("heading", { name: "Create your account" }));
+  await page.goto("/forgot");
+  await renders(page, page.getByRole("heading", { name: "Reset your password" }));
+  await page.goto("/reset?token=nope");
+  await renders(page, page.getByRole("heading", { name: "Choose a new password" }));
   await page.goto("/");
   await renders(page, page.getByRole("heading", { name: "Sign in" }));
 
