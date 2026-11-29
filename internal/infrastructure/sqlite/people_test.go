@@ -66,9 +66,12 @@ func TestPeopleUpsert(t *testing.T) {
 	if _, err := p.UserID(ctx, "sub-o"); !errors.Is(err, social.ErrNotFound) {
 		t.Errorf("another issuer's subject: %v", err)
 	}
+	// In subject order, whatever the order they came in: the first sync's import reads them in this order.
+	if err := p.UpsertUser(ctx, client.User{Subject: "sub-0", Name: "Zero"}); err != nil {
+		t.Fatal(err)
+	}
 	subs, err := p.Subjects(ctx)
-	slices.Sort(subs)
-	if err != nil || !slices.Equal(subs, []string{"sub-ana", "sub-bo", "sub-cy"}) {
+	if err != nil || !slices.Equal(subs, []string{"sub-0", "sub-ana", "sub-bo", "sub-cy"}) {
 		t.Errorf("Subjects = %v, %v", subs, err)
 	}
 }
