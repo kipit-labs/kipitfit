@@ -206,7 +206,13 @@ func (s *Service) Login(ctx context.Context, email, password string) (domain.Use
 	if err != nil {
 		return domain.User{}, "", err
 	}
-	if s.hasher.Compare(u.PasswordHash, password) != nil {
+	// An account the provider made signs in only there, whatever password it got: checked against the dummy hash,
+	// it takes as long as any other.
+	hash := u.PasswordHash
+	if u.Subject != "" {
+		hash = s.dummyHash()
+	}
+	if s.hasher.Compare(hash, password) != nil || u.Subject != "" {
 		return domain.User{}, "", ErrWrongCredentials
 	}
 	_ = s.users.DeleteExpiredSessions(ctx)

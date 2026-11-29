@@ -92,7 +92,8 @@ Environment variables, all optional:
 the `groups` claim makes the person admin (`admin` or `kipitfit:admin`) or not at every sign-in. Signing out of
 kipitfit signs out of the provider too. kipitid doesn't verify emails yet, so a first sign-in with the email of an
 account made here is refused ("an account with this email already exists here") instead of linking the two; linking
-an existing account by its password comes later. An account kipitid made has no password: its passkeys are kipitid's
+an existing account by its password comes later. An account kipitid made has no password and signs in only there (password sign-in refuses it, and a reset sends
+nothing for it): its passkeys are kipitid's
 (the account page links there, `/api/passkeys` answers `passkeys_at_provider`), and deleting it needs a sign-in at
 kipitid in the last 10 minutes, going by the ID token's `auth_time`, else `reauth_required` and the page offers
 "Sign in again" (`prompt=login`).
