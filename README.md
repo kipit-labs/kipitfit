@@ -108,6 +108,20 @@ nothing for it): its passkeys are kipitid's
 kipitid in the last 10 minutes, going by the ID token's `auth_time`, else `reauth_required` and the page offers
 "Sign in again" (`prompt=login`).
 
+**Friends and profiles from kipitid.** When the issuer is kipitid (its discovery names `kipitid_changes_endpoint`),
+kipitfit keeps a copy of its world: it pulls kipitid's changes at start, every 5 minutes and when kipitid pokes
+`POST /api/kipitid/poke` (public, it carries nothing: set it as the client's `poke` URL), and the sync is the only
+writer of the friendships. Every person of the world is a user here, with no email until they sign in ("not on
+kipitfit yet" in friends lists and the admin's members). Friend requests, accepts and removals go to kipitid, as do
+name, language, unit and visibility (`PATCH /api/me`; plates and notifications stay here); both answer
+`kipitid_failed` (503) when kipitid doesn't take them. A ban or a sign-out everywhere at kipitid ends the sessions here,
+a deletion there deletes the user here. On its first sync kipitfit pushes the friendships between accounts already
+linked; linking an account later pushes its own, and a link kipitid refuses fails (`kipitid_failed`, try again).
+Friend requests and accepts push to the browsers from the sync, wherever they were made (another app's too), unless
+older than 15 minutes (a snapshot storing old ones again). Deleting the account only leaves kipitfit: everything of
+yours here goes, but you stay a person of the world with your friendships (the account is kipitid's to delete). If
+kipitfit can't reach the issuer at start to tell whether it is kipitid, it doesn't start.
+
 ## Exercise pictures
 
 kipitfit ships no exercise pictures: the good ones are licensed and can't be republished. Each deployment imports its
@@ -179,7 +193,7 @@ summary, `card.png`, URLs from `KIPITFIT_APP_URL`), so chat apps show a preview.
 | POST | `/api/invites/accept` | invite token | `{token, name, password}`: creates the invited account and signs in. |
 | GET | `/api/me` | session | The signed-in user. |
 | PATCH | `/api/me` | session | `{name?, language?, unit?, visibility?, plates?, pushMuted?}` (`plates` `{barG, platesG}`: the bar and plate sizes you own, `plates_invalid` outside a 0–100 kg bar and 1–20 sizes; `null` on the user is the standard set of their unit): visibility (who sees your workouts) `private`, `friends` (the default) or `public`; language `""`, `en` or `fr`; unit `kg` or `lb`; `pushMuted` the notification kinds turned off (`rest`, `kudos`, `comment`, `friend`; `push_kind_invalid`). |
-| DELETE | `/api/me` | session | `{password}` (`""` for an account kipitid made, which needs a fresh sign-in there instead: `reauth_required`): deletes your account and everything of yours (workouts, routines, exercises, measurements, friendships, kudos, comments, devices) and signs you out. `wrong_password` (counts against the IP like a failed sign-in); `last_admin` while you're the only admin and others remain. |
+| DELETE | `/api/me` | session | `{password}` (`""` for an account kipitid made, which needs a fresh sign-in there instead: `reauth_required`): deletes your account and everything of yours (workouts, routines, exercises, measurements, friendships, kudos, comments, devices) and signs you out; connected to kipitid, you stay a person of its world, with your friendships, not on kipitfit anymore. `wrong_password` (counts against the IP like a failed sign-in); `last_admin` while you're the only admin and others remain. |
 | GET | `/api/sessions` | session | Your signed-in browsers, last used first: `[{id, userAgent, createdAt, lastSeenAt?, current}]`. |
 | DELETE | `/api/sessions/{id}` | session | Signs that browser out; this one's clears the cookie. |
 | DELETE | `/api/sessions` | session | Signs out every browser of yours but this one. |
@@ -220,6 +234,7 @@ summary, `card.png`, URLs from `KIPITFIT_APP_URL`), so chat apps show a preview.
 | GET | `/api/social/connections` | session | `{friends, incoming, outgoing}`: people (`{id, name}`, never an email), newest first. |
 | PUT | `/api/social/friends/{id}` | session | Sends a friend request, or accepts theirs: `{relation}`, `outgoing` or `friends`. `self_friend` for yourself. |
 | DELETE | `/api/social/friends/{id}` | session | Unfriends, cancels a request or declines one; 404 when there is none. |
+| GET | `/api/people/not-joined` | session | The ids of your friends and requests not on kipitfit yet (connected to kipitid). |
 | GET | `/api/social/people/{id}` | optional | `{user, visibility, relation, canView}`: a user as you see them; `relation` `none`, `self`, `friends`, `outgoing` or `incoming`. Signed out, 404 unless their workouts are `public`. |
 | GET | `/api/users/{id}/workouts?after=` | optional | Like `/api/workouts`, the user's workouts you may see: all yours, a friend's `friends` and `public` ones, anyone else's `public` ones. |
 | GET | `/api/measurements` | session | Your body measurements, oldest first: `{id, kind, value, measuredAt}`. `kind` `weight` (grams), `body_fat` (tenths of a percent), or a length in millimetres: `neck`, `chest`, `waist`, `hips`, `arm_l`, `arm_r`, `thigh_l`, `thigh_r`, `calf_l`, `calf_r`. |
