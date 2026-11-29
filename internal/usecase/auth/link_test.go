@@ -136,6 +136,12 @@ func TestLinkOIDC(t *testing.T) {
 			if sess := users.sessions[hashToken(token)]; sess.UserID != me.ID || sess.IDToken != bo.IDToken {
 				t.Errorf("session = %+v", sess)
 			}
+			// Every session from before (its password's) ended: whoever had the password is out.
+			for h, sess := range users.sessions {
+				if sess.UserID == me.ID && h != hashToken(token) {
+					t.Errorf("a session from before linking: %+v", sess)
+				}
+			}
 			now = now.Add(tc.later)
 			var want error = ErrReauthRequired
 			if tc.fresh {
@@ -206,4 +212,35 @@ type linkRace struct{ *fakeUsers }
 func (r *linkRace) LinkSubject(ctx context.Context, id, issuer, _ string) error {
 	_ = r.fakeUsers.LinkSubject(ctx, id, issuer, "sub-other")
 	return r.fakeUsers.LinkSubject(ctx, id, issuer, bo.Subject)
+}
+
+// Only a sign-in at the provider (a session with its ID token) holds for an account the provider signs in, or for
+// any account once local login is off: a password session from before, or one that raced a link, signs no one in.
+func TestAuthenticateNeedsProviderSession(t *testing.T) {
+	for _, tc := range []struct {
+		name               string
+		localOff, provider bool // provider: the account has a subject
+		idToken            string
+		want               error
+	}{
+		{name: "a password session"},
+		{name: "a provider session", provider: true, idToken: "id-token"},
+		{name: "a password session of an account linked since", provider: true, want: ErrSignedOut},
+		{name: "a password session with local login off", localOff: true, want: ErrSignedOut},
+		{name: "a provider session with local login off", localOff: true, provider: true, idToken: "id-token"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			ctx := context.Background()
+			c, users := newOIDCService(t, !tc.localOff)
+			u := domain.User{Email: "a@example.com", PasswordHash: "x"}
+			if tc.provider {
+				u.Issuer, u.Subject = "https://id.example.com", "sub-a"
+			}
+			u, _ = users.CreateUser(ctx, u)
+			_ = users.CreateSession(ctx, domain.Session{TokenHash: hashToken("tok"), UserID: u.ID, ExpiresAt: time.Now().Add(time.Hour), IDToken: tc.idToken})
+			if _, err := c.Authenticate(ctx, "tok", ""); !errors.Is(err, tc.want) {
+				t.Errorf("authenticate = %v, want %v", err, tc.want)
+			}
+		})
+	}
 }
