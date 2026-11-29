@@ -142,7 +142,7 @@ internal/
   config/            env → Config (KIPITFIT_*)
   ids/               ULIDs
   domain/            entities, repository and service ports, coded errors, shared rules
-  usecase/           auth, exercises, library, routines, workouts, records, social, measurements
+  usecase/           auth, exercises, library, routines, workouts, records, social, measurements, imports
   infrastructure/
     sqlite/          bun models and repositories; WAL, 1 conn, goose, pre-migrate snapshot
       migrations/    00001_init.sql …
@@ -150,7 +150,7 @@ internal/
     media/           S3 bucket for pack pictures
     pack/            exercise pack readers (repdb-free)
     security/        bcrypt password hashing
-    importer/        Hevy / Strong CSV parsers              (later)
+    importer/        Hevy / Strong CSV parsers
     mail/            verification + invite emails            (later)
     notify/          Web Push: rest timer, kudos, comments  (later)
   delivery/http/     net/http ServeMux, JSON, auth middleware
@@ -201,7 +201,7 @@ seconds. No floats in the database, so 92.5 kg is always 92 500 and conversion t
 | `friendships` | user_a, user_b, requested_by, accepted_at | one row per pair (user_a < user_b), like kipitrek |
 | `kudos`, `comments` | workout_id, user_id, body | |
 | `push_subscriptions` | user_id, endpoint, keys | from kipitiny's Web Push |
-| `imports` | user_id, source, status, counts, mapping (JSON) | remembers your exercise-name mapping for the next import |
+| `import_mappings` | user_id, name, exercise_id | which exercise a name from another app went to, for the next import; goes with the exercise |
 
 ## HTTP API
 
@@ -220,7 +220,7 @@ simplest for a reorderable editor; `PUT /api/routines/order` reorders folders an
 | GET | `/api/feed?after=` | built: friends' visible workouts, 20 a page |
 | PUT DELETE | `/api/friends/{id}` · `/api/workouts/{id}/kudos` | built: request/accept, unfriend; kudos |
 | GET POST DELETE | `/api/workouts/{id}/comments` | built: a comment goes away by its author or the workout's owner |
-| POST | `/api/import/preview` → `/api/import` (multipart) | parse and propose exercise matches; then the app sends the file again with the confirmed mapping. Stateless: nothing staged, only the mapping is kept for the next import |
+| POST | `/api/import/preview` → `/api/import` (multipart) | built: parse and propose exercise matches; then the app sends the file again with the changed picks. Stateless: nothing staged, only the mapping is kept for the next import |
 | GET | `/api/export.csv` · `/api/export.json` | all your data |
 | POST | `/api/push/subscribe` · `/api/push/rest` | Web Push; schedule a "rest over" push at a time |
 
@@ -277,10 +277,16 @@ volume ÷ reps, so friends and public links get the added weights and no bodywei
 45/35/25/10/5/2.5 lb plates).
 
 ### Import Hevy / Strong
-Hevy CSV: `title, start_time, end_time, exercise_title, superset_id, set_index, set_type, weight_kg, reps,
-distance_km, duration_seconds, rpe`. Strong CSV: `Date, Workout Name, Exercise Name, Set Order, Weight, Reps, Seconds,
-RPE` in no stated unit: the import screen asks kg or lb, your account's unit first. Names are matched to the library (exact, then normalised, then closest); you confirm or pick, unmatched ones
-become custom exercises. Re-importing skips workouts already there (same start time).
+Hevy CSV: `title, start_time, end_time, description, exercise_title, superset_id, exercise_notes, set_index, set_type,
+weight_kg (or weight_lbs), reps, distance_km (or distance_miles), duration_seconds, rpe`. Strong CSV (`,` or `;`):
+`Date, Workout Name, Duration, Exercise Name, Set Order (W/D/F or a number; rest timers and notes skipped), Weight,
+Reps, Distance, Seconds, Notes, Workout Notes, RPE`; a bare `Weight` is in no stated unit, so the import screen asks kg
+or lb (your account's first), and a bare `Distance` reads as km or miles with it. Local times read in the phone's time
+zone. Names match, in order: the exercise picked last import, the same name, then the most alike words (the trailing
+`(Barbell)` read as a leading word, plurals and punctuation dropped, the library's ` - Medium Grip` qualifier
+optional; Jaccard ≥ 0.6). You confirm or pick; unmatched ones become custom exercises, their tracking guessed from the
+values their sets have. Sets are fitted to the target's tracking and the app's limits. Re-importing skips workouts
+already there (same start minute). Imported workouts are private, so years of history don't land in friends' feeds.
 
 ### Exercise dataset
 `yuhonas/free-exercise-db`: about 800 exercises with muscles, equipment, instructions and photos, released as public

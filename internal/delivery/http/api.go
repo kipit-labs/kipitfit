@@ -13,6 +13,7 @@ import (
 	"github.com/kipit-labs/kipitfit/internal/domain"
 	"github.com/kipit-labs/kipitfit/internal/usecase/auth"
 	"github.com/kipit-labs/kipitfit/internal/usecase/exercises"
+	"github.com/kipit-labs/kipitfit/internal/usecase/imports"
 	"github.com/kipit-labs/kipitfit/internal/usecase/library"
 	"github.com/kipit-labs/kipitfit/internal/usecase/measurements"
 	"github.com/kipit-labs/kipitfit/internal/usecase/records"
@@ -23,12 +24,13 @@ import (
 
 // Codes the API itself answers with, next to domain.Codes; each needs a
 // translation under errors.<code> in web/src/locales.
-var apiCodes = []string{"cross_origin", "too_many_attempts", "invalid_body", "not_found", "conflict", "invalid", "internal"}
+var apiCodes = []string{"cross_origin", "too_many_attempts", "invalid_body", "not_found", "conflict", "invalid", "internal", "file_too_large"}
 
 // Services are the use cases the API serves.
 type Services struct {
 	Auth         *auth.Service
 	Exercises    *exercises.Service
+	Imports      *imports.Service
 	Library      *library.Service
 	Measurements *measurements.Service
 	Records      *records.Service
@@ -40,6 +42,7 @@ type Services struct {
 type API struct {
 	auth         *auth.Service
 	exercises    *exercises.Service
+	imports      *imports.Service
 	library      *library.Service
 	measurements *measurements.Service
 	records      *records.Service
@@ -53,7 +56,7 @@ type API struct {
 }
 
 func New(s Services, cfg config.Config, log *slog.Logger) *API {
-	a := &API{auth: s.Auth, exercises: s.Exercises, library: s.Library, measurements: s.Measurements, records: s.Records, routines: s.Routines,
+	a := &API{auth: s.Auth, exercises: s.Exercises, imports: s.Imports, library: s.Library, measurements: s.Measurements, records: s.Records, routines: s.Routines,
 		social: s.Social, workouts: s.Workouts, cfg: cfg, log: log, limiter: newFailLimiter(10, 15*time.Minute)}
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /api/health", func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusNoContent) })
@@ -97,6 +100,8 @@ func New(s Services, cfg config.Config, log *slog.Logger) *API {
 	mux.HandleFunc("GET /api/measurements", a.listMeasurements)
 	mux.HandleFunc("POST /api/measurements", a.addMeasurement)
 	mux.HandleFunc("DELETE /api/measurements/{id}", a.deleteMeasurement)
+	mux.HandleFunc("POST /api/import/preview", a.previewImport)
+	mux.HandleFunc("POST /api/import", a.runImport)
 	mux.HandleFunc("GET /api/friends", a.listFriends)
 	mux.HandleFunc("PUT /api/friends/{id}", a.addFriend)
 	mux.HandleFunc("DELETE /api/friends/{id}", a.removeFriend)

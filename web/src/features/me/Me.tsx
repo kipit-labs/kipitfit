@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ChevronRight, LogOut, Trash2, Users } from "lucide-react";
+import { ChevronRight, FileUp, LogOut, Trash2, Users } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
@@ -31,6 +31,7 @@ export function Me() {
       <div className="space-y-4">
         <Profile me={me} />
         <FriendsLink />
+        <ImportLink />
         {me.isAdmin && <Invites />}
         <About />
         <Button variant="outline" className="w-full" loading={logout.isPending} onClick={() => logout.mutate()}>
@@ -96,6 +97,20 @@ function FriendsLink() {
       {requests > 0 && (
         <span className="rounded-full bg-primary px-2 py-0.5 text-xs font-medium text-primary-foreground">{t("friends.requestCount", { count: requests })}</span>
       )}
+      <ChevronRight className="size-4 text-muted-foreground" aria-hidden />
+    </Link>
+  );
+}
+
+function ImportLink() {
+  const { t } = useTranslation();
+  return (
+    <Link to="/import" className="flex items-center gap-3 rounded-xl border bg-card p-4 transition-colors hover:bg-muted">
+      <FileUp className="size-5 text-muted-foreground" aria-hidden />
+      <span className="min-w-0 flex-1">
+        <span className="block font-medium">{t("import.title")}</span>
+        <span className="block text-sm text-muted-foreground">{t("import.description")}</span>
+      </span>
       <ChevronRight className="size-4 text-muted-foreground" aria-hidden />
     </Link>
   );

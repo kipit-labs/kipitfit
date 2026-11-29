@@ -17,7 +17,7 @@ export class ApiError extends Error {
 
 async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   const headers = new Headers(init.headers);
-  if (init.body) headers.set("Content-Type", "application/json");
+  if (init.body && !(init.body instanceof FormData)) headers.set("Content-Type", "application/json");
   const res = await fetch(`/api${path}`, { ...init, headers, credentials: "same-origin" });
   if (!res.ok) {
     let body: { error?: string; code?: string; params?: Record<string, string | number> } = {};
@@ -248,6 +248,29 @@ export type ExerciseProgress = {
   sessions: ExerciseSession[];
 };
 
+/** What an import of a Hevy or Strong export would bring; exercise null: a new one of kind. */
+export type ImportPreview = {
+  source: "hevy" | "strong";
+  workouts: number;
+  /** Workouts not in the history yet: the rest are skipped. */
+  new: number;
+  exercises: { name: string; sets: number; exercise: ExerciseSummary | null; kind: ExerciseKind }[];
+};
+
+export type ImportResult = { imported: number; skipped: number; exercises: number };
+
+/** An export to upload: weights it doesn't label are in unit, its times in the phone's zone. */
+export type ImportFile = { file: File; unit: Unit };
+
+const importForm = ({ file, unit }: ImportFile, mapping?: Record<string, string>) => {
+  const form = new FormData();
+  form.set("file", file);
+  form.set("unit", unit);
+  form.set("tz", Intl.DateTimeFormat().resolvedOptions().timeZone);
+  if (mapping) form.set("mapping", JSON.stringify(mapping));
+  return form;
+};
+
 export const api = {
   authState: () => request<AuthState>("/auth/state"),
   setup: (b: { setupToken: string; email: string; name: string; password: string }) => send<User>("POST", "/auth/setup", b),
@@ -293,6 +316,10 @@ export const api = {
   measurements: () => request<Measurement[]>("/measurements"),
   addMeasurement: (m: Omit<Measurement, "id">) => send<Measurement>("POST", "/measurements", m),
   deleteMeasurement: (id: string) => send<void>("DELETE", `/measurements/${id}`),
+  previewImport: (f: ImportFile) => request<ImportPreview>("/import/preview", { method: "POST", body: importForm(f) }),
+  /** mapping: the names whose match was changed, to an exercise id or "" for a new exercise. */
+  runImport: (f: ImportFile, mapping: Record<string, string>) =>
+    request<ImportResult>("/import", { method: "POST", body: importForm(f, mapping) }),
   bests: (exerciseIds: string[]) =>
     request<Record<string, Partial<Record<RecordKind, number>>>>(`/bests?exercise=${exerciseIds.map(encodeURIComponent).join(",")}`),
   stats: (from: Date) => request<WorkoutStats[]>(`/stats?from=${encodeURIComponent(from.toISOString())}`),

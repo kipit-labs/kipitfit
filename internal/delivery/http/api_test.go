@@ -16,12 +16,14 @@ import (
 	"github.com/kipit-labs/kipitfit/internal/config"
 	"github.com/kipit-labs/kipitfit/internal/domain"
 	"github.com/kipit-labs/kipitfit/internal/infrastructure/exercisedb"
+	"github.com/kipit-labs/kipitfit/internal/infrastructure/importer"
 	"github.com/kipit-labs/kipitfit/internal/infrastructure/media"
 	"github.com/kipit-labs/kipitfit/internal/infrastructure/ogimage"
 	"github.com/kipit-labs/kipitfit/internal/infrastructure/security"
 	"github.com/kipit-labs/kipitfit/internal/infrastructure/sqlite"
 	"github.com/kipit-labs/kipitfit/internal/usecase/auth"
 	"github.com/kipit-labs/kipitfit/internal/usecase/exercises"
+	"github.com/kipit-labs/kipitfit/internal/usecase/imports"
 	"github.com/kipit-labs/kipitfit/internal/usecase/library"
 	"github.com/kipit-labs/kipitfit/internal/usecase/measurements"
 	"github.com/kipit-labs/kipitfit/internal/usecase/records"
@@ -54,8 +56,9 @@ func newAPIMedia(t *testing.T) (*API, *media.Memory) {
 	ex := exercises.NewService(st)
 	rec := records.NewService(st, st, ex)
 	soc := social.NewService(st, st)
-	return New(Services{Auth: authSvc, Exercises: ex, Records: rec, Library: library.NewService(st, st, exercisedb.Dataset{}, m, log), Measurements: measurements.NewService(st),
-		Routines: routines.NewService(st, ex), Social: soc, Workouts: workouts.NewService(st, st, st, ogimage.Renderer{}, ex, rec, soc)}, cfg, log), m
+	wk := workouts.NewService(st, st, st, ogimage.Renderer{}, ex, rec, soc)
+	return New(Services{Auth: authSvc, Exercises: ex, Imports: imports.NewService(importer.Parser{}, st, st, ex, wk), Records: rec, Library: library.NewService(st, st, exercisedb.Dataset{}, m, log), Measurements: measurements.NewService(st),
+		Routines: routines.NewService(st, ex), Social: soc, Workouts: wk}, cfg, log), m
 }
 
 // do sends a request as from http://example.com (httptest's host).

@@ -19,6 +19,7 @@ import { Me } from "./features/me/Me";
 import { Friends } from "./features/friends/Friends";
 import { Profile } from "./features/friends/Profile";
 import { Live } from "./features/live/Live";
+import { Import } from "./features/import/Import";
 import { Measurements } from "./features/measurements/Measurements";
 import { Feed } from "./features/feed/Feed";
 import { Progress } from "./features/progress/Progress";
@@ -70,6 +71,7 @@ const router = createBrowserRouter([
       { path: "measurements", element: <Measurements /> },
       { path: "tools", element: <ToolsPage /> },
       { path: "me", element: <Me /> },
+      { path: "import", element: <Import /> },
       { path: "friends", element: <Friends /> },
       { path: "users/:id", element: <Profile /> },
       // App renders the invite and sign-up pages itself.

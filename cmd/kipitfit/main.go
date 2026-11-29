@@ -10,17 +10,20 @@ import (
 	"os/signal"
 	"syscall"
 	"time"
+	_ "time/tzdata" // the phone's zone for imports, wherever the server runs
 
 	"github.com/kipit-labs/kipitfit/internal/config"
 	httpdelivery "github.com/kipit-labs/kipitfit/internal/delivery/http"
 	"github.com/kipit-labs/kipitfit/internal/domain"
 	"github.com/kipit-labs/kipitfit/internal/infrastructure/exercisedb"
+	"github.com/kipit-labs/kipitfit/internal/infrastructure/importer"
 	"github.com/kipit-labs/kipitfit/internal/infrastructure/media"
 	"github.com/kipit-labs/kipitfit/internal/infrastructure/ogimage"
 	"github.com/kipit-labs/kipitfit/internal/infrastructure/security"
 	"github.com/kipit-labs/kipitfit/internal/infrastructure/sqlite"
 	"github.com/kipit-labs/kipitfit/internal/usecase/auth"
 	"github.com/kipit-labs/kipitfit/internal/usecase/exercises"
+	"github.com/kipit-labs/kipitfit/internal/usecase/imports"
 	librarysvc "github.com/kipit-labs/kipitfit/internal/usecase/library"
 	"github.com/kipit-labs/kipitfit/internal/usecase/measurements"
 	"github.com/kipit-labs/kipitfit/internal/usecase/records"
@@ -130,16 +133,18 @@ func wire(ctx context.Context, cfg config.Config, st *sqlite.Store, m domain.Med
 	ex := exercises.NewService(st)
 	rec := records.NewService(st, st, ex)
 	soc := social.NewService(st, st)
+	wk := workouts.NewService(st, st, st, ogimage.Renderer{}, ex, rec, soc)
 	mux := http.NewServeMux()
 	api := httpdelivery.New(httpdelivery.Services{
 		Auth:         authSvc,
 		Exercises:    ex,
+		Imports:      imports.NewService(importer.Parser{}, st, st, ex, wk),
 		Library:      lib,
 		Measurements: measurements.NewService(st),
 		Records:      rec,
 		Routines:     routines.NewService(st, ex),
 		Social:       soc,
-		Workouts:     workouts.NewService(st, st, st, ogimage.Renderer{}, ex, rec, soc),
+		Workouts:     wk,
 	}, cfg, log)
 	mux.Handle("/api/", api)
 	mux.Handle("GET /workouts/{id}", api.WorkoutPage(web.Index()))

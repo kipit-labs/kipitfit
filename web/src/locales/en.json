@@ -368,7 +368,10 @@
     "measurement_kind_invalid": "Unknown measurement.",
     "measurement_value_invalid": "That value is out of range.",
     "measurement_date_invalid": "A measurement can't be in the future.",
-    "plates_invalid": "Pick a bar of 0 to 100 kg and at least one plate size."
+    "plates_invalid": "Pick a bar of 0 to 100 kg and at least one plate size.",
+    "import_format": "This isn't a Hevy or Strong CSV export.",
+    "import_empty": "The file has no workouts.",
+    "file_too_large": "The file is over {{max}} MB."
   },
   "records": {
     "pr": "PR",
@@ -531,5 +534,31 @@
     "myPlatesDescription": "The calculator only loads plates you have.",
     "barWeight": "Bar",
     "sizes": "Plate sizes you have"
+  },
+  "import": {
+    "title": "Import a history",
+    "description": "Bring your workouts from Hevy or Strong.",
+    "file": "Export file",
+    "intro": "In Hevy or Strong, export your data as CSV from the settings, then pick the file here. Imported workouts stay private.",
+    "pick": "Pick a CSV file",
+    "found_one": "{{count}} workout from {{source}}",
+    "found_other": "{{count}} workouts from {{source}}",
+    "skipped_one": "{{count}} is already in your history: it is skipped.",
+    "skipped_other": "{{count}} are already in your history: they are skipped.",
+    "unit": "Weights in the file",
+    "exercises": "Exercises",
+    "exercisesDescription": "Check what each exercise is imported as. Your choices are kept for the next import.",
+    "as": "As {{name}}",
+    "new": "New exercise · {{kind}}",
+    "sets_one": "{{count}} set",
+    "sets_other": "{{count}} sets",
+    "useNew": "New",
+    "changeShort": "Change",
+    "change": "Change what {{name}} is imported as",
+    "run_one": "Import {{count}} workout",
+    "run_other": "Import {{count}} workouts",
+    "nothingNew": "Nothing new to import",
+    "done_one": "{{count}} workout imported",
+    "done_other": "{{count}} workouts imported"
   }
 }
