@@ -34,8 +34,8 @@ github.com/hashicorp/golang-lru/v2 v2.0.7 h1:a+bsQ5rvGLjzHuww6tVxozPZFVghXaHOwFs
 github.com/hashicorp/golang-lru/v2 v2.0.7/go.mod h1:QeFd9opnmA6QUJc5vARoKUSoFhyfM2/ZepoAG6RGpeM=
 github.com/jinzhu/inflection v1.0.0 h1:K317FqzuhWc8YvSVlFMCCUb36O/S9MCKRDI7QkRKD/E=
 github.com/jinzhu/inflection v1.0.0/go.mod h1:h+uFLlag+Qp1Va5pdKtLDYj+kHp5pxUVkryuEj+Srlc=
-github.com/kipit-labs/kipitid/client v0.1.1-0.20261129143528-33fcb7d8f32d h1:P7ZFDrc4F9yUb6MwVEkV3G+FjcB+HTZanX22NCPBpKo=
-github.com/kipit-labs/kipitid/client v0.1.1-0.20261129143528-33fcb7d8f32d/go.mod h1:AQfiTNBTH5glk86WL0+sg0bMXCbsvkowSineqSt4M7E=
+github.com/kipit-labs/kipitid/client v0.1.1-0.20261129152710-3a20e2ea760d h1:pCrmgRAToTuH/LtEOTzKVwaCJ9UFJ7/Wk1ZgZlvOcO0=
+github.com/kipit-labs/kipitid/client v0.1.1-0.20261129152710-3a20e2ea760d/go.mod h1:AQfiTNBTH5glk86WL0+sg0bMXCbsvkowSineqSt4M7E=
 github.com/kipit-labs/kipitid/social v0.1.0 h1:a/r0PMY1hLKfqRTQCN9M2tbIZE8rIQofJL3npZAGzlk=
 github.com/kipit-labs/kipitid/social v0.1.0/go.mod h1:27TPwL/E6DgOSe27tb+D2MDWMwP5Wy40jUqS1P8mtVc=
 github.com/klauspost/compress v1.19.2 h1:hMRETovs/pu/dVWN7zIT1PGG8t509MwT6bO7XSi26R8=
