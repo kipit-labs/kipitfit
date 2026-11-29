@@ -141,11 +141,22 @@ type wired struct {
 }
 
 // connect is kipitid's sync, when cfg's provider is kipitid: its friends' service in place of the app's, and the
-// Kipitid the auth service sends profiles and links to. Nothing when the provider isn't
-// kipitid, or there is none; an error when it can't be told, so the app doesn't run on the wrong copy of its friends.
+// Kipitid the auth service sends profiles and links to. Nothing when the provider isn't kipitid, or there is none; an
+// error when it can't be told, or when kipitid's sync wrote the database, so the app doesn't run on the wrong copy of
+// its friends.
 func connect(ctx context.Context, cfg config.Config, st *sqlite.Store, friendships social.Repo, log *slog.Logger) (*kipitidclient.Puller, domain.Kipitid, error) {
-	if cfg.OIDCIssuer == "" {
+	people := st.People(cfg.OIDCIssuer)
+	// A database kipitid's sync wrote holds its people and friendships: they'd go stale, and diverge, without it.
+	disconnected := func() (*kipitidclient.Puller, domain.Kipitid, error) {
+		if cur, err := people.Cursor(ctx); err != nil {
+			return nil, nil, err
+		} else if cur != (kipitidclient.Cursor{}) {
+			return nil, nil, errors.New("this database holds kipitid's people and friendships: it runs connected to kipitid only")
+		}
 		return nil, nil, nil
+	}
+	if cfg.OIDCIssuer == "" {
+		return disconnected()
 	}
 	// The sync's own client: the API's signs people in.
 	c := kipitidclient.New(kipitidclient.Config{Issuer: cfg.OIDCIssuer, ClientID: cfg.OIDCClientID, ClientSecret: cfg.OIDCClientSecret,
@@ -155,9 +166,8 @@ func connect(ctx context.Context, cfg config.Config, st *sqlite.Store, friendshi
 		return nil, nil, fmt.Errorf("can't tell whether the provider is kipitid: %w", err)
 	}
 	if !ok {
-		return nil, nil, nil
+		return disconnected()
 	}
-	people := st.People(cfg.OIDCIssuer)
 	puller := c.Puller(people, friendships)
 	puller.Log = log
 	log.Info("connected to kipitid: people and friends come from it")
