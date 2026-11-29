@@ -46,6 +46,8 @@ func TestJourneyOIDCLink(t *testing.T) {
 		t.Fatalf("linked as %+v, want %s", me, before.ID)
 	}
 	want(t, "link again", b.do("POST", kipitid.LinkPath, map[string]string{"password": password}, nil), http.StatusBadRequest, "link_expired")
+	// His password session from before ended: whoever else had the password is out.
+	want(t, "his old session", bo.do("GET", "/api/me", nil, nil), http.StatusUnauthorized, "signed_out")
 
 	// His password no longer signs in: the account is kipitid's now.
 	want(t, "password sign-in", app.client(t).do("POST", "/api/auth/login", map[string]string{"email": "bo@kipitfit.test", "password": password}, nil),
@@ -120,4 +122,15 @@ func TestJourneyOIDCLinkLimited(t *testing.T) {
 	want(t, "over the limit", b.do("POST", kipitid.LinkPath, map[string]string{"password": password}, nil), http.StatusTooManyRequests, "too_many_attempts")
 	want(t, "password sign-in", app.client(t).do("POST", "/api/auth/login", map[string]string{"email": "admin@kipitfit.test", "password": password}, nil),
 		http.StatusTooManyRequests, "too_many_attempts")
+}
+
+// Turning local login off ends what passwords signed in: a session from before signs no one in, on a restart with
+// KIPITFIT_LOCAL_LOGIN=false.
+func TestJourneyOIDCLocalOffEndsPasswordSessions(t *testing.T) {
+	idp := clienttest.New(t, "kipitfit", oidcSecret)
+	app := newTestAppWith(t, nil, withOIDC(idp, false))
+	admin := app.setUp(t)
+	want(t, "me", admin.do("GET", "/api/me", nil, nil), http.StatusOK)
+	admin.base = app.restarted(t, withOIDC(idp, true)).url
+	want(t, "me after the restart", admin.do("GET", "/api/me", nil, nil), http.StatusUnauthorized, "signed_out")
 }

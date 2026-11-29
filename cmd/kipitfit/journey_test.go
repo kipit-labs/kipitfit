@@ -32,6 +32,7 @@ type testApp struct {
 	// wait returns once the pushes and emails under way are sent.
 	wait   func()
 	pushes *fakePush
+	st     *sqlite.Store
 }
 
 // fakePush records the pushes the app sends instead of reaching push services; gone endpoints answer as unsubscribed.
@@ -88,6 +89,18 @@ func newTestAppWith(t *testing.T, m domain.MediaStore, set func(*config.Config))
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = st.Close() })
+	return serveStore(t, st, m, set)
+}
+
+// restarted serves a's database again, with set changing the config.
+func (a *testApp) restarted(t *testing.T, set func(*config.Config)) *testApp {
+	t.Helper()
+	return serveStore(t, a.st, nil, set)
+}
+
+func serveStore(t *testing.T, st *sqlite.Store, m domain.MediaStore, set func(*config.Config)) *testApp {
+	t.Helper()
+	ctx := context.Background()
 	cfg := config.Config{SetupToken: setupToken, AppURL: "http://kipitfit.test"}
 	set(&cfg)
 	pushes := &fakePush{gone: map[string]bool{}, rang: make(chan struct{}, 100)}
@@ -97,7 +110,7 @@ func newTestAppWith(t *testing.T, m domain.MediaStore, set func(*config.Config))
 	}
 	srv := httptest.NewServer(h)
 	t.Cleanup(srv.Close)
-	return &testApp{url: srv.URL, core: c, wait: wait, pushes: pushes}
+	return &testApp{url: srv.URL, core: c, wait: wait, pushes: pushes, st: st}
 }
 
 // client is one browser: it keeps its session cookie.

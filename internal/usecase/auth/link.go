@@ -70,6 +70,10 @@ func (s *Service) link(ctx context.Context, u domain.User, id Identity, by strin
 	if err != nil {
 		return domain.User{}, "", err
 	}
+	// Whoever else had the password is out: the provider signs the account in from now on.
+	if err := s.users.DeleteOtherSessions(ctx, u.ID, ""); err != nil {
+		return domain.User{}, "", err
+	}
 	s.log.Info("account linked to the sign-in provider", "user", u.ID, "issuer", s.oidc.Provider, "subject", id.Subject, "by", by)
 	u.Issuer, u.Subject = s.oidc.Provider, id.Subject
 	return s.startOIDCSession(ctx, u, id)

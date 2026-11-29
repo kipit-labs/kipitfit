@@ -31,7 +31,11 @@ func TestAuthenticateAdmin(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			_ = users.CreateSession(ctx, domain.Session{TokenHash: hashToken("tok"), UserID: u.ID, ExpiresAt: time.Now().Add(time.Hour), Admin: tc.sessAdmin})
+			sess := domain.Session{TokenHash: hashToken("tok"), UserID: u.ID, ExpiresAt: time.Now().Add(time.Hour), Admin: tc.sessAdmin}
+			if tc.subject != "" { // the provider's sessions are signed in there
+				sess.IDToken = "id-token"
+			}
+			_ = users.CreateSession(ctx, sess)
 			me, err := c.Authenticate(ctx, "tok", "")
 			if err != nil || me.IsAdmin != tc.want {
 				t.Errorf("admin = %v, %v; want %v", me.IsAdmin, err, tc.want)

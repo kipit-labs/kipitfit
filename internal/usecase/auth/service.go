@@ -238,6 +238,11 @@ func (s *Service) Authenticate(ctx context.Context, sessionToken, userAgent stri
 	if errors.Is(err, domain.ErrNotFound) {
 		return domain.User{}, ErrSignedOut
 	}
+	// A password's session holds only while passwords sign the account in: not once the provider does, nor with local
+	// login off. Linking ends them too; this covers sessions from before a restart and a link racing a sign-in.
+	if err == nil && sess.IDToken == "" && (s.oidc.LocalOff || u.Subject != "") {
+		return domain.User{}, ErrSignedOut
+	}
 	if u.Subject != "" { // the provider's admin holds for the sign-in it said so at, not every session of the account
 		u.IsAdmin = u.IsAdmin && sess.Admin
 	}
