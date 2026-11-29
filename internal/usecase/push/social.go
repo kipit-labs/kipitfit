@@ -13,7 +13,12 @@ import (
 // stored: a friend request and its acceptance, kudos and comments on a
 // workout. A nil Push sends nothing.
 
-// Friendships pushes friend requests and acceptances once stored.
+// fresh is how old a friend request or acceptance may be when stored and still pushed. Connected to kipitid, its sync
+// stores them, whichever app they were made in, a poke or at most a pull interval (5 minutes) later; a snapshot stores
+// old ones again.
+const fresh = 15 * time.Minute
+
+// Friendships pushes friend requests and acceptances once stored, unless they're older than fresh.
 type Friendships struct {
 	social.Repo
 	Push *Service
@@ -23,7 +28,7 @@ func (f Friendships) CreateFriendship(ctx context.Context, fr social.Friendship)
 	if err := f.Repo.CreateFriendship(ctx, fr); err != nil {
 		return err
 	}
-	if from, ok := f.Push.user(ctx, fr.RequesterID); ok {
+	if from, ok := f.Push.user(ctx, fr.RequesterID); ok && time.Since(fr.CreatedAt) < fresh {
 		f.Push.FriendRequest(ctx, from, fr.AddresseeID)
 	}
 	return nil
@@ -33,7 +38,7 @@ func (f Friendships) AcceptFriendship(ctx context.Context, requesterID, addresse
 	if err := f.Repo.AcceptFriendship(ctx, requesterID, addresseeID, at); err != nil {
 		return err
 	}
-	if from, ok := f.Push.user(ctx, addresseeID); ok {
+	if from, ok := f.Push.user(ctx, addresseeID); ok && time.Since(at) < fresh {
 		f.Push.FriendAccepted(ctx, from, requesterID)
 	}
 	return nil
