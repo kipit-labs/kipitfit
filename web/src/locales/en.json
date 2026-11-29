@@ -31,7 +31,9 @@
     "noAccount": "No account yet?",
     "registerLink": "Create one",
     "haveAccount": "Already have an account?",
-    "loginLink": "Sign in"
+    "loginLink": "Sign in",
+    "or": "or",
+    "passkeySignIn": "Use a passkey"
   },
   "feed": {
     "emptyTitle": "Nothing here yet",
@@ -114,6 +116,24 @@
       "signedOut": "Signed out of {{device}}",
       "signedOutOthers": "Signed out everywhere else",
       "failed": "Couldn't sign that device out"
+    },
+    "passkeys": {
+      "title": "Passkeys",
+      "description": "Sign in with your face, fingerprint or phone PIN instead of your password.",
+      "none": "No passkeys yet.",
+      "add": "Add a passkey",
+      "addDescription": "Confirm your password, then follow your browser's prompt.",
+      "name": "Name",
+      "continue": "Continue",
+      "added": "Passkey “{{name}}” added",
+      "used": "Last used {{when}}",
+      "unused": "Never used",
+      "delete": "Remove",
+      "deleteTitle": "Remove the passkey “{{name}}”?",
+      "deleteDescription": "It won't sign you in anymore. Delete it from the device that holds it too.",
+      "deleted": "Passkey removed",
+      "deleteFailed": "Couldn't remove the passkey",
+      "unsupported": "This browser can't use passkeys here."
     }
   },
   "exercises": {
@@ -404,7 +424,12 @@
     "push_kind_invalid": "Unknown notification kind.",
     "rest_end_invalid": "A rest ends within the hour.",
     "wrong_password": "Wrong password.",
-    "last_admin": "You're the only admin: make someone else admin first, so the others still have one."
+    "last_admin": "You're the only admin: make someone else admin first, so the others still have one.",
+    "passkeys_off": "Passkeys need the app at a host name, not an IP address.",
+    "passkey_expired": "The passkey prompt expired. Try again.",
+    "passkey_refused": "Your browser's passkey was refused. Try again.",
+    "passkey_unknown": "This passkey isn't known here: it may have been removed.",
+    "passkey_name_invalid": "Give the passkey a name, up to {{max}} characters."
   },
   "records": {
     "pr": "PR",

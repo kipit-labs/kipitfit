@@ -219,3 +219,82 @@ func (f *fakeUsers) DeleteOtherSessions(_ context.Context, userID, keep string) 
 	}
 	return nil
 }
+
+// fakePasskeys keeps passkeys in memory, like the SQLite store.
+type fakePasskeys struct {
+	list []domain.Passkey
+	n    int
+}
+
+func (f *fakePasskeys) ListPasskeys(_ context.Context, userID string) ([]domain.Passkey, error) {
+	out := []domain.Passkey{}
+	for _, p := range f.list {
+		if p.UserID == userID {
+			out = append(out, p)
+		}
+	}
+	return out, nil
+}
+
+func (f *fakePasskeys) CreatePasskey(_ context.Context, p domain.Passkey) (domain.Passkey, error) {
+	f.n++
+	p.ID, p.CreatedAt = fmt.Sprintf("p%d", f.n), time.Now()
+	f.list = append(f.list, p)
+	return p, nil
+}
+
+func (f *fakePasskeys) GetPasskeyByCredentialID(_ context.Context, credentialID string) (domain.Passkey, error) {
+	for _, p := range f.list {
+		if p.CredentialID == credentialID {
+			return p, nil
+		}
+	}
+	return domain.Passkey{}, domain.ErrNotFound
+}
+
+func (f *fakePasskeys) PasskeyUsed(_ context.Context, id, credential string, at time.Time) error {
+	for i, p := range f.list {
+		if p.ID == id {
+			f.list[i].Credential, f.list[i].LastUsedAt = credential, at
+		}
+	}
+	return nil
+}
+
+func (f *fakePasskeys) DeletePasskey(_ context.Context, userID, id string) error {
+	for i, p := range f.list {
+		if p.ID == id && p.UserID == userID {
+			f.list = slices.Delete(f.list, i, i+1)
+			return nil
+		}
+	}
+	return domain.ErrNotFound
+}
+
+// fakeVerifier accepts the answer "ok" to a registration, and a sign-in answer naming a passkey's credential ID.
+type fakeVerifier struct{ n int }
+
+func (v *fakeVerifier) BeginRegistration(u domain.User, _ []domain.Passkey) (any, []byte, error) {
+	return map[string]string{"user": u.ID}, []byte("register " + u.ID), nil
+}
+
+func (v *fakeVerifier) FinishRegistration(u domain.User, _ []domain.Passkey, state, response []byte) (domain.Passkey, error) {
+	if string(state) != "register "+u.ID || string(response) != "ok" {
+		return domain.Passkey{}, errors.New("refused")
+	}
+	v.n++
+	return domain.Passkey{UserID: u.ID, CredentialID: fmt.Sprintf("cred%d", v.n), Credential: "count 0"}, nil
+}
+
+func (v *fakeVerifier) BeginLogin() (any, []byte, error) {
+	return map[string]string{}, []byte("login"), nil
+}
+
+func (v *fakeVerifier) FinishLogin(state, response []byte, find func(string) (domain.Passkey, error)) (domain.Passkey, error) {
+	if string(state) != "login" {
+		return domain.Passkey{}, errors.New("not a sign-in")
+	}
+	p, err := find(string(response))
+	p.Credential = "count 1"
+	return p, err
+}

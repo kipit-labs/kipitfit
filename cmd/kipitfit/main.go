@@ -19,6 +19,7 @@ import (
 	"github.com/kipit-labs/kipitfit/internal/infrastructure/importer"
 	"github.com/kipit-labs/kipitfit/internal/infrastructure/media"
 	"github.com/kipit-labs/kipitfit/internal/infrastructure/ogimage"
+	"github.com/kipit-labs/kipitfit/internal/infrastructure/passkeys"
 	"github.com/kipit-labs/kipitfit/internal/infrastructure/security"
 	"github.com/kipit-labs/kipitfit/internal/infrastructure/sqlite"
 	"github.com/kipit-labs/kipitfit/internal/infrastructure/webpush"
@@ -127,7 +128,13 @@ func serve() error {
 // app behind the real-IP and security-header middleware. m is nil when media
 // is off; sender delivers Web Push. It returns the library too, for the pack import, and the pushes to wait for.
 func wire(ctx context.Context, cfg config.Config, st *sqlite.Store, m domain.MediaStore, sender domain.PushSender, log *slog.Logger) (http.Handler, *librarysvc.Service, *push.Service, error) {
-	authSvc := auth.NewService(st, security.NewBcryptHasher(0), cfg.SetupToken, cfg.AppURL, cfg.RegistrationEnabled, log)
+	var verifier domain.PasskeyVerifier // a nil interface, not a nil *passkeys.Verifier: passkeys off
+	if v, err := passkeys.New(cfg.AppURL); err != nil {
+		log.Info("passkeys off", "err", err)
+	} else {
+		verifier = v
+	}
+	authSvc := auth.NewService(st, security.NewBcryptHasher(0), st, verifier, cfg.SetupToken, cfg.AppURL, cfg.RegistrationEnabled, log)
 	if err := authSvc.InitAuth(ctx); err != nil {
 		return nil, nil, nil, err
 	}

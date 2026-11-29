@@ -16,13 +16,15 @@ const sessionCookie = "kipitfit_session"
 
 // publicRoutes are reachable without a session.
 var publicRoutes = map[string]bool{
-	"GET /api/health":          true,
-	"GET /api/auth/state":      true,
-	"POST /api/auth/setup":     true,
-	"POST /api/auth/login":     true,
-	"POST /api/auth/logout":    true,
-	"POST /api/invites/accept": true, // the invite token is the credential
-	"POST /api/auth/register":  true,
+	"GET /api/health":               true,
+	"GET /api/auth/state":           true,
+	"POST /api/auth/setup":          true,
+	"POST /api/auth/login":          true,
+	"POST /api/auth/passkey/begin":  true,
+	"POST /api/auth/passkey/finish": true,
+	"POST /api/auth/logout":         true,
+	"POST /api/invites/accept":      true, // the invite token is the credential
+	"POST /api/auth/register":       true,
 }
 
 // optionalRoutes read the session when there is one: signed out, they show
@@ -102,7 +104,10 @@ func (a *API) authState(w http.ResponseWriter, r *http.Request) {
 		a.fail(w, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, st)
+	writeJSON(w, http.StatusOK, struct {
+		auth.AuthState
+		Passkeys bool `json:"passkeys"`
+	}{st, a.auth.PasskeysOn()})
 }
 
 // limited runs a credential check under the per-IP failure limiter: check

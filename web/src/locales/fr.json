@@ -31,7 +31,9 @@
     "noAccount": "Pas encore de compte ?",
     "registerLink": "En créer un",
     "haveAccount": "Déjà un compte ?",
-    "loginLink": "Se connecter"
+    "loginLink": "Se connecter",
+    "or": "ou",
+    "passkeySignIn": "Utiliser une clé d'accès"
   },
   "feed": {
     "emptyTitle": "Rien pour l'instant",
@@ -119,6 +121,24 @@
       "signedOut": "{{device}} déconnecté",
       "signedOutOthers": "Déconnecté partout ailleurs",
       "failed": "Impossible de déconnecter cet appareil"
+    },
+    "passkeys": {
+      "title": "Clés d'accès",
+      "description": "Connectez-vous avec votre visage, votre empreinte ou le code de votre téléphone au lieu du mot de passe.",
+      "none": "Aucune clé d'accès pour l'instant.",
+      "add": "Ajouter une clé d'accès",
+      "addDescription": "Confirmez votre mot de passe, puis suivez les indications du navigateur.",
+      "name": "Nom",
+      "continue": "Continuer",
+      "added": "Clé d'accès « {{name}} » ajoutée",
+      "used": "Utilisée le {{when}}",
+      "unused": "Jamais utilisée",
+      "delete": "Retirer",
+      "deleteTitle": "Retirer la clé d'accès « {{name}} » ?",
+      "deleteDescription": "Elle ne vous connectera plus. Supprimez-la aussi de l'appareil qui la garde.",
+      "deleted": "Clé d'accès retirée",
+      "deleteFailed": "Impossible de retirer la clé d'accès",
+      "unsupported": "Ce navigateur ne peut pas utiliser de clé d'accès ici."
     }
   },
   "exercises": {
@@ -412,7 +432,12 @@
     "push_kind_invalid": "Type de notification inconnu.",
     "rest_end_invalid": "Un repos se termine dans l'heure.",
     "wrong_password": "Mot de passe incorrect.",
-    "last_admin": "Vous êtes le seul admin : nommez d'abord quelqu'un d'autre admin, pour que les autres en aient un."
+    "last_admin": "Vous êtes le seul admin : nommez d'abord quelqu'un d'autre admin, pour que les autres en aient un.",
+    "passkeys_off": "Les clés d'accès demandent l'app à un nom d'hôte, pas une adresse IP.",
+    "passkey_expired": "La demande de clé d'accès a expiré. Réessayez.",
+    "passkey_refused": "La clé d'accès de votre navigateur a été refusée. Réessayez.",
+    "passkey_unknown": "Cette clé d'accès est inconnue ici : elle a peut-être été supprimée.",
+    "passkey_name_invalid": "Donnez un nom à la clé d'accès, {{max}} caractères au plus."
   },
   "records": {
     "pr": "Record",

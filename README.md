@@ -70,7 +70,7 @@ Environment variables, all optional:
 | `KIPITFIT_ADDR` | `:8080` | Listen address for the app and API. |
 | `KIPITFIT_DATA_DIR` | `/data` | Holds `kipitfit.db`. Local disk only, never NFS/SMB. |
 | `KIPITFIT_LOG_LEVEL` | `info` | `debug`, `info`, `warn` or `error`. |
-| `KIPITFIT_APP_URL` | `http://localhost:<port>` | Public URL, used in invite links and link previews. |
+| `KIPITFIT_APP_URL` | `http://localhost:<port>` | Public URL, used in invite links and link previews. Passkeys are bound to its host name: they are off at an IP address, and browsers need HTTPS (or localhost). |
 | `KIPITFIT_COOKIE_SECURE` | `false` | `true` behind HTTPS: Secure session cookie and HSTS. |
 | `KIPITFIT_REGISTRATION_ENABLED` | `false` | `true` lets anyone create an account once the admin exists; invites work either way. No email check yet (no mail). |
 | `KIPITFIT_SETUP_TOKEN` | random | Token required to create the first admin, instead of the one printed in the logs. |
@@ -135,6 +135,8 @@ summary, `card.png`, URLs from `KIPITFIT_APP_URL`), so chat apps show a preview.
 | GET | `/api/auth/state` | none | `{setupRequired, registrationOpen, user?}`. |
 | POST | `/api/auth/setup` | setup token | `{setupToken, email, name, password}`: creates the first admin and signs in. |
 | POST | `/api/auth/login` | none | `{email, password}`: signs in. 10 failures per IP per 15 minutes, then 429. |
+| POST | `/api/auth/passkey/begin` | none | Starts a passkey sign-in: `{ceremony, options}`, options for `navigator.credentials.get`. `400` `passkeys_off` at an IP address. |
+| POST | `/api/auth/passkey/finish` | none | `{ceremony, credential}`: signs in the passkey's owner; `401` `passkey_unknown`. Same limiter as sign-in. |
 | POST | `/api/auth/register` | none | `{email, name, password}`: creates an account and signs in; `403` `registration_closed` unless `KIPITFIT_REGISTRATION_ENABLED` (and before the admin exists). Same limiter as sign-in. |
 | POST | `/api/auth/logout` | none | Ends the session. |
 | POST | `/api/invites/accept` | invite token | `{token, name, password}`: creates the invited account and signs in. |
@@ -144,6 +146,10 @@ summary, `card.png`, URLs from `KIPITFIT_APP_URL`), so chat apps show a preview.
 | GET | `/api/sessions` | session | Your signed-in browsers, last used first: `[{id, userAgent, createdAt, lastSeenAt?, current}]`. |
 | DELETE | `/api/sessions/{id}` | session | Signs that browser out; this one's clears the cookie. |
 | DELETE | `/api/sessions` | session | Signs out every browser of yours but this one. |
+| GET | `/api/passkeys` | session | Your passkeys: `[{id, name, createdAt, lastUsedAt?}]`. |
+| POST | `/api/passkeys/begin` | session | `{password}`: starts adding a passkey, `{ceremony, options}` for `navigator.credentials.create`. Wrong passwords count against the sign-in limiter. |
+| POST | `/api/passkeys` | session | `{ceremony, name, credential}`: keeps the passkey (`201`); `400` `passkey_refused`, `passkey_expired`. |
+| DELETE | `/api/passkeys/{id}` | session | Removes one of yours. |
 | GET | `/api/admin/invites` | admin | Pending invites, newest first. |
 | POST | `/api/admin/invites` | admin | `{email}`: returns the invite with its `link`, shown only once. |
 | DELETE | `/api/admin/invites/{id}` | admin | Revokes an invite. |

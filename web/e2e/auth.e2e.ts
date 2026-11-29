@@ -1,4 +1,5 @@
 import { ADMIN, expect, inviteLink, PASSWORD, tab, test } from "./fixtures";
+import { withAuthenticator } from "./passkey";
 
 test("a member joins through an invite, signs out and back in", async ({ page, account }) => {
   await tab(page, "Me").click();
@@ -130,4 +131,32 @@ test("a member signs out a device they no longer use", async ({ page, account, g
   await expect(devices.getByRole("listitem")).toHaveCount(1);
   await expect(page.getByRole("button", { name: "Sign out everywhere else" })).toHaveCount(0);
   expect((await other.request.get("/api/me")).status()).toBe(401);
+});
+
+test("a member adds a passkey and signs in with it alone", async ({ page, context, baseURL, account }) => {
+  await withAuthenticator(context, new URL(baseURL!).origin);
+  await page.reload();
+  await tab(page, "Me").click();
+  await expect(page.getByText("No passkeys yet.")).toBeVisible();
+  await page.getByRole("button", { name: "Add a passkey" }).click();
+  const dialog = page.getByRole("dialog", { name: "Add a passkey" });
+  await dialog.getByLabel("Name").fill("Ana's phone");
+  await dialog.getByLabel("Password").fill(PASSWORD);
+  await dialog.getByRole("button", { name: "Continue" }).click();
+  await expect(page.getByText("Passkey “Ana's phone” added")).toBeVisible();
+  const passkeys = page.getByRole("list", { name: "Passkeys" });
+  await expect(passkeys).toContainText("Never used");
+
+  // Signed out, she needs no email: the browser offers the passkey.
+  await page.getByRole("button", { name: "Sign out", exact: true }).click();
+  await page.getByRole("button", { name: "Use a passkey" }).click();
+  await expect(tab(page, "Workout")).toBeVisible();
+  await tab(page, "Me").click();
+  await expect(page.getByLabel("Name")).toHaveValue(account.name);
+  await expect(passkeys).toContainText("Last used");
+
+  await passkeys.getByRole("button", { name: "Remove: Ana's phone" }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Remove" }).click();
+  await expect(page.getByText("Passkey removed")).toBeVisible();
+  await expect(page.getByText("No passkeys yet.")).toBeVisible();
 });

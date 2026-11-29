@@ -1,4 +1,5 @@
 import type { LoggedSet, WorkoutBody } from "@/features/live/model";
+import { createPasskey, getPasskey, type CreationOptionsJSON, type RequestOptionsJSON } from "@/lib/webauthn";
 
 export class ApiError extends Error {
   readonly status: number;
@@ -76,7 +77,12 @@ export type PushKind = "rest" | "kudos" | "comment" | "friend";
 export type PushDevice = { name: string; endpoint: string; createdAt: string };
 
 /** registrationOpen: anyone may sign up (else only invites let people in). */
-export type AuthState = { setupRequired: boolean; registrationOpen: boolean; user?: User };
+export type AuthState = { setupRequired: boolean; registrationOpen: boolean; passkeys?: boolean; user?: User };
+
+/** A passkey that signs me in without a password. */
+export type Passkey = { id: string; name: string; createdAt: string; lastUsedAt?: string };
+
+type Prompt<T> = { ceremony: string; options: T };
 
 /** An account as admins see it. */
 export type Member = { id: string; name: string; email: string; isAdmin: boolean; createdAt: string };
@@ -306,6 +312,18 @@ export const api = {
   deleteInvite: (id: string) => send<void>("DELETE", `/admin/invites/${id}`),
   members: () => request<Member[]>("/admin/users"),
   makeAdmin: (id: string) => send<void>("PUT", `/admin/users/${id}/admin`),
+  passkeys: () => request<Passkey[]>("/passkeys"),
+  /** Takes the password, then the browser's passkey prompt. */
+  addPasskey: async (password: string, name: string) => {
+    const { ceremony, options } = await send<Prompt<CreationOptionsJSON>>("POST", "/passkeys/begin", { password });
+    return send<Passkey>("POST", "/passkeys", { ceremony, name, credential: await createPasskey(options) });
+  },
+  deletePasskey: (id: string) => send<void>("DELETE", `/passkeys/${id}`),
+  /** The browser offers the passkeys it holds for the app: no email needed. */
+  loginPasskey: async () => {
+    const { ceremony, options } = await send<Prompt<RequestOptionsJSON>>("POST", "/auth/passkey/begin", {});
+    return send<User>("POST", "/auth/passkey/finish", { ceremony, credential: await getPasskey(options) });
+  },
   sessions: () => request<Session[]>("/sessions"),
   signOutSession: (id: string) => send<void>("DELETE", `/sessions/${id}`),
   signOutOthers: () => send<void>("DELETE", "/sessions"),
