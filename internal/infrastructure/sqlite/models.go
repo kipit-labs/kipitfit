@@ -19,6 +19,7 @@ type userRow struct {
 	Name         string
 	PasswordHash string
 	Subject      string `bun:"subject,nullzero"`
+	Issuer       string `bun:"issuer,nullzero"`
 	IsAdmin      bool
 	Language     string
 	Unit         domain.Unit
@@ -29,12 +30,12 @@ type userRow struct {
 }
 
 func newUserRow(u domain.User) userRow {
-	return userRow{ID: u.ID, Email: u.Email, Name: u.Name, PasswordHash: u.PasswordHash, Subject: u.Subject, IsAdmin: u.IsAdmin,
+	return userRow{ID: u.ID, Email: u.Email, Name: u.Name, PasswordHash: u.PasswordHash, Subject: u.Subject, Issuer: u.Issuer, IsAdmin: u.IsAdmin,
 		Language: u.Language, Unit: u.Unit, Visibility: u.Visibility, Plates: u.Plates, PushMuted: u.PushMuted, CreatedAt: u.CreatedAt}
 }
 
 func (r userRow) domain() domain.User {
-	return domain.User{ID: r.ID, Email: r.Email, Name: r.Name, PasswordHash: r.PasswordHash, Subject: r.Subject, IsAdmin: r.IsAdmin,
+	return domain.User{ID: r.ID, Email: r.Email, Name: r.Name, PasswordHash: r.PasswordHash, Subject: r.Subject, Issuer: r.Issuer, IsAdmin: r.IsAdmin,
 		Language: r.Language, Unit: r.Unit, Visibility: r.Visibility, Plates: r.Plates, PushMuted: r.PushMuted, CreatedAt: r.CreatedAt}
 }
 

@@ -265,3 +265,20 @@ func TestOIDCAccountNoLocalLogin(t *testing.T) {
 		t.Errorf("login = %v", err)
 	}
 }
+
+// A subject is the provider's: the same one from another issuer (a provider swapped in the config) is someone else.
+func TestSignInOIDCIssuer(t *testing.T) {
+	ctx := context.Background()
+	c, users := newOIDCService(t, true)
+	other, err := users.CreateUser(ctx, domain.User{Email: "someone@other.example", Issuer: "https://other.example", Subject: ana.Subject})
+	if err != nil {
+		t.Fatal(err)
+	}
+	me, _, err := c.SignInOIDC(ctx, ana)
+	if err != nil || me.ID == other.ID || me.Issuer != "https://id.example.com" {
+		t.Fatalf("signed in as %+v, %v", me, err)
+	}
+	if again, _, err := c.SignInOIDC(ctx, ana); err != nil || again.ID != me.ID {
+		t.Errorf("next sign-in as %+v, %v", again, err)
+	}
+}
