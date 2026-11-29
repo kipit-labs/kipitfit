@@ -114,7 +114,7 @@ func (s *Store) GetSession(ctx context.Context, tokenHash string) (domain.Sessio
 	var r sessionRow
 	err := s.db.NewSelect().Model(&r).
 		Where("token_hash = ?", tokenHash).Where("expires_at > ?", now()).Scan(ctx)
-	return domain.Session{TokenHash: r.TokenHash, UserID: r.UserID, CreatedAt: r.CreatedAt, ExpiresAt: r.ExpiresAt}, mapErr(err)
+	return r.domain(), mapErr(err)
 }
 
 func (s *Store) DeleteSession(ctx context.Context, tokenHash string) error {

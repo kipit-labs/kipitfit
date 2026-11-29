@@ -70,6 +70,10 @@ type Session struct {
 	UserID    string
 	CreatedAt time.Time
 	ExpiresAt time.Time
+	// UserAgent is the browser's, as last seen; "" until the session is used.
+	UserAgent string
+	// LastSeenAt is when it was last used, give or take a few minutes; zero until then.
+	LastSeenAt time.Time
 }
 
 type Invite struct {
@@ -101,6 +105,14 @@ type UserRepository interface {
 	// GetSession returns ErrNotFound for unknown or expired sessions.
 	GetSession(ctx context.Context, tokenHash string) (Session, error)
 	DeleteSession(ctx context.Context, tokenHash string) error
+	// ListSessions returns a user's unexpired sessions, the last used first.
+	ListSessions(ctx context.Context, userID string) ([]Session, error)
+	// TouchSession records a use of the session at at, and its browser unless userAgent is "".
+	TouchSession(ctx context.Context, tokenHash, userAgent string, at time.Time) error
+	// DeleteUserSession ends one of the user's sessions; someone else's is left alone.
+	DeleteUserSession(ctx context.Context, userID, tokenHash string) error
+	// DeleteOtherSessions ends all the user's sessions but keep.
+	DeleteOtherSessions(ctx context.Context, userID, keep string) error
 	DeleteExpiredSessions(ctx context.Context) error
 
 	CreateInvite(ctx context.Context, i Invite) (Invite, error)

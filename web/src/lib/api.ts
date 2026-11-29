@@ -81,6 +81,9 @@ export type AuthState = { setupRequired: boolean; registrationOpen: boolean; use
 /** An account as admins see it. */
 export type Member = { id: string; name: string; email: string; isAdmin: boolean; createdAt: string };
 
+/** One of my signed-in browsers. */
+export type Session = { id: string; userAgent: string; createdAt: string; lastSeenAt?: string; current: boolean };
+
 export type Invite = { id: string; email: string; createdBy: string; createdAt: string; expiresAt: string };
 
 export type ExerciseKind =
@@ -303,6 +306,9 @@ export const api = {
   deleteInvite: (id: string) => send<void>("DELETE", `/admin/invites/${id}`),
   members: () => request<Member[]>("/admin/users"),
   makeAdmin: (id: string) => send<void>("PUT", `/admin/users/${id}/admin`),
+  sessions: () => request<Session[]>("/sessions"),
+  signOutSession: (id: string) => send<void>("DELETE", `/sessions/${id}`),
+  signOutOthers: () => send<void>("DELETE", "/sessions"),
   exercises: () => request<ExerciseSummary[]>("/exercises"),
   library: () => request<Library>("/library"),
   exercise: (id: string) => request<Exercise>(`/exercises/${id}`),

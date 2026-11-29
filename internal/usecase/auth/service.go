@@ -88,7 +88,7 @@ func (s *Service) AuthState(ctx context.Context, sessionToken string) (AuthState
 	if n == 0 {
 		return AuthState{SetupRequired: true}, nil
 	}
-	u, err := s.Authenticate(ctx, sessionToken)
+	u, err := s.Authenticate(ctx, sessionToken, "")
 	if errors.Is(err, domain.ErrUnauthorized) {
 		return AuthState{RegistrationOpen: s.registration}, nil
 	}
@@ -182,8 +182,9 @@ func (s *Service) Login(ctx context.Context, email, password string) (domain.Use
 	return u, token, err
 }
 
-// Authenticate returns the user a session token belongs to.
-func (s *Service) Authenticate(ctx context.Context, sessionToken string) (domain.User, error) {
+// Authenticate returns the user a session token belongs to, and records the use with the browser's user agent ("" if
+// unknown) for the sessions list.
+func (s *Service) Authenticate(ctx context.Context, sessionToken, userAgent string) (domain.User, error) {
 	if sessionToken == "" {
 		return domain.User{}, ErrSignedOut
 	}
@@ -194,6 +195,7 @@ func (s *Service) Authenticate(ctx context.Context, sessionToken string) (domain
 	if err != nil {
 		return domain.User{}, err
 	}
+	s.touch(ctx, sess, userAgent)
 	u, err := s.users.GetUser(ctx, sess.UserID)
 	if errors.Is(err, domain.ErrNotFound) {
 		return domain.User{}, ErrSignedOut

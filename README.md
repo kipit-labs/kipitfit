@@ -141,6 +141,9 @@ summary, `card.png`, URLs from `KIPITFIT_APP_URL`), so chat apps show a preview.
 | GET | `/api/me` | session | The signed-in user. |
 | PATCH | `/api/me` | session | `{name?, language?, unit?, visibility?, plates?, pushMuted?}` (`plates` `{barG, platesG}`: the bar and plate sizes you own, `plates_invalid` outside a 0–100 kg bar and 1–20 sizes; `null` on the user is the standard set of their unit): visibility (who sees your workouts) `private`, `friends` (the default) or `public`; language `""`, `en` or `fr`; unit `kg` or `lb`; `pushMuted` the notification kinds turned off (`rest`, `kudos`, `comment`, `friend`; `push_kind_invalid`). |
 | DELETE | `/api/me` | session | `{password}`: deletes your account and everything of yours (workouts, routines, exercises, measurements, friendships, kudos, comments, devices) and signs you out. `wrong_password` (counts against the IP like a failed sign-in); `last_admin` while you're the only admin and others remain. |
+| GET | `/api/sessions` | session | Your signed-in browsers, last used first: `[{id, userAgent, createdAt, lastSeenAt?, current}]`. |
+| DELETE | `/api/sessions/{id}` | session | Signs that browser out; this one's clears the cookie. |
+| DELETE | `/api/sessions` | session | Signs out every browser of yours but this one. |
 | GET | `/api/admin/invites` | admin | Pending invites, newest first. |
 | POST | `/api/admin/invites` | admin | `{email}`: returns the invite with its `link`, shown only once. |
 | DELETE | `/api/admin/invites/{id}` | admin | Revokes an invite. |

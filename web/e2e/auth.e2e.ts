@@ -99,3 +99,35 @@ test("a member deletes their account", async ({ page, account: _ }) => {
   await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
   expect((await page.request.get("/api/me")).status()).toBe(401);
 });
+
+test("a member signs out a device they no longer use", async ({ page, account, guest: other }) => {
+  // Ana also signs in on another browser.
+  const signIn = async () => {
+    await other.goto("/");
+    await other.getByLabel("Email").fill(account.email);
+    await other.getByLabel("Password").fill(PASSWORD);
+    await other.getByRole("button", { name: "Sign in" }).click();
+    await expect(tab(other, "Workout")).toBeVisible();
+  };
+  await signIn();
+
+  await tab(page, "Me").click();
+  const devices = page.getByRole("list", { name: "Signed-in devices" });
+  await expect(devices.getByRole("listitem")).toHaveCount(2);
+  await expect(devices.getByRole("listitem").filter({ hasText: "This device" })).toContainText(/^(Chrome|Safari) on \w+Last active /);
+  await devices.getByRole("button", { name: /^Sign out: (Chrome|Safari) on / }).click();
+  await expect(page.getByText(/^Signed out of (Chrome|Safari) on /)).toBeVisible();
+  await expect(devices.getByRole("listitem")).toHaveCount(1);
+  await other.reload();
+  await expect(other.getByRole("heading", { name: "Sign in" })).toBeVisible();
+
+  // Back in there, then out of everywhere but here.
+  await signIn();
+  await page.reload();
+  await expect(devices.getByRole("listitem")).toHaveCount(2);
+  await page.getByRole("button", { name: "Sign out everywhere else" }).click();
+  await expect(page.getByText("Signed out everywhere else")).toBeVisible();
+  await expect(devices.getByRole("listitem")).toHaveCount(1);
+  await expect(page.getByRole("button", { name: "Sign out everywhere else" })).toHaveCount(0);
+  expect((await other.request.get("/api/me")).status()).toBe(401);
+});

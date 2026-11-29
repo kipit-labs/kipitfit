@@ -72,13 +72,13 @@ func TestLogin(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got, err := c.Authenticate(ctx, token); err != nil || got.ID != u.ID {
+	if got, err := c.Authenticate(ctx, token, ""); err != nil || got.ID != u.ID {
 		t.Fatalf("Authenticate = %+v, %v", got, err)
 	}
 	if err := c.Logout(ctx, token); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := c.Authenticate(ctx, token); !errors.Is(err, domain.ErrUnauthorized) {
+	if _, err := c.Authenticate(ctx, token, ""); !errors.Is(err, domain.ErrUnauthorized) {
 		t.Fatalf("after logout: err = %v", err)
 	}
 }
@@ -206,7 +206,7 @@ func TestRegister(t *testing.T) {
 	if u.Email != "new@example.com" || u.IsAdmin || u.ID == admin.ID {
 		t.Fatalf("registered = %+v", u)
 	}
-	if got, err := c.Authenticate(ctx, token); err != nil || got.ID != u.ID {
+	if got, err := c.Authenticate(ctx, token, ""); err != nil || got.ID != u.ID {
 		t.Fatalf("Authenticate = %+v, %v", got, err)
 	}
 

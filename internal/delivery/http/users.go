@@ -88,3 +88,21 @@ func (a *API) deleteMe(w http.ResponseWriter, r *http.Request) {
 	a.setSessionCookie(w, "", -1)
 	w.WriteHeader(http.StatusNoContent)
 }
+
+func (a *API) sessions(w http.ResponseWriter, r *http.Request) {
+	list, err := a.auth.Sessions(r.Context(), user(r), sessionToken(r))
+	reply(a, w, http.StatusOK, list, err)
+}
+
+// signOutSession ends one of my sessions; ending this browser's signs it out like logout.
+func (a *API) signOutSession(w http.ResponseWriter, r *http.Request) {
+	current, err := a.auth.SignOutSession(r.Context(), user(r), r.PathValue("id"), sessionToken(r))
+	if err == nil && current {
+		a.setSessionCookie(w, "", -1)
+	}
+	noContent(a, w, err)
+}
+
+func (a *API) signOutOthers(w http.ResponseWriter, r *http.Request) {
+	noContent(a, w, a.auth.SignOutOthers(r.Context(), user(r), sessionToken(r)))
+}

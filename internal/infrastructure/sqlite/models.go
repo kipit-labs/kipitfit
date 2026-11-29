@@ -39,10 +39,17 @@ func (r userRow) domain() domain.User {
 type sessionRow struct {
 	bun.BaseModel `bun:"table:sessions,alias:session"`
 
-	TokenHash string `bun:"token_hash,pk"`
-	UserID    string
-	CreatedAt time.Time
-	ExpiresAt time.Time
+	TokenHash  string `bun:"token_hash,pk"`
+	UserID     string
+	CreatedAt  time.Time
+	ExpiresAt  time.Time
+	UserAgent  string
+	LastSeenAt bun.NullTime
+}
+
+func (r sessionRow) domain() domain.Session {
+	return domain.Session{TokenHash: r.TokenHash, UserID: r.UserID, CreatedAt: r.CreatedAt, ExpiresAt: r.ExpiresAt, UserAgent: r.UserAgent,
+		LastSeenAt: r.LastSeenAt.Time}
 }
 
 type inviteRow struct {

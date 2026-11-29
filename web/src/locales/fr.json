@@ -107,7 +107,19 @@
     "deleteAccount": "Supprimer mon compte",
     "deleteConfirmTitle": "Supprimer votre compte ?",
     "deleteConfirmDescription": "Vos séances, routines, exercices, mesures, amis, kudos et commentaires partent avec, sans retour possible. Exportez vos données d'abord pour les garder. Saisissez votre mot de passe pour confirmer.",
-    "deleteForever": "Supprimer définitivement"
+    "deleteForever": "Supprimer définitivement",
+    "sessions": {
+      "title": "Appareils connectés",
+      "description": "Déconnectez un téléphone ou un ordinateur perdu ou que vous n'utilisez plus.",
+      "device": "{{browser}} sur {{os}}",
+      "unknown": "Navigateur inconnu",
+      "thisDevice": "Cet appareil",
+      "lastActive": "Dernière activité : {{when}}",
+      "signOutOthers": "Se déconnecter partout ailleurs",
+      "signedOut": "{{device}} déconnecté",
+      "signedOutOthers": "Déconnecté partout ailleurs",
+      "failed": "Impossible de déconnecter cet appareil"
+    }
   },
   "exercises": {
     "title": "Exercices",
