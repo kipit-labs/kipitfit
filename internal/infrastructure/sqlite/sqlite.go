@@ -110,6 +110,18 @@ func (s *Store) UpdateUser(ctx context.Context, u domain.User) error {
 	return nil
 }
 
+func (s *Store) UpdateSettings(ctx context.Context, u domain.User) error {
+	row := newUserRow(u)
+	res, err := s.db.NewUpdate().Model(&row).Column("plates", "push_muted").WherePK().Exec(ctx)
+	if err != nil {
+		return mapErr(err)
+	}
+	if n, _ := res.RowsAffected(); n == 0 {
+		return domain.ErrNotFound
+	}
+	return nil
+}
+
 func (s *Store) CreateSession(ctx context.Context, sess domain.Session) error {
 	row := sessionRow{TokenHash: sess.TokenHash, UserID: sess.UserID, CreatedAt: now(),
 		ExpiresAt: sess.ExpiresAt.UTC().Truncate(time.Microsecond), IDToken: sess.IDToken, Admin: sess.Admin}

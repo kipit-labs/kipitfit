@@ -121,6 +121,9 @@ type UserRepository interface {
 	GetUserBySubject(ctx context.Context, issuer, subject string) (User, error)
 	// UpdateUser saves u's name, language, unit, visibility, plates and muted notifications.
 	UpdateUser(ctx context.Context, u User) error
+	// UpdateSettings saves u's plates and muted notifications only: kipitfit's own settings, beside the fields a
+	// linked account's kipitid sync writes.
+	UpdateSettings(ctx context.Context, u User) error
 	// ListUsers returns every account, by name, the people of kipitid not on kipitfit yet included.
 	ListUsers(ctx context.Context) ([]User, error)
 	SetAdmin(ctx context.Context, id string, admin bool) error

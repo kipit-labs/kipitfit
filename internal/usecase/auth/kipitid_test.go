@@ -191,3 +191,36 @@ func (r *syncRace) CreateUser(ctx context.Context, u domain.User) (domain.User, 
 	_, _ = r.fakeUsers.CreateUser(ctx, domain.User{Name: u.Name, Issuer: u.Issuer, Subject: u.Subject})
 	return r.fakeUsers.CreateUser(ctx, u)
 }
+
+// A sync landing between the read back and the save of kipitfit's own settings isn't undone: the save writes
+// those settings only.
+func TestUpdateMeKeepsSyncedFields(t *testing.T) {
+	ctx := context.Background()
+	c, users, _ := newKipitidService(t)
+	me, _, err := c.SignInOIDC(ctx, ana)
+	if err != nil {
+		t.Fatal(err)
+	}
+	c.users = &syncAfterRead{fakeUsers: users, name: "Ana from trek"}
+	plates := domain.Plates{BarG: 20000, PlatesG: []int{10000}}
+	if _, err := c.UpdateMe(ctx, me, Profile{Plates: &plates}); err != nil {
+		t.Fatal(err)
+	}
+	if saved := users.users[me.ID]; saved.Name != "Ana from trek" || saved.Plates == nil {
+		t.Errorf("saved %+v", saved)
+	}
+}
+
+// syncAfterRead renames the user right after it's read, as kipitid's sync running alongside would.
+type syncAfterRead struct {
+	*fakeUsers
+	name string
+}
+
+func (r *syncAfterRead) GetUser(ctx context.Context, id string) (domain.User, error) {
+	u, err := r.fakeUsers.GetUser(ctx, id)
+	synced := r.fakeUsers.users[id]
+	synced.Name = r.name
+	r.fakeUsers.users[id] = synced
+	return u, err
+}
