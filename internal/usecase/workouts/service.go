@@ -53,23 +53,33 @@ var ulidRE = regexp.MustCompile(`^[0-9A-HJKMNP-TV-Z]{26}$`)
 // first time, replaced after, so a finish sent twice saves once.
 // The answer carries the records it beat.
 func (s *Service) PutWorkout(ctx context.Context, me domain.User, id string, w domain.Workout) (records.WorkoutView, error) {
+	saved, err := s.SaveWorkout(ctx, me, id, w)
+	if err != nil {
+		return records.WorkoutView{}, err
+	}
+	return s.workoutView(ctx, me, saved)
+}
+
+// SaveWorkout is PutWorkout without the records it beat, which cost a read
+// of the whole history: what an import of many workouts calls.
+func (s *Service) SaveWorkout(ctx context.Context, me domain.User, id string, w domain.Workout) (domain.Workout, error) {
 	if !ulidRE.MatchString(id) {
-		return records.WorkoutView{}, ErrWorkoutID
+		return domain.Workout{}, ErrWorkoutID
 	}
 	w.ID, w.UserID = id, me.ID
 	var err error
 	if w.Title, err = domain.Title(w.Title); err != nil {
-		return records.WorkoutView{}, err
+		return domain.Workout{}, err
 	}
 	if utf8.RuneCountInString(w.Notes) > domain.MaxNotes {
-		return records.WorkoutView{}, domain.ErrNotesTooLong
+		return domain.Workout{}, domain.ErrNotesTooLong
 	}
 	if w.Visibility != "" && !w.Visibility.Valid() {
-		return records.WorkoutView{}, domain.ErrVisibility
+		return domain.Workout{}, domain.ErrVisibility
 	}
 	w.Owner, w.Interactions = nil, domain.Interactions{}
 	if w.StartedAt.IsZero() || w.EndedAt.Before(w.StartedAt) || w.EndedAt.Sub(w.StartedAt).Hours() > maxWorkoutHours {
-		return records.WorkoutView{}, ErrWorkoutTimes
+		return domain.Workout{}, ErrWorkoutTimes
 	}
 	w.StartedAt, w.EndedAt = w.StartedAt.UTC(), w.EndedAt.UTC()
 	if w.RoutineID != "" {
@@ -77,11 +87,11 @@ func (s *Service) PutWorkout(ctx context.Context, me domain.User, id string, w d
 		if _, err := s.routines.GetRoutine(ctx, me.ID, w.RoutineID); errors.Is(err, domain.ErrNotFound) {
 			w.RoutineID = ""
 		} else if err != nil {
-			return records.WorkoutView{}, err
+			return domain.Workout{}, err
 		}
 	}
 	if len(w.Exercises) > domain.MaxExercises {
-		return records.WorkoutView{}, domain.ErrTooManyExercises
+		return domain.Workout{}, domain.ErrTooManyExercises
 	}
 	w.VolumeG = 0
 	sets := 0
@@ -89,34 +99,30 @@ func (s *Service) PutWorkout(ctx context.Context, me domain.User, id string, w d
 		we := &w.Exercises[i]
 		e, err := s.exercises.GetExercise(ctx, me, we.ExerciseID)
 		if err != nil {
-			return records.WorkoutView{}, err
+			return domain.Workout{}, err
 		}
 		we.Exercise = nil
 		if !domain.ValidSuperset(we.Superset) {
-			return records.WorkoutView{}, domain.ErrSuperset
+			return domain.Workout{}, domain.ErrSuperset
 		}
 		if utf8.RuneCountInString(we.Notes) > domain.MaxNotes {
-			return records.WorkoutView{}, domain.ErrNotesTooLong
+			return domain.Workout{}, domain.ErrNotesTooLong
 		}
 		if len(we.Sets) > domain.MaxSets {
-			return records.WorkoutView{}, domain.ErrTooManySets
+			return domain.Workout{}, domain.ErrTooManySets
 		}
 		for _, set := range we.Sets {
 			if err := checkSet(e.Kind, set); err != nil {
-				return records.WorkoutView{}, err
+				return domain.Workout{}, err
 			}
 			w.VolumeG += volume(e.Kind, set)
 		}
 		sets += len(we.Sets)
 	}
 	if sets == 0 {
-		return records.WorkoutView{}, ErrWorkoutEmpty
+		return domain.Workout{}, ErrWorkoutEmpty
 	}
-	saved, err := s.repo.PutWorkout(ctx, w)
-	if err != nil {
-		return records.WorkoutView{}, err
-	}
-	return s.workoutView(ctx, me, saved)
+	return s.repo.PutWorkout(ctx, w)
 }
 
 // checkSet validates a logged set: the values its exercise takes, the ones it
