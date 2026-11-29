@@ -33,10 +33,12 @@ var (
 // Category, equipment, muscles, force, level and mechanic are snake_case keys
 // the web app translates.
 type Exercise struct {
-	ID               string   `json:"id"`
-	OwnerID          string   `json:"-"`
-	Slug             string   `json:"-"`
-	Name             string   `json:"name"`
+	ID      string `json:"id"`
+	OwnerID string `json:"-"`
+	Slug    string `json:"-"`
+	Name    string `json:"name"`
+	// NameFr is a library exercise's French name, "" for none: the web app shows it to French users.
+	NameFr           string   `json:"nameFr,omitempty"`
 	Kind             Kind     `json:"kind"`
 	Category         string   `json:"category"`
 	Equipment        string   `json:"equipment"`

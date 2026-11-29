@@ -46,6 +46,7 @@ import { discardFinish, retryFinish, useOutbox } from "@/features/live/store";
 import { PageTitle } from "@/features/layout/Layout";
 import { NameDialog } from "./NameDialog";
 import { useStartWorkout } from "./StartWorkout";
+import { exerciseName } from "@/lib/exercises";
 
 type Data = { folders: Folder[]; routines: Routine[] };
 type Start = (routine?: Routine) => void;
@@ -292,7 +293,7 @@ function RoutineCard({ routine: r, data, order, begin }: { routine: Routine; dat
   const { t, i18n } = useTranslation();
   const group = data.routines.filter((x) => x.folderId === r.folderId);
   const i = group.indexOf(r);
-  const names = r.exercises.map((e) => e.exercise?.name).filter(Boolean);
+  const names = r.exercises.map((e) => exerciseName(e.exercise)).filter(Boolean);
   return (
     <div className="flex items-start gap-1 rounded-xl border bg-card p-3">
       <div className="min-w-0 flex-1">

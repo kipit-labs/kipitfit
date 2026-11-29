@@ -76,6 +76,7 @@ type exerciseRow struct {
 	OwnerID          string `bun:"owner_id,nullzero"`
 	Slug             string `bun:"slug,nullzero"`
 	Name             string
+	NameFr           string `bun:"name_fr"`
 	Kind             domain.Kind
 	Category         string
 	Equipment        string
@@ -98,7 +99,7 @@ func newExerciseRow(e domain.Exercise) exerciseRow {
 			*l = []string{}
 		}
 	}
-	return exerciseRow{ID: e.ID, OwnerID: e.OwnerID, Slug: e.Slug, Name: e.Name, Kind: e.Kind, Category: e.Category,
+	return exerciseRow{ID: e.ID, OwnerID: e.OwnerID, Slug: e.Slug, Name: e.Name, NameFr: e.NameFr, Kind: e.Kind, Category: e.Category,
 		Equipment: e.Equipment, PrimaryMuscles: e.PrimaryMuscles, SecondaryMuscles: e.SecondaryMuscles, Force: e.Force,
 		Level: e.Level, Mechanic: e.Mechanic, Instructions: e.Instructions, Media: e.Media,
 		CreatedAt: e.CreatedAt, UpdatedAt: e.UpdatedAt, ArchivedAt: e.ArchivedAt}
@@ -106,7 +107,7 @@ func newExerciseRow(e domain.Exercise) exerciseRow {
 
 // domain also sets the flags the store owns: custom, archived.
 func (r exerciseRow) domain() domain.Exercise {
-	return domain.Exercise{ID: r.ID, OwnerID: r.OwnerID, Slug: r.Slug, Name: r.Name, Kind: r.Kind, Category: r.Category,
+	return domain.Exercise{ID: r.ID, OwnerID: r.OwnerID, Slug: r.Slug, Name: r.Name, NameFr: r.NameFr, Kind: r.Kind, Category: r.Category,
 		Equipment: r.Equipment, PrimaryMuscles: r.PrimaryMuscles, SecondaryMuscles: r.SecondaryMuscles, Force: r.Force,
 		Level: r.Level, Mechanic: r.Mechanic, Instructions: r.Instructions, Media: r.Media,
 		CreatedAt: r.CreatedAt, UpdatedAt: r.UpdatedAt, ArchivedAt: r.ArchivedAt,

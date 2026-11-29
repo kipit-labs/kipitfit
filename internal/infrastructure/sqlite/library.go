@@ -38,7 +38,7 @@ func (s *Store) ReplaceLibrary(ctx context.Context, p domain.Pack, exs []domain.
 		// An existing slug keeps its id and comes back if an earlier import archived it.
 		_, err := tx.NewInsert().Model(&rows).
 			On("CONFLICT (slug) DO UPDATE").
-			Set("name = EXCLUDED.name, kind = EXCLUDED.kind, category = EXCLUDED.category, equipment = EXCLUDED.equipment").
+			Set("name = EXCLUDED.name, name_fr = EXCLUDED.name_fr, kind = EXCLUDED.kind, category = EXCLUDED.category, equipment = EXCLUDED.equipment").
 			Set("primary_muscles = EXCLUDED.primary_muscles, secondary_muscles = EXCLUDED.secondary_muscles").
 			Set("force = EXCLUDED.force, level = EXCLUDED.level, mechanic = EXCLUDED.mechanic").
 			Set("instructions = EXCLUDED.instructions, media = EXCLUDED.media, updated_at = EXCLUDED.updated_at").

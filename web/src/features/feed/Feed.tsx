@@ -15,6 +15,7 @@ import { InteractionBar } from "@/features/friends/Interactions";
 import { PersonAvatar } from "@/features/friends/People";
 import { Facts } from "@/features/history/History";
 import { PageTitle } from "@/features/layout/Layout";
+import { exerciseName } from "@/lib/exercises";
 
 // A card lists this many exercises, then how many more.
 const shownExercises = 3;
@@ -97,7 +98,7 @@ function FeedCard({ workout: w, unit }: { workout: LoggedWorkout; unit: Unit }) 
         <ul className="mt-2 space-y-0.5 text-sm text-muted-foreground">
           {w.exercises.slice(0, shownExercises).map((e, i) => (
             <li key={i} className="truncate">
-              {t("history.exerciseSets", { count: e.sets.length, name: e.exercise?.name ?? "" })}
+              {t("history.exerciseSets", { count: e.sets.length, name: exerciseName(e.exercise) })}
             </li>
           ))}
           {more > 0 && <li>{t("feed.moreExercises", { count: more })}</li>}

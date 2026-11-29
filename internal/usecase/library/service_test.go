@@ -11,7 +11,7 @@ import (
 )
 
 var builtin = fakeDataset{
-	{Slug: "Barbell_Deadlift", Name: "Barbell Deadlift", Kind: domain.KindWeightReps},
+	{Slug: "Barbell_Deadlift", Name: "Barbell Deadlift", NameFr: "Soulevé de terre", Kind: domain.KindWeightReps},
 	{Slug: "3_4_Sit-Up", Name: "3/4 Sit-Up", Kind: domain.KindRepsOnly},
 	{Slug: "Barbell_Squat", Name: "Barbell Squat", Kind: domain.KindWeightReps},
 }
@@ -75,6 +75,10 @@ func TestImportPack(t *testing.T) {
 	if len(lib.replaced) != 3 || len(lib.replaced[0].Media) != 2 || lib.replaced[0].Media[1] != "packs/test/1/deadlift-peak.webp" ||
 		lib.replaced[2].Media == nil {
 		t.Fatalf("pack exercises = %+v", lib.replaced)
+	}
+	// A pack exercise named like a built-in one takes its French name; the others have none.
+	if lib.replaced[0].NameFr != "Soulevé de terre" || lib.replaced[1].NameFr != "" {
+		t.Errorf("French names = %q, %q", lib.replaced[0].NameFr, lib.replaced[1].NameFr)
 	}
 	if l, _ := s.Library(ctx); l.Pack == nil || l.Pack.Credit != "Exercise data by Test" || !l.Media {
 		t.Fatalf("library = %+v", l)

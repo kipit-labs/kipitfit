@@ -201,7 +201,7 @@ func (s *Store) SyncLibrary(ctx context.Context, version string, exs []domain.Ex
 		// An existing slug keeps its id (workouts will point at it) and gets the new fields.
 		_, err = tx.NewInsert().Model(&rows).
 			On("CONFLICT (slug) DO UPDATE").
-			Set("name = EXCLUDED.name, kind = EXCLUDED.kind, category = EXCLUDED.category, equipment = EXCLUDED.equipment").
+			Set("name = EXCLUDED.name, name_fr = EXCLUDED.name_fr, kind = EXCLUDED.kind, category = EXCLUDED.category, equipment = EXCLUDED.equipment").
 			Set("primary_muscles = EXCLUDED.primary_muscles, secondary_muscles = EXCLUDED.secondary_muscles").
 			Set("force = EXCLUDED.force, level = EXCLUDED.level, mechanic = EXCLUDED.mechanic").
 			Set("instructions = EXCLUDED.instructions, updated_at = EXCLUDED.updated_at").

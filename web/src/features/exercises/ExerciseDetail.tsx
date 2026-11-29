@@ -15,7 +15,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@kipit-labs/kipitidy/t
 import { api, type Exercise, type ExerciseSummary } from "@/lib/api";
 import { useMe } from "@/lib/auth";
 import { errorMessage } from "@/lib/errors";
-import { equipmentIcon, exercisesQuery } from "@/lib/exercises";
+import { equipmentIcon, exerciseName, exercisesQuery } from "@/lib/exercises";
 
 import { ExerciseForm } from "./ExerciseForm";
 import { ExerciseFrames } from "./ExerciseMedia";
@@ -75,7 +75,7 @@ function Details({ exercise: e }: { exercise: Exercise }) {
       <div className="flex items-start gap-3">
         {noFrames && <IconTile icon={equipmentIcon(e.equipment)} className="mt-0.5" />}
         <div className="min-w-0 flex-1">
-          <PageTitle className="mb-1">{e.name}</PageTitle>
+          <PageTitle className="mb-1">{exerciseName(e)}</PageTitle>
           {e.custom && <span className={`${chip} bg-primary/10 text-primary`}>{t("exercises.custom")}</span>}
         </div>
       </div>
@@ -182,7 +182,7 @@ function Actions({ exercise: e }: { exercise: Exercise }) {
             {t("exercises.delete")}
           </Button>
         }
-        title={t("exercises.deleteTitle", { name: e.name })}
+        title={t("exercises.deleteTitle", { name: exerciseName(e) })}
         description={t("exercises.deleteDescription")}
         confirmLabel={t("exercises.deleteConfirm")}
         cancelLabel={t("common.cancel")}

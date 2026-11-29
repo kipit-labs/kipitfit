@@ -60,11 +60,14 @@ failure, **PR** personal record. Bottom tabs: Feed, Workout, Progress, Me.
 
 ### Exercises
 - Library seeded from an open dataset (all 876 exercises of free-exercise-db, Unlicense): name, category, equipment,
-  level, primary and secondary muscles, instructions. Names stay English for now; muscles, equipment, categories,
-  kinds and levels are translated.
+  level, primary and secondary muscles, instructions. Names are English and French (`name_fr`, kipitfit's own
+  translation in `exercisedb/names_fr.json`, gym French: "Développé couché", but "Curl" and "Squat"); instructions stay
+  English. Muscles, equipment, categories, kinds and levels are translated. The app shows the French name in French
+  when there is one (custom exercises have one name); the share card uses the owner's language; exports keep the
+  English name; imports match either.
 - Search (words in any order, case and accents ignored) and filters by muscle, equipment and category, run in the app
-  over the whole list; custom exercises per user (name unique per user, case-insensitive). Library rows are read-only.
-- Next: a `name_fr` column with reviewed French names.
+  over the whole list, against both names, sorted by the name shown; custom exercises per user (name unique per user,
+  case-insensitive). Library rows are read-only.
 - Pictures come from an exercise pack (see "Exercise media"); without one, a row shows its equipment icon.
 - Per exercise: history, records, rep records 1–12, chart.
 
@@ -117,7 +120,7 @@ training (kipitiny ships one to copy), coach/client accounts, a Postgres store b
   exercise move to the pack exercise with the same name (case, spaces and punctuation ignored) **and the same kind**,
   so targets and logged sets still fit. Every old library exercise is archived, never deleted: hidden from the list,
   still shown where it's used, and still valid for a workout that was under way on a phone during the import. Custom
-  exercises are untouched.
+  exercises are untouched. A pack exercise named like a built-in one (same matching) takes its French name.
 - The pack's muscles, equipment and categories map onto kipitfit's keys (RepDB's 30 muscles onto 18, adding
   `hip_flexors`; its ~70 pieces of equipment onto 11: bars and rings you hang from count as body weight, every
   `*_machine` as a machine). The kind is guessed with the same rules as the built-in library.
@@ -340,7 +343,7 @@ One PR stack per phase.
    requests: a switch per device and one per kind on Me. The rest timer rings through a push while the app is in the
    background.*
 9. **v1 gaps** — what the v1 list has that no phase covered: save a workout (yours or a friend's) as a routine,
-   delete your account, admins who can make others admin. French exercise names wait. *Workout to routine built: a
+   delete your account, admins who can make others admin. French exercise names wait (phase 11). *Workout to routine built: a
    friend's custom exercises become yours. Admins built: a Members list on Me with Make admin. Delete account built: with the password, refused for the only admin while others remain.*
 10. **Account security** — sessions list, passkeys, mail. *Sessions list built: Me lists your signed-in browsers (last
    used, written at most every 5 minutes) to sign one out, or all but this one. Passkeys built: added on Me with the
@@ -348,6 +351,9 @@ One PR stack per phase.
    `PasskeyVerifier` port, ceremonies kept in memory for 5 minutes. Mail built: with `KIPITFIT_SMTP_*`, invites are
    emailed (the link still shows) and "Forgot password?" mails a one-hour reset link that signs out every session;
    without, nothing changes.*
+11. **French exercise names** — a `name_fr` column, reviewed French names for the built-in library, shown and
+   searched in French. A pack (RepDB ships no French) borrows the built-in French name of the exercise with the same
+   English name; the others stay English.
 
 ## UI kit
 

@@ -314,6 +314,9 @@ func newEnv() env {
 	byKind := map[domain.Kind]domain.Exercise{}
 	for _, k := range domain.Kinds {
 		e := domain.Exercise{ID: "ex-" + string(k), Name: string(k), Kind: k, PrimaryMuscles: []string{"chest", "triceps"}}
+		if k == domain.KindWeightReps {
+			e.NameFr = "poids_reps" // a library exercise with a French name; the others have none
+		}
 		exs.byID[e.ID], byKind[k] = e, e
 	}
 	ex := exercises.NewService(exs)

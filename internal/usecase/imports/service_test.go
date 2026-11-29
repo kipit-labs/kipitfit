@@ -172,7 +172,7 @@ func TestMatchQualified(t *testing.T) {
 		{ID: "decline", Name: "Decline Barbell Bench Press"},
 		{ID: "flat", Name: "Barbell Bench Press - Medium Grip"},
 		{ID: "wide", Name: "Wide-Grip Barbell Bench Press"},
-		{ID: "deadlift", Name: "Barbell Deadlift"},
+		{ID: "deadlift", Name: "Barbell Deadlift", NameFr: "Soulevé de terre à la barre"},
 		{ID: "rdl", Name: "Romanian Deadlift"},
 		{ID: "scapular", Name: "Scapular Pull-Up"},
 		{ID: "pullups", Name: "Pullups"},
@@ -191,6 +191,8 @@ func TestMatchQualified(t *testing.T) {
 		"Incline Bench Press (Dumbbell)":    "incline-dumbbell", // not another equipment's
 		"Leg Press (Machine)":               "leg-press",        // "machine" says little
 		"Seated Cable Row - V Grip (Cable)": "row",              // its qualifier optional
+		"Soulevé de terre à la barre":       "deadlift",         // a French export
+		"Soulevé de terre (Barre)":          "deadlift",
 	} {
 		if e, ok := m.match(name); !ok || e.ID != want {
 			t.Errorf("%s matched %+v", name, e)

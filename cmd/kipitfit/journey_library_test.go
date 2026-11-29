@@ -41,6 +41,9 @@ func TestJourneyPackImport(t *testing.T) {
 	app := newTestApp(t, m)
 	me := app.setUp(t)
 	squat := libraryExercise(t, me, "Barbell Squat")
+	if squat.NameFr != "Squat à la barre" {
+		t.Errorf("built-in squat in French = %q", squat.NameFr)
+	}
 	var lib library
 	me.do("GET", "/api/library", nil, &lib)
 	if lib.Pack != nil || !lib.Media {
@@ -68,6 +71,9 @@ func TestJourneyPackImport(t *testing.T) {
 		t.Fatalf("exercises after import = %+v", exs)
 	}
 	packSquat := exs[0]
+	if packSquat.NameFr != "Squat à la barre" { // the pack has none: borrowed from the built-in one of the same name
+		t.Errorf("pack squat in French = %q", packSquat.NameFr)
+	}
 
 	r := me.do("GET", "/api/media/"+packSquat.Media[0], nil, nil)
 	if r.status != http.StatusOK || r.String() != "RIFFwebp" || r.header.Get("Content-Type") != "image/webp" {

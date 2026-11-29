@@ -31,6 +31,7 @@ import { formatDuration, formatKm, formatReps, formatWeight, parseDuration, pars
 import { CellInput } from "@/features/live/CellInput";
 import { ExercisePicker } from "@/features/exercises/ExercisePicker";
 import { SetTypeMenu } from "@/features/live/SetType";
+import { exerciseName } from "@/lib/exercises";
 
 type Item = RoutineExercise & { key: number; exercise: ExerciseSummary };
 type Draft = { name: string; notes: string; folderId?: string; exercises: Item[] };
@@ -241,13 +242,13 @@ function ExerciseCard({
             <p className="text-xs font-semibold text-primary">{t("routines.superset", { letter: e.superset })}</p>
           )}
           <p className="truncate font-medium">
-            {e.exercise.name}
+            {exerciseName(e.exercise)}
             {e.exercise.archived && <span className="ml-2 text-xs font-normal text-muted-foreground">{t("exercises.archived")}</span>}
           </p>
         </div>
         <DropdownMenu modal={false}>
           <DropdownMenuTrigger asChild>
-            <Button type="button" variant="ghost" size="icon-sm" aria-label={t("routines.exerciseMenu", { name: e.exercise.name })}>
+            <Button type="button" variant="ghost" size="icon-sm" aria-label={t("routines.exerciseMenu", { name: exerciseName(e.exercise) })}>
               <MoreVertical />
             </Button>
           </DropdownMenuTrigger>

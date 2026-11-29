@@ -12,7 +12,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 
 import type { ExerciseSummary } from "@/lib/api";
 import { errorMessage } from "@/lib/errors";
-import { categories, equipment, exercisesQuery, filterExercises, muscles, type Filters } from "@/lib/exercises";
+import { categories, equipment, exerciseName, exercisesQuery, filterExercises, type Filters, muscles } from "@/lib/exercises";
 
 import { ExerciseForm } from "./ExerciseForm";
 import { ExerciseThumb } from "./ExerciseMedia";
@@ -211,7 +211,7 @@ function Row({ exercise: e }: { exercise: ExerciseSummary }) {
       <Link to={`/exercises/${e.id}`} className="flex items-center gap-3 py-3">
         <ExerciseThumb exercise={e} />
         <div className="min-w-0 flex-1 space-y-1">
-          <p className="truncate font-medium">{e.name}</p>
+          <p className="truncate font-medium">{exerciseName(e)}</p>
           <div className="flex flex-wrap gap-1">
             {e.custom && <span className={`${chip} bg-primary/10 text-primary`}>{t("exercises.custom")}</span>}
             {e.primaryMuscles.map((m) => (

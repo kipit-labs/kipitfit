@@ -20,6 +20,7 @@ import { PageTitle } from "@/features/layout/Layout";
 import { RecordBadge, RecordMark } from "@/features/progress/RecordBadge";
 import { Comments, KudosButton } from "@/features/friends/Interactions";
 import { useStartWorkout } from "@/features/workout/StartWorkout";
+import { exerciseName } from "@/lib/exercises";
 
 const durationOf = (w: LoggedWorkout) => formatDuration(Math.round((Date.parse(w.endedAt) - Date.parse(w.startedAt)) / 1000));
 const setCount = (w: LoggedWorkout) => w.exercises.reduce((n, e) => n + e.sets.length, 0);
@@ -95,7 +96,7 @@ export function WorkoutCard({ workout: w, unit }: { workout: LoggedWorkout; unit
       <ul className="mt-2 space-y-0.5 text-sm text-muted-foreground">
         {w.exercises.map((e, i) => (
           <li key={i} className="truncate">
-            {t("history.exerciseSets", { count: e.sets.length, name: e.exercise?.name ?? "" })}
+            {t("history.exerciseSets", { count: e.sets.length, name: exerciseName(e.exercise) })}
           </li>
         ))}
       </ul>
@@ -223,7 +224,7 @@ export function WorkoutDetail() {
           <ul className="space-y-1.5">
             {d.records.map((r) => (
               <li key={`${r.exercise}-${r.kind}`} className="flex items-center justify-between gap-2 text-sm">
-                <span className="min-w-0 truncate">{d.exercises[r.exercise]?.exercise?.name}</span>
+                <span className="min-w-0 truncate">{exerciseName(d.exercises[r.exercise]?.exercise)}</span>
                 <RecordBadge kind={r.kind} value={r.value} unit={unit} />
               </li>
             ))}
@@ -241,12 +242,12 @@ export function WorkoutDetail() {
               (owner && (e.exercise.custom || !signedIn) ? (
                 <div className="flex items-center gap-3">
                   <ExerciseThumb exercise={e.exercise} />
-                  <span className="min-w-0 flex-1 truncate font-medium">{e.exercise.name}</span>
+                  <span className="min-w-0 flex-1 truncate font-medium">{exerciseName(e.exercise)}</span>
                 </div>
               ) : (
                 <Link to={`/exercises/${e.exerciseId}`} className="flex items-center gap-3 rounded-lg">
                   <ExerciseThumb exercise={e.exercise} />
-                  <span className="min-w-0 flex-1 truncate font-medium">{e.exercise.name}</span>
+                  <span className="min-w-0 flex-1 truncate font-medium">{exerciseName(e.exercise)}</span>
                 </Link>
               ))}
             {e.notes && <p className="text-sm text-muted-foreground">{e.notes}</p>}

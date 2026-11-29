@@ -105,10 +105,17 @@ func newMatcher(list []domain.Exercise, saved map[string]string) *matcher {
 	m := &matcher{byID: map[string]domain.Exercise{}, byName: map[string]domain.Exercise{}, joined: map[string]domain.Exercise{}, all: list, saved: saved}
 	for _, e := range list {
 		m.byID[e.ID] = e
-		if _, dup := m.byName[strings.ToLower(e.Name)]; !dup || e.Custom {
-			m.byName[strings.ToLower(e.Name)] = e // one's own exercise wins over the library's
+		names := []string{e.Name}
+		if e.NameFr != "" {
+			names = append(names, e.NameFr) // an export in French
 		}
-		ks := variants(e.Name)
+		var ks []map[string]bool
+		for _, n := range names {
+			if _, dup := m.byName[strings.ToLower(n)]; !dup || e.Custom {
+				m.byName[strings.ToLower(n)] = e // one's own exercise wins over the library's
+			}
+			ks = append(ks, variants(n)...)
+		}
 		m.keys = append(m.keys, ks)
 		for _, k := range ks {
 			if _, dup := m.joined[joined(k)]; !dup {

@@ -46,7 +46,7 @@ func TestCard(t *testing.T) {
 	c.users.byID[c.me.ID] = domain.User{ID: c.me.ID, Name: "Me", Language: "fr", Unit: domain.UnitLb, Visibility: domain.VisibilityFriends}
 	card, _ = c.Card(ctx, public)
 	if card.Byline != "Me · ven. 20 nov. 2026" || !slices.Equal(card.Facts, []domain.Fact{{Label: "Durée", Value: "1:05:00"}, {Label: "Volume", Value: "2 006 lb"}, {Label: "Séries", Value: "5"}}) ||
-		card.Summary != "Me · ven. 20 nov. 2026 · 1:05:00 · 2 006 lb · 5 séries" || card.Exercises[0] != "weight_reps · 2 séries" || card.Exercises[3] != "+1 autre exercice" {
+		card.Summary != "Me · ven. 20 nov. 2026 · 1:05:00 · 2 006 lb · 5 séries" || card.Exercises[0] != "poids_reps · 2 séries" || card.Exercises[1] != "duration · 1 série" || card.Exercises[3] != "+1 autre exercice" {
 		t.Errorf("French card = %+v", card)
 	}
 

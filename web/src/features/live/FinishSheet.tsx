@@ -16,6 +16,7 @@ import { finish } from "@/features/live/store";
 
 import { RecordBadge } from "@/features/progress/RecordBadge";
 import { VisibilityPicker } from "@/features/friends/Visibility";
+import { exerciseName } from "@/lib/exercises";
 
 /** Ends the live workout: summary, title, notes, what to do with the routine, then save. */
 export function FinishSheet({
@@ -57,7 +58,7 @@ function Form({ live, title: initial, unit }: { live: Live; title: string; unit:
   const [visibility, setVisibility] = useState<Visibility>(live.edit?.visibility || profile);
   const [update, setUpdate] = useState<RoutineUpdate>("keep");
   const sets = doneSets(live);
-  const records = live.exercises.flatMap((e, i) => recordsOf(live, i, bodyweightG).map((r) => ({ key: `${e.key}-${r.kind}`, name: e.exercise.name, r })));
+  const records = live.exercises.flatMap((e, i) => recordsOf(live, i, bodyweightG).map((r) => ({ key: `${e.key}-${r.kind}`, name: exerciseName(e.exercise), r })));
   const save = () => {
     const body = updatedRoutine(live, update);
     finish(

@@ -12,7 +12,7 @@ import {
   Weight,
   type LucideIcon,
 } from "lucide-react";
-import type { TFunction } from "i18next";
+import i18n, { type TFunction } from "i18next";
 
 import { api, type ExerciseKind, type ExerciseSummary } from "./api";
 
@@ -76,6 +76,9 @@ export const mediaUrl = (key: string) => `/api/media/${key}`;
 
 export const exercisesQuery = { queryKey: ["exercises"], queryFn: api.exercises, staleTime: 5 * 60_000 };
 
+/** The name to show: a library exercise's French one in French, when it has one; "" for no exercise. */
+export const exerciseName = (e?: Pick<ExerciseSummary, "name" | "nameFr"> | null) => (e ? (i18n.language === "fr" && e.nameFr) || e.name : "");
+
 /** Lower case without accents, so "écarté" matches "ecarte". */
 export const fold = (s: string) =>
   s
@@ -86,19 +89,22 @@ export const fold = (s: string) =>
 export type Filters = { q: string; muscle: string; equipment: string; category: string };
 
 /**
- * The exercises matching every word of q, in any order, against the name and
- * the muscle and equipment labels in the user's language, and every filter set.
+ * The exercises matching every word of q, in any order, against both names and
+ * the muscle and equipment labels in the user's language, and every filter set;
+ * sorted by the name shown.
  */
 export function filterExercises(list: ExerciseSummary[], f: Filters, t: TFunction): ExerciseSummary[] {
   const words = fold(f.q).split(/\s+/).filter(Boolean);
-  return list.filter((e) => {
+  const found = list.filter((e) => {
     if (f.muscle && !e.primaryMuscles.includes(f.muscle)) return false;
     if (f.equipment && e.equipment !== f.equipment) return false;
     if (f.category && e.category !== f.category) return false;
     if (!words.length) return true;
     const text = fold(
-      [e.name, t(`exercises.equipment.${e.equipment}`), ...e.primaryMuscles.map((m) => t(`exercises.muscles.${m}`))].join(" "),
+      [e.name, e.nameFr ?? "", t(`exercises.equipment.${e.equipment}`), ...e.primaryMuscles.map((m) => t(`exercises.muscles.${m}`))].join(" "),
     );
     return words.every((w) => text.includes(w));
   });
+  const collator = new Intl.Collator(i18n.language === "fr" ? "fr" : "en", { sensitivity: "base" });
+  return found.sort((a, b) => collator.compare(exerciseName(a), exerciseName(b)));
 }

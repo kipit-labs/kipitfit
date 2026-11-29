@@ -12,6 +12,7 @@ import (
 
 type exercise struct {
 	ID, Name, Kind   string
+	NameFr           string
 	PrimaryMuscles   []string
 	Media            []string
 	Custom, Archived bool
