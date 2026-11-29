@@ -29,6 +29,8 @@ var routeAccess = map[string]access{
 	"GET /api/admin/invites":                         admin,
 	"POST /api/admin/invites":                        admin,
 	"DELETE /api/admin/invites/{id}":                 admin,
+	"GET /api/admin/users":                           admin,
+	"PUT /api/admin/users/{id}/admin":                admin,
 	"GET /api/exercises":                             member,
 	"POST /api/exercises":                            member,
 	"GET /api/exercises/{id}":                        member,

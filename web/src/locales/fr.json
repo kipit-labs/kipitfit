@@ -92,7 +92,16 @@
     "revokeFailed": "Révocation impossible",
     "about": "À propos",
     "signOut": "Se déconnecter",
-    "visibility": "Qui voit vos séances"
+    "visibility": "Qui voit vos séances",
+    "members": "Membres",
+    "membersDescription": "Tous ceux qui ont un compte ici. Les admins invitent et nomment d'autres admins.",
+    "admin": "Admin",
+    "you": "Vous",
+    "makeAdmin": "Nommer admin",
+    "makeAdminTitle": "Nommer {{name}} admin ?",
+    "makeAdminDescription": "Cette personne pourra inviter et nommer d'autres admins, comme vous.",
+    "makeAdminFailed": "Impossible de la nommer admin.",
+    "madeAdmin": "{{name}} est maintenant admin."
   },
   "exercises": {
     "title": "Exercices",

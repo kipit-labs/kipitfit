@@ -78,6 +78,9 @@ export type PushDevice = { name: string; endpoint: string; createdAt: string };
 /** registrationOpen: anyone may sign up (else only invites let people in). */
 export type AuthState = { setupRequired: boolean; registrationOpen: boolean; user?: User };
 
+/** An account as admins see it. */
+export type Member = { id: string; name: string; email: string; isAdmin: boolean; createdAt: string };
+
 export type Invite = { id: string; email: string; createdBy: string; createdAt: string; expiresAt: string };
 
 export type ExerciseKind =
@@ -297,6 +300,8 @@ export const api = {
   invites: () => request<Invite[]>("/admin/invites"),
   createInvite: (email: string) => send<Invite & { link: string }>("POST", "/admin/invites", { email }),
   deleteInvite: (id: string) => send<void>("DELETE", `/admin/invites/${id}`),
+  members: () => request<Member[]>("/admin/users"),
+  makeAdmin: (id: string) => send<void>("PUT", `/admin/users/${id}/admin`),
   exercises: () => request<ExerciseSummary[]>("/exercises"),
   library: () => request<Library>("/library"),
   exercise: (id: string) => request<Exercise>(`/exercises/${id}`),
