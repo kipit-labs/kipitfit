@@ -162,7 +162,7 @@ func connect(ctx context.Context, cfg config.Config, st *sqlite.Store, friendshi
 	puller.Log = log
 	log.Info("connected to kipitid: people and friends come from it")
 	go puller.Run(ctx, func(err error) { log.Warn("kipitid sync", "err", err) })
-	return puller, kipitid.Kipitid{Puller: puller, People: people, Log: log}, nil
+	return puller, kipitid.Kipitid{Puller: puller}, nil
 }
 
 // wire builds the app on an open store: the use cases, the API and the web
