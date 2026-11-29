@@ -169,12 +169,17 @@ func TestLeaveUser(t *testing.T) {
 	p := s.People(idp)
 	ana, _ := s.CreateUser(ctx, domain.User{Email: "ana@b.c", Name: "Ana", Issuer: idp, Subject: "sub-ana", IsAdmin: true, Unit: domain.UnitLb,
 		Visibility: social.VisibilityPublic, Plates: &domain.Plates{BarG: 20000, PlatesG: []int{20000}}})
-	bo := personOf(t, s)("Bo", social.VisibilityFriends)
-	cy := personOf(t, s)("Cy", social.VisibilityFriends)
+	_ = p.UpsertUser(ctx, client.User{Subject: "sub-bo", Name: "Bo"})
+	_ = p.UpsertUser(ctx, client.User{Subject: "sub-cy", Name: "Cy"})
+	bo, _ := p.UserID(ctx, "sub-bo")
+	cy, _ := p.UserID(ctx, "sub-cy")
 	at := time.Date(2026, 11, 20, 18, 0, 0, 0, time.UTC)
 	_ = s.CreateFriendship(ctx, social.Friendship{RequesterID: ana.ID, AddresseeID: bo, CreatedAt: at})
 	_ = s.AcceptFriendship(ctx, ana.ID, bo, at.Add(time.Hour))
 	_ = s.CreateFriendship(ctx, social.Friendship{RequesterID: cy, AddresseeID: ana.ID, CreatedAt: at})
+	// A friend made here and never linked: kipitid doesn't know them, the friendship goes with the account.
+	lo, _ := s.CreateUser(ctx, domain.User{Email: "lo@b.c", Name: "Lo", PasswordHash: "h"})
+	_ = s.CreateFriendship(ctx, social.Friendship{RequesterID: lo.ID, AddresseeID: ana.ID, CreatedAt: at})
 	w := workoutOf(t, s)(ana.ID, "")
 	_ = s.CreateSession(ctx, domain.Session{TokenHash: "ana", UserID: ana.ID, ExpiresAt: time.Now().Add(time.Hour)})
 
@@ -197,6 +202,9 @@ func TestLeaveUser(t *testing.T) {
 	}
 	if f, err := s.GetFriendship(ctx, ana.ID, cy); err != nil || f.Accepted || f.RequesterID != cy {
 		t.Errorf("cy's request = %+v, %v", f, err)
+	}
+	if f, err := s.GetFriendship(ctx, ana.ID, lo.ID); err == nil {
+		t.Errorf("lo's request = %+v", f)
 	}
 	if id, _ := p.UserID(ctx, "sub-ana"); id != ana.ID {
 		t.Errorf("her subject is %q's", id)
