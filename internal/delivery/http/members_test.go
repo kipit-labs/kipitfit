@@ -3,6 +3,7 @@ package http
 import (
 	"encoding/json"
 	"net/http"
+	"strings"
 	"testing"
 )
 
@@ -36,5 +37,27 @@ func TestMembersAPI(t *testing.T) {
 	}
 	if w := do(a, "GET", "/api/admin/users", "", friend, ""); w.Code != http.StatusOK {
 		t.Errorf("new admin lists: %d %s", w.Code, w.Body)
+	}
+}
+
+// Deleting your account needs your password, signs you out, and leaves the only admin in place while others remain.
+func TestDeleteMeAPI(t *testing.T) {
+	a := newAPI(t)
+	admin, friend := twoSessions(t, a)
+	if w := do(a, "DELETE", "/api/me", `{"password":"nope"}`, friend, ""); w.Code != http.StatusBadRequest || code(t, w) != "wrong_password" {
+		t.Errorf("wrong password: %d %s", w.Code, w.Body)
+	}
+	if w := do(a, "DELETE", "/api/me", `{"password":"correct horse"}`, admin, ""); w.Code != http.StatusConflict || code(t, w) != "last_admin" {
+		t.Errorf("only admin: %d %s", w.Code, w.Body)
+	}
+	w := do(a, "DELETE", "/api/me", `{"password":"correct horse"}`, friend, "")
+	if w.Code != http.StatusNoContent || !strings.Contains(w.Header().Get("Set-Cookie"), "Max-Age=0") {
+		t.Fatalf("delete: %d %v %s", w.Code, w.Header(), w.Body)
+	}
+	if w := do(a, "GET", "/api/me", "", friend, ""); w.Code != http.StatusUnauthorized {
+		t.Errorf("the deleted account's session: %d", w.Code)
+	}
+	if w := do(a, "DELETE", "/api/me", `{"password":"correct horse"}`, admin, ""); w.Code != http.StatusNoContent {
+		t.Errorf("the last account: %d %s", w.Code, w.Body)
 	}
 }

@@ -287,6 +287,7 @@ export const api = {
   login: (b: { email: string; password: string }) => send<User>("POST", "/auth/login", b),
   register: (b: { email: string; name: string; password: string }) => send<User>("POST", "/auth/register", b),
   logout: () => send<void>("POST", "/auth/logout"),
+  deleteMe: (password: string) => send<void>("DELETE", "/me", { password }),
   acceptInvite: (b: { token: string; name: string; password: string }) => send<User>("POST", "/invites/accept", b),
   updateMe: (b: Partial<Pick<User, "name" | "language" | "unit" | "visibility"> & { plates: Plates; pushMuted: PushKind[] }>) =>
     send<User>("PATCH", "/me", b),

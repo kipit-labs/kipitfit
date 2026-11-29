@@ -36,3 +36,32 @@ func (s *Service) MakeAdmin(ctx context.Context, me domain.User, id string) erro
 	}
 	return s.users.SetAdmin(ctx, id, true)
 }
+
+var (
+	ErrWrongPassword = domain.Coded(domain.ErrInvalid, "wrong_password", "wrong password")
+	ErrLastAdmin     = domain.Coded(domain.ErrConflict, "last_admin", "make someone else admin first: the others need one")
+)
+
+// DeleteMe deletes me's account and all its data, once me gives the password. The only admin can't go while others
+// remain: they'd have no one to invite people or make admins.
+func (s *Service) DeleteMe(ctx context.Context, me domain.User, password string) error {
+	if s.hasher.Compare(me.PasswordHash, password) != nil {
+		return ErrWrongPassword
+	}
+	if me.IsAdmin {
+		us, err := s.users.ListUsers(ctx)
+		if err != nil {
+			return err
+		}
+		admins := 0
+		for _, u := range us {
+			if u.IsAdmin {
+				admins++
+			}
+		}
+		if admins == 1 && len(us) > 1 {
+			return ErrLastAdmin
+		}
+	}
+	return s.users.DeleteUser(ctx, me.ID)
+}

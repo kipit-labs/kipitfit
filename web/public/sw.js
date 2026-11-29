@@ -1,7 +1,7 @@
 // kipitfit's service worker: the app opens with no signal, as at the gym.
 // - Pages: the network first, else the last index.html.
 // - /assets (hashed names): from the cache, else the network, kept.
-// - GET /api: the network first (up to a few seconds), else its last answer. Cleared when someone signs in or out,
+// - GET /api: the network first (up to a few seconds), else its last answer. Cleared when someone signs in or out or deletes their account,
 //   so one account never sees another's data. Media and exports are left to the network.
 // - Push: shows what the server sends (kudos, comments, friends, the end of a rest); a tap opens its page.
 // Mutations go to the network: the live workout's outbox retries them.
@@ -32,7 +32,8 @@ self.addEventListener("fetch", (e) => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
   if (req.method !== "GET") {
-    if (/^\/api\/(auth\/(login|logout|setup|register)|invites\/accept)$/.test(url.pathname)) e.waitUntil(caches.delete(API));
+    const signsInOrOut = /^\/api\/(auth\/(login|logout|setup|register)|invites\/accept)$/.test(url.pathname);
+    if (signsInOrOut || (req.method === "DELETE" && url.pathname === "/api/me")) e.waitUntil(caches.delete(API));
     return;
   }
   if (req.mode === "navigate") e.respondWith(page(req));

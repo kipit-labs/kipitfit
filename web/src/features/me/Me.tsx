@@ -20,6 +20,7 @@ import { install, useInstall } from "@/lib/install";
 
 import { PageTitle } from "@/features/layout/Layout";
 import { VisibilityPicker } from "@/features/friends/Visibility";
+import { DeleteAccount } from "@/features/me/DeleteAccount";
 import { Members } from "@/features/me/Members";
 import { Notifications } from "@/features/me/Notifications";
 
@@ -44,6 +45,7 @@ export function Me() {
           <LogOut data-icon="inline-start" />
           {t("me.signOut")}
         </Button>
+        <DeleteAccount />
       </div>
     </>
   );

@@ -52,3 +52,38 @@ func TestMembers(t *testing.T) {
 		t.Error("Bo isn't admin")
 	}
 }
+
+// An account goes with its password; the only admin can't leave the others without one, unless alone.
+func TestDeleteMe(t *testing.T) {
+	ctx := context.Background()
+	c, users := newService(t)
+	admin := newAdmin(t, c)
+	bo := join(t, c, admin, "bo@b.c", "Bo")
+	cy := join(t, c, admin, "cy@b.c", "Cy")
+
+	if err := c.DeleteMe(ctx, bo, "wrong password!"); !errors.Is(err, ErrWrongPassword) {
+		t.Errorf("wrong password: %v", err)
+	}
+	if err := c.DeleteMe(ctx, bo, pw); err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := users.users[bo.ID]; ok {
+		t.Error("Bo is still there")
+	}
+	if err := c.DeleteMe(ctx, admin, pw); !errors.Is(err, ErrLastAdmin) {
+		t.Errorf("only admin, Cy left: %v", err)
+	}
+	if err := c.MakeAdmin(ctx, admin, cy.ID); err != nil {
+		t.Fatal(err)
+	}
+	if err := c.DeleteMe(ctx, admin, pw); err != nil {
+		t.Fatalf("another admin left: %v", err)
+	}
+	cy, _ = users.GetUser(ctx, cy.ID)
+	if err := c.DeleteMe(ctx, cy, pw); err != nil {
+		t.Fatalf("the last account: %v", err)
+	}
+	if n, _ := users.CountUsers(ctx); n != 0 {
+		t.Errorf("%d accounts left", n)
+	}
+}

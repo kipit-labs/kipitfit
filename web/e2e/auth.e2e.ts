@@ -87,3 +87,15 @@ test("an admin makes a member admin", async ({ page, account, guest: admin }) =>
   await expect(page.getByRole("list", { name: "Members" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Invite", exact: true })).toBeVisible();
 });
+
+// A member deletes their account from Me, with their password, and is signed out. (Wrong passwords are the API
+// tests': here they'd count against the shared IP's sign-in attempts.)
+test("a member deletes their account", async ({ page, account: _ }) => {
+  await tab(page, "Me").click();
+  await page.getByRole("button", { name: "Delete my account" }).click();
+  const dialog = page.getByRole("dialog", { name: "Delete your account?" });
+  await dialog.getByLabel("Password").fill(PASSWORD);
+  await dialog.getByRole("button", { name: "Delete forever" }).click();
+  await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
+  expect((await page.request.get("/api/me")).status()).toBe(401);
+});

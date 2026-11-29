@@ -28,3 +28,15 @@ func (s *Store) SetAdmin(ctx context.Context, id string, admin bool) error {
 	}
 	return nil
 }
+
+// DeleteUser removes the account; every table with a user column cascades.
+func (s *Store) DeleteUser(ctx context.Context, id string) error {
+	res, err := s.db.NewDelete().Model((*userRow)(nil)).Where("id = ?", id).Exec(ctx)
+	if err != nil {
+		return mapErr(err)
+	}
+	if n, _ := res.RowsAffected(); n == 0 {
+		return domain.ErrNotFound
+	}
+	return nil
+}

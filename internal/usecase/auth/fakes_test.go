@@ -169,3 +169,11 @@ func (f *fakeUsers) SetAdmin(_ context.Context, id string, admin bool) error {
 	f.users[id] = u
 	return nil
 }
+
+func (f *fakeUsers) DeleteUser(_ context.Context, id string) error {
+	if _, ok := f.users[id]; !ok {
+		return domain.ErrNotFound
+	}
+	delete(f.users, id)
+	return nil
+}
