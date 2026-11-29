@@ -320,6 +320,8 @@ export const api = {
   resetPassword: (b: { token: string; password: string }) => send<User>("POST", "/auth/reset", b),
   deleteInvite: (id: string) => send<void>("DELETE", `/admin/invites/${id}`),
   members: () => request<Member[]>("/admin/users"),
+  /** The ids of my friends and requests not on kipitfit yet: people of kipitid who never signed in here. */
+  notJoined: () => request<string[]>("/people/not-joined"),
   makeAdmin: (id: string) => send<void>("PUT", `/admin/users/${id}/admin`),
   passkeys: () => request<Passkey[]>("/passkeys"),
   /** Takes the password, then the browser's passkey prompt. */
