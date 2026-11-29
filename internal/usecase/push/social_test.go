@@ -81,3 +81,27 @@ func TestSocialPushes(t *testing.T) {
 		t.Errorf("sent with no push service: %v", got)
 	}
 }
+
+// Connected to kipitid, its sync stores the friendships, made in any app: one made or accepted long ago (a snapshot
+// replacing the copy) sends nothing.
+func TestOldFriendshipsSendNothing(t *testing.T) {
+	ctx := context.Background()
+	e := newEnv()
+	if err := e.Subscribe(ctx, e.bo, sub("https://web.push.apple.com/bo")); err != nil {
+		t.Fatal(err)
+	}
+	if err := e.Subscribe(ctx, e.ana, sub("https://web.push.apple.com/ana")); err != nil {
+		t.Fatal(err)
+	}
+	f := Friendships{Repo: socialtest.NewFake(), Push: e.Service}
+	old := time.Now().Add(-time.Hour)
+	if err := f.CreateFriendship(ctx, social.Friendship{RequesterID: e.ana.ID, AddresseeID: e.bo.ID, CreatedAt: old}); err != nil {
+		t.Fatal(err)
+	}
+	if err := f.AcceptFriendship(ctx, e.ana.ID, e.bo.ID, old); err != nil {
+		t.Fatal(err)
+	}
+	if len(e.sender.sent) != 0 {
+		t.Errorf("sent %+v", e.sender.sent)
+	}
+}
