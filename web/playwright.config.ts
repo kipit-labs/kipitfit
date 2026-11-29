@@ -5,6 +5,10 @@ const port = Number(process.env.E2E_PORT ?? 8092);
 const smtpPort = port - 5500;
 export const OIDC_PORT = port - 5400;
 export const SETUP_TOKEN = "e2e-setup-token";
+// A second app, connected to a fake kipitid that serves its sync too (e2e/kipitid.e2e.ts).
+const connectedPort = port + 300;
+export const CONNECTED_APP = `http://localhost:${connectedPort}`;
+export const KIPITID_PORT = port - 5300;
 
 // UI tests drive the real app (Go binary, embedded build, SQLite) in a real browser: WebKit at phone size, as on the
 // iPhone, and Chromium at desktop size. Run them with `make e2e`, which builds bin/kipitfit first. Each run starts the
@@ -30,6 +34,27 @@ export default defineConfig({
     { command: `exec node e2e/smtp.mjs ${smtpPort}`, port: smtpPort, reuseExistingServer: false },
     // A fake kipitid (e2e/oidc.mjs) to sign in at, next to passwords.
     { command: `exec node e2e/oidc.mjs ${OIDC_PORT} http://localhost:${port}`, port: OIDC_PORT, reuseExistingServer: false },
+    // The connected app's fake kipitid, with the sync.
+    { command: `exec node e2e/oidc.mjs ${KIPITID_PORT} ${CONNECTED_APP} kipitid`, port: KIPITID_PORT, reuseExistingServer: false },
+    {
+      command: "rm -rf e2e-data-kipitid && exec ../bin/kipitfit",
+      url: `${CONNECTED_APP}/api/health`,
+      reuseExistingServer: false,
+      timeout: 120_000,
+      env: {
+        KIPITFIT_ADDR: `:${connectedPort}`,
+        KIPITFIT_DATA_DIR: "e2e-data-kipitid",
+        // As in a world: kipitid is the only way in.
+        KIPITFIT_LOCAL_LOGIN: "false",
+        KIPITFIT_APP_URL: CONNECTED_APP,
+        KIPITFIT_S3_ENDPOINT: "",
+        KIPITFIT_OIDC_ISSUER: `http://localhost:${KIPITID_PORT}`,
+        KIPITFIT_OIDC_CLIENT_ID: "kipitfit",
+        KIPITFIT_OIDC_CLIENT_SECRET: "e2e-oidc-secret-0123456789abcdef",
+        KIPITFIT_REAL_IP_HEADER: "X-Real-IP",
+        KIPITFIT_TRUSTED_PROXIES: "127.0.0.1,::1",
+      },
+    },
     {
     command: "rm -rf e2e-data && exec ../bin/kipitfit",
     url: `http://localhost:${port}/api/health`,
