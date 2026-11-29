@@ -228,7 +228,7 @@ simplest for a reorderable editor; `PUT /api/routines/order` reorders folders an
 | POST | `/api/import/preview` → `/api/import` (multipart) | built: parse and propose exercise matches; then the app sends the file again with the changed picks. Stateless: nothing staged, only the mapping is kept for the next import |
 | GET | `/api/export.csv` · `/api/export.json` | built: your workouts as a Hevy CSV (what Hevy, Strong and the import read), or everything as JSON |
 | GET PUT DELETE | `/api/push` · `/api/push/subscription` | built: the key and your devices; this browser on or off. Kudos, comments and friend requests push to the workout's owner, in their language, unless muted |
-| PUT DELETE | `/api/push/rest` | schedule a "rest over" push at a time |
+| PUT DELETE | `/api/push/rest` | built: a "rest over" push to this browser at a time, asked when the app goes to the background mid-rest, called off when it comes back |
 
 ## Rules of the domain
 
@@ -335,7 +335,8 @@ One PR stack per phase.
    *Offline built: once opened, the app opens with no signal, shows the routines and data it last saw, and trains;
    the screen stays on during a workout. Install built: a card on Me until the app is installed, the browser's
    prompt where there is one, Share › Add to Home Screen on iPhone. Push built for kudos, comments and friend
-   requests: a switch per device and one per kind on Me.*
+   requests: a switch per device and one per kind on Me. The rest timer rings through a push while the app is in the
+   background.*
 
 ## UI kit
 

@@ -35,8 +35,12 @@ type Service struct {
 	run   func(func())
 	sends sync.WaitGroup
 
+	// after starts a timer: time.AfterFunc, a fake clock in tests.
+	after func(time.Duration, func()) stopper
+
 	mu    sync.Mutex
 	vapid *domain.VAPID
+	rests map[string]stopper // by user
 }
 
 func NewService(subs domain.PushRepository, settings domain.SettingRepository, users domain.UserRepository,
@@ -44,6 +48,8 @@ func NewService(subs domain.PushRepository, settings domain.SettingRepository, u
 ) *Service {
 	s := &Service{subs: subs, settings: settings, users: users, sender: sender, subject: appURL, log: log}
 	s.run = s.sends.Go
+	s.after = func(d time.Duration, f func()) stopper { return time.AfterFunc(d, f) }
+	s.rests = map[string]stopper{}
 	return s
 }
 
@@ -120,9 +126,9 @@ func (s *Service) Unsubscribe(ctx context.Context, me domain.User, endpoint stri
 	return s.subs.DeletePushSubscription(ctx, me.ID, endpoint)
 }
 
-// notify sends what message makes, in the recipient's language, to every browser of theirs, unless they turned
-// kind off. It returns at once; failures are logged, gone browsers forgotten.
-func (s *Service) notify(ctx context.Context, to string, kind domain.PushKind, message func(fr bool) domain.PushMessage) {
+// notify sends what message makes, in the recipient's language, to every browser of theirs (only that one, when
+// set), unless they turned kind off. It returns at once; failures are logged, gone browsers forgotten.
+func (s *Service) notify(ctx context.Context, to string, kind domain.PushKind, only string, message func(fr bool) domain.PushMessage) {
 	if s == nil {
 		return
 	}
@@ -145,6 +151,9 @@ func (s *Service) notify(ctx context.Context, to string, kind domain.PushKind, m
 		}
 		m := message(u.Language == "fr")
 		for _, sub := range subs {
+			if only != "" && sub.Endpoint != only {
+				continue
+			}
 			err := s.sender.Send(ctx, v, s.subject, sub, m)
 			switch {
 			case errors.Is(err, domain.ErrPushGone):

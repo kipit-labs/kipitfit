@@ -8,7 +8,7 @@ import { api, type AuthState, type PushKind, type User } from "@/lib/api";
 import { authQuery } from "@/lib/auth";
 import { currentPushSubscription, disablePush, enablePush, pushBlocked, pushNeedsInstall, pushSupported } from "@/lib/push";
 
-const kinds: PushKind[] = ["kudos", "comment", "friend"];
+const kinds: PushKind[] = ["rest", "kudos", "comment", "friend"];
 
 /** Notifications on this device, and which kinds the account gets on all of them. */
 export function Notifications({ me }: { me: User }) {

@@ -374,7 +374,8 @@
     "file_too_large": "The file is over {{max}} MB.",
     "offline": "No connection. Try again when you have signal.",
     "push_endpoint_invalid": "This browser can't receive notifications.",
-    "push_kind_invalid": "Unknown notification kind."
+    "push_kind_invalid": "Unknown notification kind.",
+    "rest_end_invalid": "A rest ends within the hour."
   },
   "records": {
     "pr": "PR",
@@ -578,13 +579,14 @@
   },
   "push": {
     "title": "Notifications",
-    "description": "Kudos, comments and friend requests, on the devices you turn them on.",
+    "description": "The end of a rest while the app is in the background, kudos, comments and friend requests, on the devices you turn them on.",
     "thisDevice": "On this device",
     "unsupported": "This browser can't show notifications.",
     "needsInstall": "On iPhone, install the app first: notifications work from the Home Screen.",
     "blocked": "Notifications are blocked for this site: allow them in the browser's settings.",
     "failed": "Couldn't change notifications on this device.",
     "kind": {
+      "rest": "Rest timer over",
       "kudos": "Kudos on my workouts",
       "comment": "Comments on my workouts",
       "friend": "Friend requests"

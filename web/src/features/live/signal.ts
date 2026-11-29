@@ -1,4 +1,4 @@
-// The rest timer's end: a beep and a buzz, in the foreground only (Web Push in the background comes in P8).
+// The rest timer's end: a beep and a buzz in the foreground; in the background, a push the server sends (useRestPush).
 let ctx: AudioContext | undefined;
 
 /** Browsers only play sound after a tap: call this from one. */

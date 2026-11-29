@@ -7,11 +7,13 @@ import type { Live } from "@/features/live/model";
 import { restOver } from "@/features/live/signal";
 import { dispatch } from "@/features/live/store";
 import { useNow } from "@/features/live/useNow";
+import { useRestPush } from "@/features/live/useRestPush";
 
 /** The rest timer over the tab bar: what's left, −15 s, +15 s, skip; beeps at the end. */
 export function RestBar({ rest }: { rest: NonNullable<Live["rest"]> }) {
   const { t } = useTranslation();
   const now = useNow(250);
+  useRestPush(rest.endsAt);
   const left = Math.ceil((rest.endsAt - now) / 1000);
   // A rest already over when the app opens (a reload, a locked phone) ends quietly.
   const [stale] = useState(() => rest.endsAt <= Date.now());

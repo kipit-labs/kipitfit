@@ -182,6 +182,8 @@ summary, `card.png`, URLs from `KIPITFIT_APP_URL`), so chat apps show a preview.
 | GET | `/api/push` | session | `{publicKey, devices: [{name, endpoint, createdAt}]}`: the VAPID key browsers subscribe with, and your browsers that get notifications. |
 | PUT | `/api/push/subscription` | session | `{name, endpoint, keys: {p256dh, auth}}` (the browser's `PushSubscription.toJSON()` and a device name): this browser gets your notifications (kudos, comments, friend requests), in your language. Only known push services (`push_endpoint_invalid`). |
 | DELETE | `/api/push/subscription` | session | `{endpoint}`: that browser of yours stops getting them. A browser its push service says is gone is dropped too. |
+| PUT | `/api/push/rest` | session | `{endsAt, endpoint}`: pushes "rest over" to that browser of yours at `endsAt` (within the hour: `rest_end_invalid`), replacing your last one. The app asks when it goes to the background mid-rest. Kept in memory: a restart drops it. |
+| DELETE | `/api/push/rest` | session | Calls your rest push off; 204 when there was none. |
 | GET | `/api/previous?exercise=a,b,c` | session | `{exerciseId: sets}`: each exercise's sets in your latest workout that has it (at most 50 exercises). |
 | GET | `/api/bests?exercise=a,b,c` | session | `{exerciseId: {kind: value}}`: your current bests, for spotting records while logging (at most 50 exercises; never-done ones left out). |
 | GET | `/api/stats?from=<RFC 3339>` | session | each workout since `from` (≤ 400 days back), oldest first: `{id, startedAt, endedAt, volumeG, sets, muscles: {muscle: working sets}}` |

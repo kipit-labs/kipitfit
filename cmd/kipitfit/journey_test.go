@@ -38,6 +38,8 @@ type fakePush struct {
 	mu   sync.Mutex
 	sent []pushed
 	gone map[string]bool
+	// rang has a value for each push sent, for the ones sent later, by a timer.
+	rang chan struct{}
 }
 
 type pushed struct {
@@ -56,6 +58,7 @@ func (f *fakePush) Send(_ context.Context, _ domain.VAPID, _ string, s domain.Pu
 		return domain.ErrPushGone
 	}
 	f.sent = append(f.sent, pushed{s.Endpoint, m})
+	f.rang <- struct{}{}
 	return nil
 }
 
@@ -86,7 +89,7 @@ func newTestAppWith(t *testing.T, m domain.MediaStore, set func(*config.Config))
 	t.Cleanup(func() { _ = st.Close() })
 	cfg := config.Config{SetupToken: setupToken, AppURL: "http://kipitfit.test"}
 	set(&cfg)
-	pushes := &fakePush{gone: map[string]bool{}}
+	pushes := &fakePush{gone: map[string]bool{}, rang: make(chan struct{}, 100)}
 	h, c, ps, err := wire(ctx, cfg, st, m, pushes, slog.New(slog.NewTextHandler(io.Discard, nil)))
 	if err != nil {
 		t.Fatal(err)
