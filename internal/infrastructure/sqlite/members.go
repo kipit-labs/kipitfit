@@ -168,15 +168,18 @@ func (s *Store) LeaveUser(ctx context.Context, id string) error {
 		if err := tx.NewSelect().Model(&u).Where("id = ?", id).Scan(ctx); err != nil {
 			return mapErr(err)
 		}
+		// Those kipitid knows only: with an account made here and never linked, the friendship is the account's.
 		var fs []friendshipRow
-		if err := tx.NewSelect().Model(&fs).Where("? IN (user_a, user_b)", id).Scan(ctx); err != nil {
+		if err := tx.NewSelect().Model(&fs).Where("? IN (user_a, user_b)", id).
+			Where("(SELECT o.subject FROM users AS o WHERE o.id = CASE WHEN user_a = ? THEN user_b ELSE user_a END) IS NOT NULL", id).
+			Scan(ctx); err != nil {
 			return mapErr(err)
 		}
 		if _, err := tx.NewDelete().Model((*userRow)(nil)).Where("id = ?", id).Exec(ctx); err != nil {
 			return mapErr(err)
 		}
 		person := userRow{ID: u.ID, Name: u.Name, Subject: u.Subject, Issuer: u.Issuer, Language: u.Language, Unit: u.Unit,
-			Visibility: u.Visibility, CreatedAt: u.CreatedAt}
+			Visibility: u.Visibility, CreatedAt: u.CreatedAt, SessionsRevokedAt: u.SessionsRevokedAt, Banned: u.Banned}
 		if _, err := tx.NewInsert().Model(&person).Exec(ctx); err != nil {
 			return mapErr(err)
 		}
