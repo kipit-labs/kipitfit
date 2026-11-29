@@ -37,6 +37,10 @@ type User struct {
 	CreatedAt time.Time  `json:"createdAt"`
 	// LinkOwed is a linked account whose profile and friendships kipitid hasn't taken yet.
 	LinkOwed bool `json:"-"`
+	// SessionsRevokedAt is kipitid's last sign-out everywhere of the user, zero for none: a sign-in it made before
+	// starts no session. Banned is kipitid's ban: no sign-in starts one.
+	SessionsRevokedAt time.Time `json:"-"`
+	Banned            bool      `json:"-"`
 }
 
 // Joined tells whether the user signed in to kipitfit: connected to kipitid, every person of its world has a user

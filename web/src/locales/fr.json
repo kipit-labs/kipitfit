@@ -472,7 +472,8 @@
     "passkeys_at_provider": "Vos clés d'accès sont gérées par votre fournisseur de connexion.",
     "link_required": "Un compte d'ici a cet e-mail : liez-le d'abord.",
     "link_expired": "Cette connexion ne peut plus être liée : reconnectez-vous.",
-    "kipitid_failed": "kipitid n'a pas pris en compte la modification. Réessayez."
+    "kipitid_failed": "kipitid n'a pas pris en compte la modification. Réessayez.",
+    "sign_in_revoked": "Cette connexion a été fermée sur kipitid. Reconnectez-vous."
   },
   "records": {
     "pr": "Record",

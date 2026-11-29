@@ -5,6 +5,7 @@ import (
 	"errors"
 	"slices"
 	"testing"
+	"time"
 
 	"github.com/kipit-labs/kipitid/social"
 
@@ -308,5 +309,57 @@ func TestFinishLinks(t *testing.T) {
 	k.err = errors.New("down")
 	if err := c.FinishLinks(ctx); err == nil || !users.users[cy.ID].LinkOwed {
 		t.Errorf("kipitid down = %v, %+v", err, users.users[cy.ID])
+	}
+}
+
+// A sign-in kipitid made before it signed the user out everywhere, or while it bans them, starts no session: one held
+// meanwhile (waiting to link, say) is signed out too.
+func TestSignInOIDCAfterSignOut(t *testing.T) {
+	ctx := context.Background()
+	c, users, _ := newKipitidService(t)
+	me, _, err := c.SignInOIDC(ctx, ana)
+	if err != nil {
+		t.Fatal(err)
+	}
+	held := ana
+	held.AuthTime = time.Now().Add(-time.Minute)
+	u := users.users[me.ID]
+	u.SessionsRevokedAt = time.Now().Add(-30 * time.Second)
+	users.users[me.ID] = u
+	if _, _, err := c.SignInOIDC(ctx, held); !errors.Is(err, ErrSignInRevoked) {
+		t.Errorf("held past the sign-out = %v", err)
+	}
+	again := ana
+	again.AuthTime = time.Now().Add(-time.Second)
+	if _, _, err := c.SignInOIDC(ctx, again); err != nil {
+		t.Errorf("after = %v", err)
+	}
+	u.Banned = true
+	users.users[me.ID] = u
+	if _, _, err := c.SignInOIDC(ctx, again); !errors.Is(err, ErrSignInRevoked) {
+		t.Errorf("banned = %v", err)
+	}
+}
+
+// A link held past a sign-out everywhere of the person kipitid's sync made is refused before it links anything.
+func TestLinkHeldPastSignOut(t *testing.T) {
+	ctx := context.Background()
+	c, users, k := newLinkKipitid(t)
+	me, _ := users.GetUserByEmail(ctx, "bo@example.com")
+	p := person(t, users, bo.Subject, "Bo")
+	p.SessionsRevokedAt = time.Now().Add(-30 * time.Second)
+	users.users[p.ID] = p
+	held := bo
+	held.AuthTime = time.Now().Add(-time.Minute)
+	if _, _, err := c.LinkOIDC(ctx, held, pw); !errors.Is(err, ErrSignInRevoked) {
+		t.Fatalf("link = %v", err)
+	}
+	if got := users.users[me.ID]; got.Subject != "" || got.PasswordHash == "" || len(k.calls) != 0 {
+		t.Errorf("after: %+v, calls %v", got, k.calls)
+	}
+	fresh := bo
+	fresh.AuthTime = time.Now().Add(-time.Second)
+	if _, _, err := c.LinkOIDC(ctx, fresh, pw); err != nil {
+		t.Errorf("fresh = %v", err)
 	}
 }
