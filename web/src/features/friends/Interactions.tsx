@@ -154,7 +154,7 @@ export function Comments({ workout: w }: { workout: LoggedWorkout }) {
           </Button>
         </form>
       ) : (
-        <Link to="/" className="block text-sm font-medium underline underline-offset-4">
+        <Link to="/" state={{ from: `/workouts/${w.id}` }} className="block text-sm font-medium underline underline-offset-4">
           {t("interactions.signIn")}
         </Link>
       )}

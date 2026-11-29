@@ -1,4 +1,4 @@
-import { addExercise, expect, tab, test } from "./fixtures";
+import { addExercise, expect, PASSWORD, tab, test } from "./fixtures";
 
 test("friends see each other's workouts once a request is accepted", async ({ page, account: _, friend: bo }) => {
   // Ana logs a workout; by default her friends see it.
@@ -92,7 +92,7 @@ test("a workout can be kept private, and the profile's choice is remembered", as
   expect((await saved).request().postDataJSON().visibility).toBe("private");
 });
 
-test("anyone with the link sees a public workout, signed out", async ({ page, account: _, guest }) => {
+test("anyone with the link sees a public workout, signed out", async ({ page, account, guest }) => {
   await tab(page, "Me").click();
   await page.getByRole("radio", { name: "Everyone" }).click();
   await expect(page.getByText("Anyone with a link to your profile or a workout sees it.")).toBeVisible();
@@ -125,6 +125,11 @@ test("anyone with the link sees a public workout, signed out", async ({ page, ac
   await expect(guest.getByRole("heading", { name: "Ana", level: 1 })).toBeVisible();
   await expect(guest.getByRole("link", { name: /^Open squats/ })).toBeVisible();
   await expect(guest.getByRole("button", { name: "Add friend" })).toHaveCount(0);
+  // Signing in brings her back to the page the link opened.
   await guest.getByRole("link", { name: "Sign in", exact: true }).click();
-  await expect(guest.getByRole("button", { name: "Sign in" })).toBeVisible();
+  await guest.getByLabel("Email").fill(account.email);
+  await guest.getByLabel("Password").fill(PASSWORD);
+  await guest.getByRole("button", { name: "Sign in" }).click();
+  await expect(guest.getByRole("heading", { name: "Ana", level: 1 })).toBeVisible();
+  await expect(guest.getByText("This is you.")).toBeVisible();
 });
