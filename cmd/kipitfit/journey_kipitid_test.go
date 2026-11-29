@@ -251,6 +251,9 @@ func TestJourneyKipitidImport(t *testing.T) {
 	want(t, "cy asks ana", cy.do("PUT", "/api/social/friends/"+anaID, nil, nil), http.StatusOK)
 	subscribe(t, ana, "https://web.push.apple.com/ana")
 	subscribe(t, cy, "https://web.push.apple.com/cy")
+	for _, c := range []*client{ana, cy} {
+		want(t, "private", c.do("PATCH", "/api/me", map[string]any{"visibility": "private"}, nil), http.StatusOK)
+	}
 
 	// Ana and Bo linked to the provider before it was kipitid.
 	k := clienttest.NewKipitid(t, "kipitfit", oidcSecret)
@@ -260,11 +263,18 @@ func TestJourneyKipitidImport(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	for s, name := range map[string]string{"sub-ana": "Ana", "sub-bo": "Bo", "sub-cy": "Cy", "sub-di": "Di"} {
-		k.SetUser(kipitid.User{Subject: s, Name: name, Unit: "kg", Visibility: social.VisibilityFriends})
+	for s, name := range map[string]string{"sub-ana": "Ana K", "sub-bo": "Bo", "sub-cy": "Cy", "sub-di": "Di"} {
+		k.SetUser(kipitid.User{Subject: s, Name: name, Unit: "kg", Visibility: social.VisibilityPublic})
 	}
 	w := connectTo(t, k, alone.restarted(t, withOIDC(k.Provider, false)))
 	w.pull()
+	// Linked before: kipitid takes the account's profile, and no sync made Ana public here.
+	if u, _ := k.User("sub-ana"); u.Name != "Ana" || u.Visibility != social.VisibilityPrivate {
+		t.Errorf("kipitid's ana = %+v", u)
+	}
+	if u, _ := w.app.st.GetUser(ctx, anaID); u.Name != "Ana" || u.Visibility != social.VisibilityPrivate || u.LinkOwed {
+		t.Errorf("ana = %+v", u)
+	}
 	if fs := k.Friendships(); len(fs) != 1 || fs[0].Requester != "sub-ana" || fs[0].Addressee != "sub-bo" || !fs[0].Accepted {
 		t.Fatalf("imported = %+v", fs)
 	}
@@ -284,6 +294,12 @@ func TestJourneyKipitidImport(t *testing.T) {
 	want(t, "link", b.do("POST", kipitid.LinkPath, map[string]string{"password": password}, &linked), http.StatusOK)
 	if linked.ID != cyID {
 		t.Fatalf("linked as %+v", linked)
+	}
+	if u, _ := k.User("sub-cy"); u.Visibility != social.VisibilityPrivate {
+		t.Errorf("kipitid's cy = %+v", u)
+	}
+	if u, _ := w.app.st.GetUser(ctx, cyID); u.Visibility != social.VisibilityPrivate {
+		t.Errorf("cy = %+v", u)
 	}
 	if !slices.ContainsFunc(k.Friendships(), func(f kipitid.Friendship) bool { return f.Requester == "sub-cy" && f.Addressee == "sub-ana" }) {
 		t.Errorf("cy's request didn't reach kipitid: %+v", k.Friendships())

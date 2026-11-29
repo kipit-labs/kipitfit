@@ -3,6 +3,7 @@ package auth
 import (
 	"context"
 	"errors"
+	"fmt"
 
 	"github.com/kipit-labs/kipitfit/internal/domain"
 )
@@ -72,7 +73,7 @@ func (s *Service) link(ctx context.Context, u domain.User, id Identity, by strin
 	}
 	if s.oidc.Kipitid != nil {
 		// kipitid must hold the account's friendships, or nobody could remove them: no link without them.
-		if err := s.oidc.Kipitid.Linked(ctx, u.ID); err != nil {
+		if err := s.finishLink(ctx, u.ID); err != nil {
 			s.log.Warn("kipitid didn't take the friendships of an account linking: not linked", "user", u.ID, "err", err)
 			if err := s.users.UnlinkSubject(ctx, u.ID); err != nil {
 				return domain.User{}, "", err
@@ -90,4 +91,38 @@ func (s *Service) link(ctx context.Context, u domain.User, id Identity, by strin
 	s.log.Info("account linked to the sign-in provider", "user", u.ID, "issuer", s.oidc.Provider, "subject", id.Subject, "by", by)
 	u.Issuer, u.Subject, u.PasswordHash = s.oidc.Provider, id.Subject, ""
 	return s.startOIDCSession(ctx, u, id)
+}
+
+// finishLink sends kipitid the profile of the account id just linked, then its friendships, and settles the link.
+// The profile goes first: kipitid's sync writes kipitid's back here, and the account's own visibility (stricter of
+// the two since the link) must not widen.
+func (s *Service) finishLink(ctx context.Context, id string) error {
+	u, err := s.users.GetUser(ctx, id)
+	if err != nil {
+		return err
+	}
+	change := domain.ProfileChange{Name: &u.Name, Language: &u.Language, Unit: &u.Unit, Visibility: &u.Visibility}
+	if err := s.oidc.Kipitid.UpdateProfile(ctx, id, change); err != nil {
+		return err
+	}
+	if err := s.oidc.Kipitid.Linked(ctx, id); err != nil {
+		return err
+	}
+	return s.users.SettleLink(ctx, id)
+}
+
+// FinishLinks finishes the links kipitid didn't take yet, such as those made before kipitfit knew kipitid, after
+// a first sync brought kipitid's profiles: an account's visibility is the stricter of the two by then.
+func (s *Service) FinishLinks(ctx context.Context) error {
+	owed, err := s.users.OwedLinks(ctx, s.oidc.Provider)
+	if err != nil {
+		return err
+	}
+	var errs []error
+	for _, u := range owed {
+		if err := s.finishLink(ctx, u.ID); err != nil {
+			errs = append(errs, fmt.Errorf("finishing %s's link: %w", u.ID, err))
+		}
+	}
+	return errors.Join(errs...)
 }

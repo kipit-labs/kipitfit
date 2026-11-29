@@ -215,7 +215,28 @@ func (f *fakeUsers) LinkSubject(_ context.Context, id, issuer, subject string) e
 	if err == nil {
 		delete(f.users, other.ID) // the person kipitid's sync made
 	}
-	u.Issuer, u.Subject = issuer, subject
+	u.Issuer, u.Subject, u.LinkOwed = issuer, subject, true
+	f.users[id] = u
+	return nil
+}
+
+func (f *fakeUsers) OwedLinks(_ context.Context, issuer string) ([]domain.User, error) {
+	var out []domain.User
+	for _, u := range f.users {
+		if u.Issuer == issuer && u.LinkOwed && u.Joined() {
+			out = append(out, u)
+		}
+	}
+	slices.SortFunc(out, func(a, b domain.User) int { return strings.Compare(a.ID, b.ID) })
+	return out, nil
+}
+
+func (f *fakeUsers) SettleLink(_ context.Context, id string) error {
+	u, ok := f.users[id]
+	if !ok {
+		return domain.ErrNotFound
+	}
+	u.LinkOwed = false
 	f.users[id] = u
 	return nil
 }
@@ -273,7 +294,8 @@ type fakeKipitid struct {
 	users    *fakeUsers
 	profiles []domain.ProfileChange
 	linked   []string
-	err      error // what the calls answer
+	calls    []string // "profile <user id>", "linked <user id>", in order
+	err      error    // what the calls answer
 }
 
 func (k *fakeKipitid) UpdateProfile(_ context.Context, userID string, p domain.ProfileChange) error {
@@ -281,6 +303,7 @@ func (k *fakeKipitid) UpdateProfile(_ context.Context, userID string, p domain.P
 		return k.err
 	}
 	k.profiles = append(k.profiles, p)
+	k.calls = append(k.calls, "profile "+userID)
 	u := k.users.users[userID]
 	if p.Name != nil {
 		u.Name = *p.Name
@@ -300,6 +323,9 @@ func (k *fakeKipitid) UpdateProfile(_ context.Context, userID string, p domain.P
 
 func (k *fakeKipitid) Linked(_ context.Context, userID string) error {
 	k.linked = append(k.linked, userID)
+	if k.err == nil {
+		k.calls = append(k.calls, "linked "+userID)
+	}
 	return k.err
 }
 

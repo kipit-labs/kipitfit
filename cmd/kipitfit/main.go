@@ -141,7 +141,7 @@ type wired struct {
 }
 
 // connect is kipitid's sync, when cfg's provider is kipitid: its friends' service in place of the app's, and the
-// Kipitid the auth service sends profiles and links to. Run pulls until ctx ends. Nothing when the provider isn't
+// Kipitid the auth service sends profiles and links to. Nothing when the provider isn't
 // kipitid, or there is none; an error when it can't be told, so the app doesn't run on the wrong copy of its friends.
 func connect(ctx context.Context, cfg config.Config, st *sqlite.Store, friendships social.Repo, log *slog.Logger) (*kipitidclient.Puller, domain.Kipitid, error) {
 	if cfg.OIDCIssuer == "" {
@@ -161,7 +161,6 @@ func connect(ctx context.Context, cfg config.Config, st *sqlite.Store, friendshi
 	puller := c.Puller(people, friendships)
 	puller.Log = log
 	log.Info("connected to kipitid: people and friends come from it")
-	go puller.Run(ctx, func(err error) { log.Warn("kipitid sync", "err", err) })
 	return puller, kipitid.Kipitid{Puller: puller}, nil
 }
 
@@ -229,7 +228,20 @@ func wire(ctx context.Context, cfg config.Config, st *sqlite.Store, m domain.Med
 		authSvc.Wait()
 	}}
 	if puller != nil {
-		services.Social, services.Poke, app.sync = puller.Friends(soc), puller.Poke, puller.Sync
+		// A sync, then the links kipitid didn't take yet: they need kipitid's profiles here first.
+		app.sync = func(ctx context.Context) error {
+			if err := puller.Sync(ctx); err != nil {
+				return err
+			}
+			return authSvc.FinishLinks(ctx)
+		}
+		services.Social, services.Poke = puller.Friends(soc), puller.Poke
+		go func() {
+			if err := app.sync(ctx); err != nil && ctx.Err() == nil {
+				log.Warn("kipitid's first sync", "err", err)
+			}
+			puller.Run(ctx, func(err error) { log.Warn("kipitid sync", "err", err) })
+		}()
 	}
 	mux := http.NewServeMux()
 	api := httpdelivery.New(services, cfg, log)

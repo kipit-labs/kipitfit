@@ -3,6 +3,7 @@ package auth
 import (
 	"context"
 	"errors"
+	"slices"
 	"testing"
 
 	"github.com/kipit-labs/kipitid/social"
@@ -240,5 +241,53 @@ func TestMakeAdminRefusesPerson(t *testing.T) {
 	}
 	if users.users[cy.ID].IsAdmin {
 		t.Error("the person is admin")
+	}
+}
+
+// A link sends kipitid the account's profile, then its friendships: the sync, which writes kipitid's profile here,
+// writes the account's own back, and kipitid holds the visibility the account had here.
+func TestLinkSendsProfile(t *testing.T) {
+	ctx := context.Background()
+	c, users, k := newLinkKipitid(t)
+	me, _ := users.GetUserByEmail(ctx, "bo@example.com")
+	me.Language, me.Unit, me.Visibility = "fr", domain.UnitLb, social.VisibilityPrivate
+	users.users[me.ID] = me
+	u, _, err := c.LinkOIDC(ctx, bo, pw)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !slices.Equal(k.calls, []string{"profile " + me.ID, "linked " + me.ID}) {
+		t.Errorf("calls = %v", k.calls)
+	}
+	if p := k.profiles[0]; *p.Name != "Bo" || *p.Language != "fr" || *p.Unit != domain.UnitLb || *p.Visibility != social.VisibilityPrivate {
+		t.Errorf("sent %+v", p)
+	}
+	if u.LinkOwed || users.users[me.ID].LinkOwed {
+		t.Errorf("still owed: %+v", users.users[me.ID])
+	}
+}
+
+// The accounts linked before kipitfit knew kipitid send kipitid their profile and friendships once connected; one
+// kipitid doesn't take stays owed.
+func TestFinishLinks(t *testing.T) {
+	ctx := context.Background()
+	c, users, k := newKipitidService(t)
+	ana, _ := users.CreateUser(ctx, domain.User{Email: "ana@b.c", Name: "Ana", Issuer: "https://id.example.com", Subject: "sub-ana",
+		Visibility: social.VisibilityPrivate, LinkOwed: true})
+	bo, _ := users.CreateUser(ctx, domain.User{Email: "bo@b.c", Name: "Bo", Issuer: "https://id.example.com", Subject: "sub-bo"})
+	if err := c.FinishLinks(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if !slices.Equal(k.calls, []string{"profile " + ana.ID, "linked " + ana.ID}) || *k.profiles[0].Visibility != social.VisibilityPrivate {
+		t.Errorf("calls = %v, %+v", k.calls, k.profiles)
+	}
+	if users.users[ana.ID].LinkOwed || users.users[bo.ID].LinkOwed {
+		t.Errorf("owed: %+v", users.users)
+	}
+
+	cy, _ := users.CreateUser(ctx, domain.User{Email: "cy@b.c", Name: "Cy", Issuer: "https://id.example.com", Subject: "sub-cy", LinkOwed: true})
+	k.err = errors.New("down")
+	if err := c.FinishLinks(ctx); err == nil || !users.users[cy.ID].LinkOwed {
+		t.Errorf("kipitid down = %v, %+v", err, users.users[cy.ID])
 	}
 }

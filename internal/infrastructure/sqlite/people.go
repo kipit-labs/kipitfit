@@ -36,8 +36,14 @@ func (p People) UpsertUser(ctx context.Context, u client.User) error {
 	if row.Visibility == "" {
 		row.Visibility = social.VisibilityFriends
 	}
+	// An account owing kipitid its profile keeps it, its visibility never wider, until kipitid took it.
+	keep := func(col string) string {
+		return col + " = CASE WHEN u.kipitid_owed = 1 THEN u." + col + " ELSE EXCLUDED." + col + " END"
+	}
 	_, err := p.s.db.NewInsert().Model(&row).On("CONFLICT (issuer, subject) DO UPDATE").
-		Set("name = EXCLUDED.name, language = EXCLUDED.language, unit = EXCLUDED.unit, visibility = EXCLUDED.visibility").Exec(ctx)
+		Set(keep("name")).Set(keep("language")).Set(keep("unit")).
+		Set("visibility = CASE WHEN u.kipitid_owed = 1 THEN " + stricter("u.visibility", "EXCLUDED.visibility") +
+			" ELSE EXCLUDED.visibility END").Exec(ctx)
 	return mapErr(err)
 }
 
