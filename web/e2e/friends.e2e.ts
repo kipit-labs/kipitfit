@@ -28,7 +28,7 @@ test("friends see each other's workouts once a request is accepted", async ({ pa
   // Not friends yet: nothing of Ana's shows.
   await bo.goto(new URL(link).pathname);
   await expect(bo.getByRole("heading", { name: "Ana", level: 1 })).toBeVisible();
-  await expect(bo.getByText("Ana shares workouts with friends only.")).toBeVisible();
+  await expect(bo.getByText("Your friend request is waiting for Ana to accept it.")).toBeVisible();
 
   // Ana accepts.
   await page.reload();
@@ -125,7 +125,8 @@ test("anyone with the link sees a public workout, signed out", async ({ page, ac
   await expect(guest.getByRole("heading", { name: "Open squats", level: 1 })).toBeVisible();
   await expect(guest.getByRole("listitem").filter({ hasText: "80 kg × 3" })).toBeVisible();
   await expect(guest.locator('meta[property="og:title"]')).toHaveAttribute("content", "Open squats");
-  await expect(guest.getByRole("button", { name: "0 kudos" })).toBeDisabled();
+  // Signed out, no kudos to give: the count shows once there are some.
+  await expect(guest.getByRole("button", { name: "0 kudos" })).toHaveCount(0);
   await expect(guest.getByLabel("Add a comment")).toHaveCount(0);
   await expect(guest.getByRole("navigation")).toHaveCount(0);
 
