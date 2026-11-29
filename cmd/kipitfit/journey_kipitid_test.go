@@ -407,3 +407,29 @@ func TestKipitidDataNeedsKipitid(t *testing.T) {
 		}
 	}
 }
+
+// The first sync's import keeps who asked: Bo, whose subject sorts after Ana's, asked and Ana accepted.
+func TestJourneyKipitidImportKeepsRequester(t *testing.T) {
+	alone := newTestApp(t, nil)
+	admin := alone.setUp(t)
+	ana := alone.join(t, admin, "ana@kipitfit.test", "Ana")
+	bo := alone.join(t, admin, "bo@kipitfit.test", "Bo")
+	anaID, boID := me(t, ana).ID, me(t, bo).ID
+	want(t, "bo asks ana", bo.do("PUT", "/api/social/friends/"+anaID, nil, nil), http.StatusOK)
+	want(t, "ana accepts", ana.do("PUT", "/api/social/friends/"+boID, nil, nil), http.StatusOK)
+	k := clienttest.NewKipitid(t, "kipitfit", oidcSecret)
+	for id, subject := range map[string]string{anaID: "sub-ana", boID: "sub-bo"} {
+		if err := alone.st.LinkSubject(context.Background(), id, k.URL, subject); err != nil {
+			t.Fatal(err)
+		}
+		k.SetUser(kipitid.User{Subject: subject, Name: subject, Unit: "kg", Visibility: social.VisibilityFriends})
+	}
+	w := connectTo(t, k, alone.restarted(t, withOIDC(k.Provider, false)))
+	w.pull()
+	if fs := k.Friendships(); len(fs) != 1 || fs[0].Requester != "sub-bo" || fs[0].Addressee != "sub-ana" || !fs[0].Accepted {
+		t.Errorf("imported = %+v", fs)
+	}
+	if f, err := w.app.st.GetFriendship(context.Background(), anaID, boID); err != nil || f.RequesterID != boID || !f.Accepted {
+		t.Errorf("here = %+v, %v", f, err)
+	}
+}
