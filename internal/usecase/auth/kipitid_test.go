@@ -363,3 +363,25 @@ func TestLinkHeldPastSignOut(t *testing.T) {
 		t.Errorf("fresh = %v", err)
 	}
 }
+
+// kipitid's groups make the admins at each sign-in: its only admin here may leave kipitfit though members remain,
+// kipitid names the next.
+func TestKipitidAdminLeaves(t *testing.T) {
+	ctx := context.Background()
+	c, users, _ := newKipitidService(t)
+	admin := ana
+	admin.Admin = true
+	me, token, err := c.SignInOIDC(ctx, admin)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := c.SignInOIDC(ctx, Identity{Subject: "sub-cy", Email: "cy@example.com", Name: "Cy"}); err != nil {
+		t.Fatal(err)
+	}
+	if err := c.DeleteMe(ctx, me, token, ""); err != nil {
+		t.Fatalf("leave = %v", err)
+	}
+	if got := users.users[me.ID]; got.Joined() {
+		t.Errorf("after leaving: %+v", got)
+	}
+}

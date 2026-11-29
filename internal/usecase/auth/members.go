@@ -53,7 +53,8 @@ var (
 // DeleteMe deletes me's account and all its data (connected to kipitid, leaves kipitfit: the person stays, with
 // their friendships, not on kipitfit anymore), once me gives the password, or for an account without one, right
 // after signing in again at the provider (sessionToken is the session's). The only admin can't go while others
-// remain: they'd have no one to invite people or make admins.
+// remain: they'd have no one to invite people or make admins. Connected, kipitid's groups make a linked account's
+// admins at each sign-in: kipitid names the next.
 func (s *Service) DeleteMe(ctx context.Context, me domain.User, sessionToken, password string) error {
 	check := s.CheckPassword(me, password)
 	if me.Subject != "" { // its password, if it had one before linking, is no longer its own
@@ -62,7 +63,8 @@ func (s *Service) DeleteMe(ctx context.Context, me domain.User, sessionToken, pa
 	if check != nil {
 		return check
 	}
-	if me.IsAdmin {
+	leaving := s.oidc.Kipitid != nil && me.Subject != ""
+	if me.IsAdmin && !leaving {
 		us, err := s.users.ListUsers(ctx)
 		if err != nil {
 			return err
@@ -80,7 +82,7 @@ func (s *Service) DeleteMe(ctx context.Context, me domain.User, sessionToken, pa
 			return ErrLastAdmin
 		}
 	}
-	if s.oidc.Kipitid != nil && me.Subject != "" {
+	if leaving {
 		// The account is kipitid's, which deletes it everywhere: here, the person leaves kipitfit.
 		return s.users.LeaveUser(ctx, me.ID)
 	}
