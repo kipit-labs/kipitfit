@@ -142,7 +142,7 @@ type wired struct {
 
 // connect is kipitid's sync, when cfg's provider is kipitid: its friends' service in place of the app's, and the
 // Kipitid the auth service sends profiles and links to. Nothing when the provider isn't kipitid, or there is none; an
-// error when it can't be told, or when kipitid's sync wrote the database, so the app doesn't run on the wrong copy of
+// error when it can't be told (waiting for the issuer first), or when kipitid's sync wrote the database, so the app doesn't run on the wrong copy of
 // its friends.
 func connect(ctx context.Context, cfg config.Config, st *sqlite.Store, friendships social.Repo, log *slog.Logger) (*kipitidclient.Puller, domain.Kipitid, error) {
 	people := st.People(cfg.OIDCIssuer)
@@ -158,10 +158,14 @@ func connect(ctx context.Context, cfg config.Config, st *sqlite.Store, friendshi
 	if cfg.OIDCIssuer == "" {
 		return disconnected()
 	}
-	// The sync's own client: the API's signs people in.
-	c := kipitidclient.New(kipitidclient.Config{Issuer: cfg.OIDCIssuer, ClientID: cfg.OIDCClientID, ClientSecret: cfg.OIDCClientSecret,
-		AppURL: cfg.AppURL, SecureCookies: cfg.CookieSecure}, nil)
-	ok, err := c.IsKipitid(ctx)
+	// The sync's own client: the API's signs people in. Each try is a new one: a client gives a failed discovery
+	// again for a while instead of asking.
+	var c *kipitidclient.Client
+	ok, err := waitForIssuer(ctx, func(ctx context.Context) (bool, error) {
+		c = kipitidclient.New(kipitidclient.Config{Issuer: cfg.OIDCIssuer, ClientID: cfg.OIDCClientID, ClientSecret: cfg.OIDCClientSecret,
+			AppURL: cfg.AppURL, SecureCookies: cfg.CookieSecure}, nil)
+		return c.IsKipitid(ctx)
+	}, sleep, log)
 	if err != nil {
 		return nil, nil, fmt.Errorf("can't tell whether the provider is kipitid: %w", err)
 	}
