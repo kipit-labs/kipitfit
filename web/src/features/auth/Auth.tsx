@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { KeyRound } from "lucide-react";
 import { useTranslation } from "react-i18next";
@@ -7,12 +7,14 @@ import { Button } from "@kipit-labs/kipitidy/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@kipit-labs/kipitidy/card";
 import { FloatingInput } from "@kipit-labs/kipitidy/floating-input";
 
-import { api, type AuthState, type User } from "@/lib/api";
+import { api } from "@/lib/api";
 import { authQuery } from "@/lib/auth";
 import { errorMessage } from "@/lib/errors";
 import { isCancelled, passkeysSupported } from "@/lib/webauthn";
 
-function Shell({ title, subtitle, footer, children }: { title: string; subtitle?: string; footer?: ReactNode; children: ReactNode }) {
+import { useSignIn } from "./useSignIn";
+
+export function Shell({ title, subtitle, footer, children }: { title: string; subtitle?: string; footer?: ReactNode; children: ReactNode }) {
   return (
     <div className="flex min-h-svh items-center justify-center bg-muted/40 p-4">
       <div className="w-full max-w-sm space-y-6">
@@ -48,17 +50,7 @@ function Switch({ question, to, link }: { question: string; to: string; link: st
   );
 }
 
-/** A credentials form: signs in with what mutationFn returns. */
-function useSignIn<T>(mutationFn: (v: T) => Promise<User>) {
-  const qc = useQueryClient();
-  return useMutation({
-    meta: { error: false },
-    mutationFn,
-    onSuccess: (user) => qc.setQueryData(authQuery.queryKey, (old?: AuthState) => ({ registrationOpen: false, ...old, setupRequired: false, user })),
-  });
-}
-
-function Form({
+export function Form({
   onSubmit,
   pending,
   error,
@@ -93,7 +85,7 @@ function Form({
   );
 }
 
-function PasswordInput({ value, onChange, isNew }: { value: string; onChange: (v: string) => void; isNew?: boolean }) {
+export function PasswordInput({ value, onChange, isNew }: { value: string; onChange: (v: string) => void; isNew?: boolean }) {
   const { t } = useTranslation();
   return (
     <FloatingInput

@@ -11,6 +11,7 @@ import { socialFetcher } from "@/lib/api";
 import { authQuery } from "@/lib/auth";
 
 import { AcceptInvite, ForgotPassword, Login, Register, ResetPassword, Setup } from "./features/auth/Auth";
+import { LinkAccount } from "./features/auth/LinkAccount";
 import { Layout } from "./features/layout/Layout";
 import { PublicLayout } from "./features/layout/PublicLayout";
 
@@ -78,11 +79,12 @@ export function App() {
   if (pathname === "/reset") return <ResetPassword />;
   if (!user) {
     if (pathname === "/invite") return <AcceptInvite />;
+    if (pathname === "/link-account") return <LinkAccount />;
     if (pathname === "/forgot" && mail) return <ForgotPassword />;
     if (pathname === "/register" && registrationOpen) return <Register />;
     if (publicPage.test(pathname) && !setupRequired) return <PublicLayout />;
     return setupRequired ? <Setup /> : <Login />;
   }
-  if (pathname === "/invite" || pathname === "/register" || pathname === "/forgot") return <Navigate to="/" replace />;
+  if (pathname === "/invite" || pathname === "/register" || pathname === "/forgot" || pathname === "/link-account") return <Navigate to="/" replace />;
   return <Layout />;
 }
