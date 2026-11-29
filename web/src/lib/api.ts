@@ -51,6 +51,9 @@ export type Profile = { user: Person; visibility: Visibility; relation: Relation
 
 export type Connections = { friends: Person[]; incoming: Person[]; outgoing: Person[] };
 
+/** A bar's weight and the plate sizes on hand, in grams, heaviest first. */
+export type Plates = { barG: number; platesG: number[] };
+
 export type User = {
   id: string;
   email: string;
@@ -60,6 +63,8 @@ export type User = {
   language: "" | "en" | "fr";
   unit: Unit;
   visibility: Visibility;
+  /** null: the standard set of the unit. */
+  plates: Plates | null;
   createdAt: string;
 };
 
@@ -250,7 +255,7 @@ export const api = {
   register: (b: { email: string; name: string; password: string }) => send<User>("POST", "/auth/register", b),
   logout: () => send<void>("POST", "/auth/logout"),
   acceptInvite: (b: { token: string; name: string; password: string }) => send<User>("POST", "/invites/accept", b),
-  updateMe: (b: Partial<Pick<User, "name" | "language" | "unit" | "visibility">>) => send<User>("PATCH", "/me", b),
+  updateMe: (b: Partial<Pick<User, "name" | "language" | "unit" | "visibility"> & { plates: Plates }>) => send<User>("PATCH", "/me", b),
   invites: () => request<Invite[]>("/admin/invites"),
   createInvite: (email: string) => send<Invite & { link: string }>("POST", "/admin/invites", { email }),
   deleteInvite: (id: string) => send<void>("DELETE", `/admin/invites/${id}`),

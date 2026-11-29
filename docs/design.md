@@ -186,7 +186,7 @@ seconds. No floats in the database, so 92.5 kg is always 92 500 and conversion t
 
 | Table | Key columns | Notes |
 |---|---|---|
-| `users` | email, password_hash, name, unit (kg\|lb), visibility, language, is_admin, plates_g (JSON) | kipitiny's users + settings for units and plates |
+| `users` | email, password_hash, name, unit (kg\|lb), visibility, language, is_admin, plates (JSON `{barG, platesG}`, NULL for the unit's standard set) | kipitiny's users + settings for units and plates |
 | `sessions`, `invites` | token_hash, user_id / email, expires_at | in the skeleton |
 | `passkeys`, `email_tokens` | as in kipitiny | later |
 | `exercises` | owner_id (NULL = library), slug, name, kind, category, equipment, primary_muscles / secondary_muscles / instructions (JSON), force, level, mechanic | library rows upserted by slug on start when the embedded dataset changes (`meta.exercise_library_version`), never deleted; custom rows per user, archived (`archived_at`) instead of deleted while a routine or workout uses them |
@@ -314,7 +314,9 @@ One PR stack per phase.
    `KIPITFIT_REGISTRATION_ENABLED`, a feed of friends only, a public workout opening signed out with a server-drawn
    PNG card. The card's date is UTC: the server doesn't know the owner's time zone.*
 7. **Import, measurements, tools** — Hevy and Strong CSV import with matching, export, body measurements, plate
-   calculator, warm-up ramp, e1RM calculator. *Body measurements built, with the bodyweight in volume and records.*
+   calculator, warm-up ramp, e1RM calculator. *Body measurements built, with the bodyweight in volume and records.
+   Tools built: plate calculator (from the Tools page and a barbell exercise's menu in a live workout), warm-up ramp
+   (45/70/88 % rounded to four of the smallest plate), e1RM calculator with weights for 1 to 10 reps.*
 8. **PWA polish** — Web Push for rest timer, kudos and comments; wake lock; offline app shell; install prompt.
 
 ## UI kit

@@ -22,6 +22,7 @@ import { Live } from "./features/live/Live";
 import { Measurements } from "./features/measurements/Measurements";
 import { Feed } from "./features/feed/Feed";
 import { Progress } from "./features/progress/Progress";
+import { ToolsPage } from "./features/tools/ToolsPage";
 import { RoutineEditor } from "./features/routines/RoutineEditor";
 import { Workout } from "./features/workout/Workout";
 
@@ -67,6 +68,7 @@ const router = createBrowserRouter([
       { path: "workouts/:id", element: <WorkoutDetail /> },
       { path: "progress", element: <Progress /> },
       { path: "measurements", element: <Measurements /> },
+      { path: "tools", element: <ToolsPage /> },
       { path: "me", element: <Me /> },
       { path: "friends", element: <Friends /> },
       { path: "users/:id", element: <Profile /> },

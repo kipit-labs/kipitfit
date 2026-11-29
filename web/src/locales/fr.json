@@ -375,7 +375,8 @@
     "comment_too_long": "Un commentaire fait au plus {{max}} caractères.",
     "measurement_kind_invalid": "Mesure inconnue.",
     "measurement_value_invalid": "Cette valeur est hors limites.",
-    "measurement_date_invalid": "Une mesure ne peut pas être dans le futur."
+    "measurement_date_invalid": "Une mesure ne peut pas être dans le futur.",
+    "plates_invalid": "Choisissez une barre de 0 à 100 kg et au moins un disque."
   },
   "records": {
     "pr": "Record",
@@ -522,5 +523,28 @@
       "calf_l": "Mollet gauche",
       "calf_r": "Mollet droit"
     }
+  },
+  "tools": {
+    "title": "Outils",
+    "description": "Calcul des disques, échauffement et 1RM.",
+    "plates": "Calcul des disques",
+    "target": "Charge visée",
+    "bar": "Barre : {{bar}}, puis de chaque côté :",
+    "perSide": "Disques de chaque côté",
+    "left": "{{left}} ne peuvent pas être chargés avec vos disques.",
+    "underBar": "Plus léger que la barre ({{bar}}).",
+    "warmup": "Séries d'échauffement",
+    "oneRepMax": "1RM",
+    "weight": "Charge",
+    "reps": "Répétitions",
+    "e1rm": "1RM estimé :",
+    "repMaxes": "Charge par nombre de répétitions",
+    "repsCount_one": "{{count}} rép.",
+    "repsCount_many": "{{count}} rép.",
+    "repsCount_other": "{{count}} rép.",
+    "myPlates": "Votre barre et vos disques",
+    "myPlatesDescription": "Le calcul n'utilise que les disques que vous avez.",
+    "barWeight": "Barre",
+    "sizes": "Disques que vous avez"
   }
 }
