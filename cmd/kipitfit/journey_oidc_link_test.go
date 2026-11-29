@@ -108,7 +108,8 @@ func TestJourneyOIDCLinkPasskey(t *testing.T) {
 	want(t, "the passkey after", passkeySignIn(t, app.client(t), key), http.StatusUnauthorized, "passkey_unknown")
 }
 
-// Guesses at the password of an account to link count against the address, the same limit as failed sign-ins.
+// Guesses at the password of an account to link count against the address, the same limit as failed sign-ins: 4
+// of them and 6 wrong passwords at sign-in reach it (the account's own limit is in oidc_link_test.go).
 func TestJourneyOIDCLinkLimited(t *testing.T) {
 	idp := clienttest.New(t, "kipitfit", oidcSecret)
 	app := newTestAppWith(t, nil, withOIDC(idp, false))
@@ -116,8 +117,12 @@ func TestJourneyOIDCLinkLimited(t *testing.T) {
 	idp.SignIn(&clienttest.User{Subject: "sub-admin", Email: "admin@kipitfit.test"})
 	b := app.browser(t)
 	b.visit(kipitid.StartPath)
-	for range 10 {
+	for range 4 {
 		want(t, "a guess", b.do("POST", kipitid.LinkPath, map[string]string{"password": "not my password"}, nil), http.StatusUnauthorized)
+	}
+	for range 6 {
+		want(t, "a wrong password", b.do("POST", "/api/auth/login", map[string]string{"email": "someone@kipitfit.test", "password": "a guess"}, nil),
+			http.StatusUnauthorized)
 	}
 	want(t, "over the limit", b.do("POST", kipitid.LinkPath, map[string]string{"password": password}, nil), http.StatusTooManyRequests, "too_many_attempts")
 	want(t, "password sign-in", app.client(t).do("POST", "/api/auth/login", map[string]string{"email": "admin@kipitfit.test", "password": password}, nil),
