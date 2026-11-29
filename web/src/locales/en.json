@@ -371,7 +371,8 @@
     "plates_invalid": "Pick a bar of 0 to 100 kg and at least one plate size.",
     "import_format": "This isn't a Hevy or Strong CSV export.",
     "import_empty": "The file has no workouts.",
-    "file_too_large": "The file is over {{max}} MB."
+    "file_too_large": "The file is over {{max}} MB.",
+    "offline": "No connection. Try again when you have signal."
   },
   "records": {
     "pr": "PR",

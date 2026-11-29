@@ -1,0 +1,70 @@
+import { addExercise, expect, test } from "./fixtures";
+
+// Gyms have bad signal: once opened, the installed app opens again without one, with the routines it last saw, and a
+// workout trained offline is saved when the signal comes back.
+test("the app opens and trains with no signal once it has been opened", async ({ page, context, account: _ }) => {
+  await page.goto("/routines/new");
+  await page.getByLabel("Routine name").fill("Leg day");
+  await addExercise(page, "Barbell Squat", "Quadriceps");
+  await page.getByLabel("Weight, set 1").fill("100");
+  await page.getByLabel("Reps, set 1").fill("5");
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByRole("button", { name: "Start routine" })).toBeVisible();
+
+  // The service worker takes this page over, then keeps what the Workout tab shows.
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  await page.goto("/workout");
+  await expect.poll(() => page.evaluate(() => navigator.serviceWorker.controller !== null)).toBe(true);
+  await expect(page.getByRole("link", { name: /^Leg day/ })).toBeVisible();
+
+  await context.setOffline(true);
+  await page.reload();
+  await page.getByRole("button", { name: "Start routine" }).click();
+  await page.getByRole("button", { name: "Set 1 done" }).click();
+  await page.getByRole("button", { name: "Finish" }).click();
+  await page.getByRole("dialog", { name: "Finish workout" }).getByRole("button", { name: "Save workout" }).click();
+  await expect(page.getByText("Not saved yet: will retry when the connection is back.")).toBeVisible();
+
+  await context.setOffline(false);
+  await expect(page.getByText("Workout saved")).toBeVisible();
+});
+
+// At the gym the phone sits on a bench: the screen stays on while a workout runs, and sleeps again after.
+test("the screen stays on during a workout", async ({ page, account: _ }) => {
+  await page.addInitScript(() => {
+    const w = window as unknown as { locks: string[] };
+    w.locks = [];
+    Object.defineProperty(navigator, "wakeLock", {
+      value: {
+        request: async () => {
+          w.locks.push("on");
+          return { release: async () => void w.locks.push("off") };
+        },
+      },
+    });
+  });
+  const locks = () => page.evaluate(() => (window as unknown as { locks: string[] }).locks);
+  await page.goto("/workout");
+  await expect(page.getByRole("button", { name: "Start empty workout" })).toBeVisible();
+  expect(await locks()).toEqual([]);
+  await page.getByRole("button", { name: "Start empty workout" }).click();
+  await expect.poll(locks).toEqual(["on"]);
+  await page.getByRole("button", { name: "Discard workout" }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Discard" }).click();
+  await expect.poll(locks).toEqual(["on", "off"]);
+});
+
+// A shared phone: what one account's pages showed doesn't outlive its sign-out.
+test("signing out forgets the kept data", async ({ page, account: _ }) => {
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  await page.goto("/workout");
+  await expect.poll(() => page.evaluate(() => navigator.serviceWorker.controller !== null)).toBe(true);
+  const kept = () => page.evaluate(async () => (await (await caches.open("api")).keys()).length);
+  await expect.poll(kept).toBeGreaterThan(0);
+  await page.getByRole("link", { name: "Me" }).click();
+  await page.getByRole("button", { name: "Sign out" }).click();
+  await expect(page.getByRole("button", { name: "Sign in" })).toBeVisible();
+  await expect.poll(kept).toBeLessThanOrEqual(1); // the signed-out state the sign-in page just asked for
+  const urls = await page.evaluate(async () => (await (await caches.open("api")).keys()).map((r) => new URL(r.url).pathname));
+  expect(urls.filter((u) => u !== "/api/auth/state")).toEqual([]);
+});

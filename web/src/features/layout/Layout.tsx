@@ -12,6 +12,7 @@ import { formatDuration } from "@/lib/units";
 import { elapsedS, type Live } from "@/features/live/model";
 import { flush, onFinishSaved, useLive } from "@/features/live/store";
 import { useNow } from "@/features/live/useNow";
+import { useWakeLock } from "@/features/live/useWakeLock";
 
 import { RestBar } from "@/features/live/RestBar";
 
@@ -32,6 +33,7 @@ export function Layout() {
   const inProgress = path.startsWith("/measurements");
   const me = useMe();
   const live = useLive(me.id);
+  useWakeLock(!!live && !live.edit); // the phone sits on a bench between sets
   const qc = useQueryClient();
   // Finishes saved offline go out when the app opens and when the signal comes back.
   useEffect(() => {

@@ -169,7 +169,10 @@ web/                 React app, go:embed web/dist
 - TanStack Query for server data, react-router, recharts (through the kit's chart) for charts.
 - react-i18next with `en.json` + `fr.json` (French plurals need `_many`); API errors carry a `code`; tests fail on a
   missing key, as in kipitrek.
-- PWA: manifest, later a service worker for the app shell and a wake lock during a workout.
+- PWA: manifest with PNG icons (maskable and Apple's), a hand-written service worker (`web/public/sw.js`, no
+  build plugin): pages network first, else the last `index.html`; hashed `/assets` from the cache; `GET /api` network
+  first for up to 4 s, else its last answer (cleared on sign-in and sign-out; media and exports left out), else a
+  `503 offline` the app translates. The screen stays on (Wake Lock) while a workout runs.
 - Image `ghcr.io/kipit-labs/kipitfit`, pinned in the homelab ops repo, synced by ArgoCD on k3s.
 - Exercise media in an S3-compatible bucket through `minio-go` (path-style URLs); the homelab's will be the
   cluster-wide RustFS.
@@ -326,6 +329,8 @@ One PR stack per phase.
    (45/70/88 % rounded to four of the smallest plate), e1RM calculator with weights for 1 to 10 reps. Import built: Hevy and Strong CSV, a stateless preview, the
    picks kept for the next import, imported workouts private. Export built: a Hevy CSV and a JSON of everything.*
 8. **PWA polish** — Web Push for rest timer, kudos and comments; wake lock; offline app shell; install prompt.
+   *Offline built: once opened, the app opens with no signal, shows the routines and data it last saw, and trains;
+   the screen stays on during a workout.*
 
 ## UI kit
 

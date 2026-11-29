@@ -95,3 +95,8 @@ createRoot(document.getElementById("root")!).render(
     </ThemeProvider>
   </StrictMode>,
 );
+
+// The service worker keeps the app and its last data for when there's no signal (public/sw.js). Not in `pnpm dev`,
+// where it would serve stale modules.
+// Offline, its update check fails: the installed one goes on.
+if (import.meta.env.PROD && "serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
