@@ -20,7 +20,9 @@ const sessionCookie = "kipitfit_session"
 
 // publicRoutes are reachable without a session.
 var publicRoutes = map[string]bool{
-	"GET /api/health":               true,
+	"GET /api/health": true,
+	// kipitid's poke says only "pull": anyone may send one (client.PokePath).
+	"POST /api/kipitid/poke":        true,
 	"GET /api/auth/state":           true,
 	"POST /api/auth/setup":          true,
 	"POST /api/auth/login":          true,

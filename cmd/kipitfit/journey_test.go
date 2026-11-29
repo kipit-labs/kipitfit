@@ -33,6 +33,8 @@ type testApp struct {
 	wait   func()
 	pushes *fakePush
 	st     *sqlite.Store
+	// sync pulls kipitid's changes, connected to it.
+	sync func(context.Context) error
 }
 
 // fakePush records the pushes the app sends instead of reaching push services; gone endpoints answer as unsubscribed.
@@ -100,17 +102,17 @@ func (a *testApp) restarted(t *testing.T, set func(*config.Config)) *testApp {
 
 func serveStore(t *testing.T, st *sqlite.Store, m domain.MediaStore, set func(*config.Config)) *testApp {
 	t.Helper()
-	ctx := context.Background()
 	cfg := config.Config{SetupToken: setupToken, AppURL: "http://kipitfit.test"}
 	set(&cfg)
 	pushes := &fakePush{gone: map[string]bool{}, rang: make(chan struct{}, 100)}
-	h, c, wait, err := wire(ctx, cfg, st, m, pushes, slog.New(slog.NewTextHandler(io.Discard, nil)))
+	// The test's context: kipitid's sync stops with it.
+	w, err := wire(t.Context(), cfg, st, m, pushes, slog.New(slog.NewTextHandler(io.Discard, nil)))
 	if err != nil {
 		t.Fatal(err)
 	}
-	srv := httptest.NewServer(h)
+	srv := httptest.NewServer(w.handler)
 	t.Cleanup(srv.Close)
-	return &testApp{url: srv.URL, core: c, wait: wait, pushes: pushes, st: st}
+	return &testApp{url: srv.URL, core: w.lib, wait: w.wait, pushes: pushes, st: st, sync: w.sync}
 }
 
 // client is one browser: it keeps its session cookie.

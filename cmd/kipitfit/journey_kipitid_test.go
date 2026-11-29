@@ -1,0 +1,292 @@
+package main
+
+// Connected to kipitid: its people and friendships come from its sync, friend actions and profile changes go to it.
+// clienttest's fake kipitid stands in for it; the client module's own journey runs against kipitid itself.
+
+import (
+	"context"
+	"net/http"
+	"slices"
+	"testing"
+
+	kipitid "github.com/kipit-labs/kipitid/client"
+	"github.com/kipit-labs/kipitid/client/clienttest"
+	"github.com/kipit-labs/kipitid/social"
+)
+
+type world struct {
+	t   *testing.T
+	k   *clienttest.Kipitid
+	app *testApp
+}
+
+// connected serves the app signing in at a fake kipitid with an empty world.
+func connected(t *testing.T) *world {
+	t.Helper()
+	k := clienttest.NewKipitid(t, "kipitfit", oidcSecret)
+	return connectTo(t, k, newTestAppWith(t, nil, withOIDC(k.Provider, false)))
+}
+
+func connectTo(t *testing.T, k *clienttest.Kipitid, app *testApp) *world {
+	t.Helper()
+	if app.sync == nil {
+		t.Fatal("not connected")
+	}
+	k.PokeURL = app.url + kipitid.PokePath
+	return &world{t: t, k: k, app: app}
+}
+
+// person makes someone of kipitid's world.
+func (w *world) person(subject, name string) {
+	w.k.SetUser(kipitid.User{Subject: subject, Name: name, Unit: "kg", Visibility: social.VisibilityFriends})
+}
+
+// signIn makes someone of the world, who signs in to kipitfit in a new browser.
+func (w *world) signIn(subject, name string) *client {
+	w.t.Helper()
+	w.person(subject, name)
+	return w.signInAgain(subject)
+}
+
+// signInAgain signs subject in to kipitfit in a new browser.
+func (w *world) signInAgain(subject string) *client {
+	w.t.Helper()
+	w.k.SignIn(&clienttest.User{Subject: subject, Email: subject + "@kipitfit.test", Name: subject})
+	b := w.app.browser(w.t)
+	if at := b.visit(kipitid.StartPath); at.String() != appURL+"/" {
+		w.t.Fatalf("%s signed in to %s", subject, at)
+	}
+	return b
+}
+
+// pull is kipitid poking the app, and the app done pulling.
+func (w *world) pull() {
+	w.t.Helper()
+	if err := w.k.Poke(); err != nil {
+		w.t.Fatal(err)
+	}
+	if err := w.app.sync(context.Background()); err != nil {
+		w.t.Fatal(err)
+	}
+}
+
+func me(t *testing.T, c *client) user {
+	t.Helper()
+	var u user
+	want(t, "me", c.do("GET", "/api/me", nil, &u), http.StatusOK)
+	return u
+}
+
+type connections struct{ Friends, Incoming, Outgoing []social.Person }
+
+func connectionsOf(t *testing.T, c *client) connections {
+	t.Helper()
+	var cs connections
+	want(t, "connections", c.do("GET", "/api/social/connections", nil, &cs), http.StatusOK)
+	return cs
+}
+
+func names(ps []social.Person) []string {
+	out := make([]string, len(ps))
+	for i, p := range ps {
+		out[i] = p.Name
+	}
+	return out
+}
+
+// Everyone of the world is someone here, signed in or not yet; a friend request and its acceptance go to kipitid and
+// show at once on both sides, and push once, wherever they were made.
+func TestJourneyKipitidFriends(t *testing.T) {
+	w := connected(t)
+	ana, bo := w.signIn("sub-ana", "Ana"), w.signIn("sub-bo", "Bo")
+	subscribe(t, ana, "https://web.push.apple.com/ana")
+	subscribe(t, bo, "https://web.push.apple.com/bo")
+	anaID, boID := me(t, ana).ID, me(t, bo).ID
+
+	// Cy is on kipitid, not on kipitfit: she asks Ana from another app.
+	w.person("sub-cy", "Cy")
+	if err := w.k.Befriend("sub-cy", "sub-ana", false); err != nil {
+		t.Fatal(err)
+	}
+	w.pull()
+	cs := connectionsOf(t, ana)
+	if !slices.Equal(names(cs.Incoming), []string{"Cy"}) {
+		t.Fatalf("ana's = %+v", cs)
+	}
+	var notJoined []string
+	want(t, "not on kipitfit", ana.do("GET", "/api/people/not-joined", nil, &notJoined), http.StatusOK)
+	if !slices.Equal(notJoined, []string{cs.Incoming[0].ID}) {
+		t.Errorf("not joined = %v, want Cy's id", notJoined)
+	}
+	if got := titles(w.app.sentPushes()); !slices.Equal(got, []string{"https://web.push.apple.com/ana Cy wants to be friends"}) {
+		t.Errorf("pushed %v", got)
+	}
+
+	// Ana asks Bo here: kipitid has it, and Bo sees it at once.
+	var rel struct{ Relation string }
+	want(t, "ask bo", ana.do("PUT", "/api/social/friends/"+boID, nil, &rel), http.StatusOK)
+	if rel.Relation != "outgoing" || !slices.Equal(names(connectionsOf(t, bo).Incoming), []string{"Ana"}) {
+		t.Fatalf("asked: %+v, bo's %+v", rel, connectionsOf(t, bo))
+	}
+	want(t, "bo accepts", bo.do("PUT", "/api/social/friends/"+anaID, nil, &rel), http.StatusOK)
+	if rel.Relation != "friends" || !slices.Equal(names(connectionsOf(t, ana).Friends), []string{"Bo"}) {
+		t.Fatalf("accepted: %+v, ana's %+v", rel, connectionsOf(t, ana))
+	}
+	if !slices.ContainsFunc(w.k.Friendships(), func(f kipitid.Friendship) bool {
+		return f.Requester == "sub-ana" && f.Addressee == "sub-bo" && f.Accepted
+	}) {
+		t.Errorf("kipitid's = %+v", w.k.Friendships())
+	}
+	w.pull() // the poke after each write brings nothing new: nothing pushes twice
+	if got := titles(w.app.sentPushes()); !slices.Equal(got, []string{"https://web.push.apple.com/ana Bo accepted your friend request",
+		"https://web.push.apple.com/bo Ana wants to be friends"}) {
+		t.Errorf("pushed %v", got)
+	}
+	want(t, "befriend yourself", ana.do("PUT", "/api/social/friends/"+anaID, nil, nil), http.StatusBadRequest, "self_friend")
+
+	// Ana declines Cy, unfriends Bo: gone on both sides at once.
+	want(t, "decline cy", ana.do("DELETE", "/api/social/friends/"+cs.Incoming[0].ID, nil, nil), http.StatusNoContent)
+	want(t, "unfriend bo", ana.do("DELETE", "/api/social/friends/"+boID, nil, nil), http.StatusNoContent)
+	if got := connectionsOf(t, bo); len(got.Friends)+len(got.Incoming)+len(got.Outgoing) != 0 || len(w.k.Friendships()) != 0 {
+		t.Errorf("bo's = %+v, kipitid's %+v", got, w.k.Friendships())
+	}
+}
+
+// Profile settings kipitid holds go there and come back by the sync, as its changes from elsewhere do; the plates
+// stay kipitfit's.
+func TestJourneyKipitidProfile(t *testing.T) {
+	w := connected(t)
+	ana := w.signIn("sub-ana", "Ana")
+	var u user
+	want(t, "settings", ana.do("PATCH", "/api/me", map[string]any{"name": "Ana B", "unit": "lb", "language": "fr",
+		"plates": map[string]any{"barG": 15000, "platesG": []int{5000}}}, &u), http.StatusOK)
+	if u.Name != "Ana B" || u.Unit != "lb" || u.Language != "fr" {
+		t.Errorf("read back %+v", u)
+	}
+	if k, _ := w.k.User("sub-ana"); k.Name != "Ana B" || k.Unit != "lb" || k.Language != "fr" {
+		t.Errorf("kipitid's = %+v", k)
+	}
+	w.k.SetUser(kipitid.User{Subject: "sub-ana", Name: "Ana C", Language: "en", Unit: "kg", Visibility: social.VisibilityPublic})
+	w.pull()
+	var full struct {
+		user
+		Visibility string
+		Plates     *struct{ BarG int }
+	}
+	want(t, "me", ana.do("GET", "/api/me", nil, &full), http.StatusOK)
+	if full.Name != "Ana C" || full.Unit != "kg" || full.Visibility != "public" || full.Plates == nil || full.Plates.BarG != 15000 {
+		t.Errorf("after kipitid's change: %+v", full)
+	}
+	want(t, "a bad unit", ana.do("PATCH", "/api/me", map[string]any{"unit": "st"}, nil), http.StatusBadRequest, "invalid_unit")
+}
+
+// A sign-out everywhere ends the sessions made before it, a ban all of them; deleting someone at kipitid deletes them
+// here, even when the app only learns it from a snapshot.
+func TestJourneyKipitidSignOutsAndDeletion(t *testing.T) {
+	w := connected(t)
+	ana, bo := w.signIn("sub-ana", "Ana"), w.signIn("sub-bo", "Bo")
+	if err := w.k.Befriend("sub-ana", "sub-bo", true); err != nil {
+		t.Fatal(err)
+	}
+	w.pull()
+
+	w.k.SignOutEverywhere("sub-ana")
+	w.pull()
+	want(t, "ana, signed out everywhere", ana.do("GET", "/api/me", nil, nil), http.StatusUnauthorized, "signed_out")
+	again := w.signInAgain("sub-ana")
+	want(t, "ana, signed in since", again.do("GET", "/api/me", nil, nil), http.StatusOK)
+	w.k.SetUser(kipitid.User{Subject: "sub-ana", Name: "Ana", Unit: "kg", Visibility: social.VisibilityFriends, Banned: true})
+	w.pull()
+	want(t, "ana, banned", again.do("GET", "/api/me", nil, nil), http.StatusUnauthorized, "signed_out")
+
+	// kipitid deletes Bo and is restored from a backup: the app takes a snapshot, which names Bo deleted.
+	w.k.DeleteUser("sub-bo")
+	w.k.NewEpoch()
+	w.pull()
+	want(t, "bo, deleted", bo.do("GET", "/api/me", nil, nil), http.StatusUnauthorized, "signed_out")
+	if _, err := w.app.st.GetUserBySubject(context.Background(), w.k.URL, "sub-bo"); err == nil {
+		t.Error("bo is still here")
+	}
+	if _, err := w.app.st.GetUserBySubject(context.Background(), w.k.URL, "sub-ana"); err != nil {
+		t.Errorf("ana: %v", err)
+	}
+}
+
+// Connected, deleting the account leaves kipitfit: the person stays, with their friendships, not on kipitfit anymore.
+func TestJourneyKipitidLeave(t *testing.T) {
+	w := connected(t)
+	ana, bo := w.signIn("sub-ana", "Ana"), w.signIn("sub-bo", "Bo")
+	anaID := me(t, ana).ID
+	if err := w.k.Befriend("sub-ana", "sub-bo", true); err != nil {
+		t.Fatal(err)
+	}
+	w.pull()
+	want(t, "leave", ana.do("DELETE", "/api/me", map[string]string{"password": ""}, nil), http.StatusNoContent)
+	want(t, "ana, gone", ana.do("GET", "/api/me", nil, nil), http.StatusUnauthorized, "signed_out")
+	var notJoined []string
+	want(t, "not on kipitfit", bo.do("GET", "/api/people/not-joined", nil, &notJoined), http.StatusOK)
+	if !slices.Equal(names(connectionsOf(t, bo).Friends), []string{"Ana"}) || !slices.Equal(notJoined, []string{anaID}) {
+		t.Errorf("bo's = %+v, not joined %v", connectionsOf(t, bo), notJoined)
+	}
+	if _, ok := w.k.User("sub-ana"); !ok {
+		t.Error("kipitid's account is gone")
+	}
+	// She comes back: the same person, on kipitfit again.
+	if got := me(t, w.signInAgain("sub-ana")); got.ID != anaID {
+		t.Errorf("back as %+v", got)
+	}
+}
+
+// An app already linking people to the provider before it was kipitid pushes their friendships on its first sync;
+// one linking later pushes theirs as they link, in the place of the person kipitid's sync had made for them.
+func TestJourneyKipitidImport(t *testing.T) {
+	alone := newTestApp(t, nil)
+	admin := alone.setUp(t)
+	ana := alone.join(t, admin, "ana@kipitfit.test", "Ana")
+	bo := alone.join(t, admin, "bo@kipitfit.test", "Bo")
+	cy := alone.join(t, admin, "cy@kipitfit.test", "Cy")
+	anaID, boID, cyID := me(t, ana).ID, me(t, bo).ID, me(t, cy).ID
+	want(t, "ana asks bo", ana.do("PUT", "/api/social/friends/"+boID, nil, nil), http.StatusOK)
+	want(t, "bo accepts", bo.do("PUT", "/api/social/friends/"+anaID, nil, nil), http.StatusOK)
+	want(t, "cy asks ana", cy.do("PUT", "/api/social/friends/"+anaID, nil, nil), http.StatusOK)
+
+	// Ana and Bo linked to the provider before it was kipitid.
+	k := clienttest.NewKipitid(t, "kipitfit", oidcSecret)
+	ctx := context.Background()
+	for id, subject := range map[string]string{anaID: "sub-ana", boID: "sub-bo"} {
+		if err := alone.st.LinkSubject(ctx, id, k.URL, subject); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for s, name := range map[string]string{"sub-ana": "Ana", "sub-bo": "Bo", "sub-cy": "Cy", "sub-di": "Di"} {
+		k.SetUser(kipitid.User{Subject: s, Name: name, Unit: "kg", Visibility: social.VisibilityFriends})
+	}
+	w := connectTo(t, k, alone.restarted(t, withOIDC(k.Provider, false)))
+	w.pull()
+	if fs := k.Friendships(); len(fs) != 1 || fs[0].Requester != "sub-ana" || fs[0].Addressee != "sub-bo" || !fs[0].Accepted {
+		t.Fatalf("imported = %+v", fs)
+	}
+
+	// Di, on kipitid only, asks Cy's person there, before Cy links.
+	if err := k.Befriend("sub-di", "sub-cy", false); err != nil {
+		t.Fatal(err)
+	}
+	w.pull()
+	k.SignIn(&clienttest.User{Subject: "sub-cy", Email: "cy@kipitfit.test", Name: "Cy"})
+	b := w.app.browser(t)
+	if at := b.visit(kipitid.StartPath); at.String() != appURL+"/link-account" {
+		t.Fatalf("cy landed on %s", at)
+	}
+	var linked user
+	want(t, "link", b.do("POST", kipitid.LinkPath, map[string]string{"password": password}, &linked), http.StatusOK)
+	if linked.ID != cyID {
+		t.Fatalf("linked as %+v", linked)
+	}
+	if !slices.ContainsFunc(k.Friendships(), func(f kipitid.Friendship) bool { return f.Requester == "sub-cy" && f.Addressee == "sub-ana" }) {
+		t.Errorf("cy's request didn't reach kipitid: %+v", k.Friendships())
+	}
+	cs := connectionsOf(t, b)
+	if !slices.Equal(names(cs.Outgoing), []string{"Ana"}) || !slices.Equal(names(cs.Incoming), []string{"Di"}) {
+		t.Errorf("cy's = %+v", cs)
+	}
+}

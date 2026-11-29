@@ -38,6 +38,7 @@ var routeAccess = map[string]access{
 	"DELETE /api/auth/oidc/link":                     public,
 	"POST /api/auth/oidc/link/passkey/begin":         public,
 	"POST /api/auth/oidc/link/passkey":               public,
+	"POST /api/kipitid/poke":                         public,
 	"POST /api/invites/accept":                       public,
 	"GET /api/me":                                    member,
 	"PATCH /api/me":                                  member,
@@ -97,6 +98,7 @@ var routeAccess = map[string]access{
 	"PUT /api/push/rest":                             member,
 	"DELETE /api/push/rest":                          member,
 	"GET /api/social/people/{id}":                    optional,
+	"GET /api/people/not-joined":                     member,
 	"GET /api/users/{id}/workouts":                   optional,
 	"GET /api/stats":                                 member,
 	"GET /api/previous":                              member,
@@ -119,9 +121,10 @@ func path(pattern string) string {
 	return strings.NewReplacer("{id}", "01JDZ0000000000000000000ZZ", "{commentId}", "01JDZ0000000000000000000ZY", "{key...}", "packs/test/1/x.webp").Replace(pattern)
 }
 
-// Signed out, only public and optional routes answer; members are refused admin routes.
+// Signed out, only public and optional routes answer; members are refused admin routes. Connected to kipitid, so
+// its routes are there too.
 func TestRoutesRefuseWhoMayNotCallThem(t *testing.T) {
-	app := newTestAppWith(t, nil, withOIDC(clienttest.New(t, "kipitfit", oidcSecret), false))
+	app := newTestAppWith(t, nil, withOIDC(clienttest.NewKipitid(t, "kipitfit", oidcSecret).Provider, false))
 	adm := app.setUp(t)
 	mem := app.join(t, adm, "member@kipitfit.test", "Member")
 	anon := app.client(t)

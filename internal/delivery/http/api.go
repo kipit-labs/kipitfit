@@ -42,10 +42,13 @@ type Services struct {
 	Push         *push.Service
 	Records      *records.Service
 	Routines     *routines.Service
-	Social       *social.Service
+	// Social is the friends' service: a *social.Service, or connected to kipitid, its client.Friends.
+	Social socialhttp.Service
 	// Interactions are the kudos and comments on workouts.
 	Interactions *social.Interactions
 	Workouts     *workouts.Service
+	// Poke is kipitid's poke, when connected to it: nil otherwise.
+	Poke http.HandlerFunc
 }
 
 // workoutItem is the route kudos and comments hang off.
@@ -96,6 +99,9 @@ func New(s Services, cfg config.Config, log *slog.Logger) *API {
 		mux.HandleFunc("DELETE "+client.LinkPath, a.cancelLink)
 		mux.HandleFunc("POST "+client.LinkPath+"/passkey/begin", a.beginPasskeyLink)
 		mux.HandleFunc("POST "+client.LinkPath+"/passkey", a.passkeyLink)
+	}
+	if s.Poke != nil {
+		mux.HandleFunc("POST "+client.PokePath, s.Poke)
 	}
 	mux.HandleFunc("POST /api/invites/accept", a.acceptInvite)
 	mux.HandleFunc("GET /api/me", a.me)
@@ -148,6 +154,7 @@ func New(s Services, cfg config.Config, log *slog.Logger) *API {
 		return u.ID, u.ID != ""
 	}}
 	socialhttp.Mount(mux, s.Social, so)
+	mux.HandleFunc("GET /api/people/not-joined", a.notJoined)
 	socialhttp.MountItems(mux, workoutItem, s.Interactions, s.Workouts.Item, so)
 	mux.HandleFunc("GET /api/stats", a.stats)
 	mux.HandleFunc("GET /api/previous", a.previous)
@@ -196,6 +203,10 @@ func (a *API) fail(w http.ResponseWriter, err error) {
 		writeError(w, http.StatusNotFound, "not_found", "not found", nil)
 	case errors.Is(err, domain.ErrConflict):
 		writeError(w, http.StatusConflict, "conflict", "already exists", nil)
+	case errors.As(err, new(*client.Error)), errors.As(err, new(*client.APIError)):
+		// kipitid down, or refusing a friend action: try again.
+		a.log.Warn("kipitid didn't take a change", "err", err)
+		writeError(w, http.StatusServiceUnavailable, domain.ErrKipitid.Code, domain.ErrKipitid.Msg, nil)
 	case errors.Is(err, context.Canceled):
 		// The client went away (a reload, a closed tab): nobody reads the answer.
 		a.log.Debug("request canceled", "err", err)
@@ -214,6 +225,8 @@ func status(kind error) int {
 		return http.StatusForbidden
 	case errors.Is(kind, domain.ErrConflict):
 		return http.StatusConflict
+	case errors.Is(kind, domain.ErrUnavailable):
+		return http.StatusServiceUnavailable
 	default:
 		return http.StatusBadRequest
 	}
