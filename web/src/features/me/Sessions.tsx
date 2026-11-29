@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { LogOut } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { Button } from "@kipit-labs/kipitidy/button";
@@ -6,19 +7,15 @@ import { Loading } from "@kipit-labs/kipitidy/loading";
 import { Section } from "@kipit-labs/kipitidy/section";
 
 import { api, type Session } from "@/lib/api";
-import { device } from "@/lib/push";
-import { formatWhen } from "@/lib/units";
+import { deviceLabel } from "@/lib/push";
+import { formatRecent } from "@/lib/units";
 
 /** The browsers I'm signed in on, to sign out one I lost or no longer use. */
 export function Sessions() {
   const { t } = useTranslation();
   const qc = useQueryClient();
   const list = useQuery({ queryKey: ["sessions"], queryFn: api.sessions });
-  const name = (s: Session) => {
-    if (!s.userAgent) return t("me.sessions.unknown");
-    const { browser, os } = device(s.userAgent);
-    return os ? t("me.sessions.device", { browser, os }) : browser;
-  };
+  const name = (s: Session) => deviceLabel(t, s.userAgent);
   const done = (message: string) => {
     toast.success(message);
     void qc.invalidateQueries({ queryKey: ["sessions"] });
@@ -44,13 +41,20 @@ export function Sessions() {
             <li key={s.id} className="flex items-center gap-2 py-2 pr-2 pl-3">
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-medium">{name(s)}</p>
-                <p className="truncate text-xs text-muted-foreground">{t("me.sessions.lastActive", { when: formatWhen(s.lastSeenAt ?? s.createdAt) })}</p>
+                <p className="truncate text-xs text-muted-foreground">{t("me.sessions.lastActive", { when: formatRecent(s.lastSeenAt ?? s.createdAt) })}</p>
               </div>
               {s.current ? (
                 <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-medium">{t("me.sessions.thisDevice")}</span>
               ) : (
-                <Button size="sm" variant="outline" aria-label={`${t("me.signOut")}: ${name(s)}`} disabled={one.isPending} onClick={() => one.mutate(s)}>
-                  {t("me.signOut")}
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  aria-label={`${t("me.signOut")}: ${name(s)}`}
+                  title={t("me.signOut")}
+                  disabled={one.isPending}
+                  onClick={() => one.mutate(s)}
+                >
+                  <LogOut />
                 </Button>
               )}
             </li>

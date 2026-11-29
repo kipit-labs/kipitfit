@@ -1,6 +1,9 @@
-import { describe, expect, it } from "vitest";
+import i18n from "i18next";
+import { afterEach, beforeAll, describe, expect, it } from "vitest";
 
-import { deviceName } from "./push";
+import en from "@/locales/en.json";
+import fr from "@/locales/fr.json";
+import { deviceLabel, deviceName } from "./push";
 
 describe("deviceName", () => {
   it.each([
@@ -11,4 +14,17 @@ describe("deviceName", () => {
     ["Mozilla/5.0 (X11; Linux x86_64; rv:133.0) Gecko/20100101 Firefox/133.0", "Firefox on Linux"],
     ["curl/8", "Browser"],
   ])("%s", (ua, want) => expect(deviceName(ua)).toBe(want));
+});
+
+describe("deviceLabel", () => {
+  beforeAll(() => i18n.init({ lng: "en", resources: { en: { translation: en }, fr: { translation: fr } } }));
+  afterEach(() => i18n.changeLanguage("en"));
+  it("names the device in the UI language, an unknown one too", async () => {
+    const android = "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/131.0 Mobile Safari/537.36";
+    expect(deviceLabel(i18n.t, android)).toBe("Chrome on Android");
+    expect(deviceLabel(i18n.t, "")).toBe("Unknown browser");
+    await i18n.changeLanguage("fr");
+    expect(deviceLabel(i18n.t, android)).toBe("Chrome sur Android");
+    expect(deviceLabel(i18n.t, "curl/8")).toBe("Navigateur");
+  });
 });
