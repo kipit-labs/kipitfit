@@ -419,7 +419,9 @@
     "editing": "Modification : {{title}}",
     "discardEdit": "Annuler les modifications",
     "discardEditTitle": "Annuler les modifications ?",
-    "discardEditDescription": "Vos changements ne seront pas enregistrés."
+    "discardEditDescription": "Vos changements ne seront pas enregistrés.",
+    "summary": "Cette séance",
+    "jumpTo": "Exercices"
   },
   "errors": {
     "generic": "Une erreur est survenue",

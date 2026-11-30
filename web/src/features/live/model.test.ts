@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { ExerciseSummary, Routine } from "@/lib/api";
 
-import { doneSets, editing, elapsedS, hint, previousSet, recordsOf, reduce, start, toWorkout, updatedRoutine, volumeOf, type Live } from "./model";
+import { doneSets, editing, elapsedS, hint, nextRow, previousSet, recordsOf, reduce, start, toWorkout, updatedRoutine, volumeOf, type Live } from "./model";
 import { ulid } from "./ulid";
 
 const ex = (id: string, kind: ExerciseSummary["kind"] = "weight_reps"): ExerciseSummary => ({
@@ -43,6 +43,14 @@ const t0 = 1_700_000_000_000;
 const run = (live: Live, ...actions: Parameters<typeof reduce>[1][]) => actions.reduce(reduce, live);
 
 describe("live workout", () => {
+  it("goes from a set to the next row, on into the next exercise", () => {
+    const l = run(start("id", "u", t0, routine), { type: "removeSet", i: 1, j: 0 });
+    expect(nextRow(l, 0, 0)).toEqual([0, 1]);
+    // The fly has no set left: on to the plank.
+    expect(nextRow(l, 0, 1)).toEqual([2, 0]);
+    expect(nextRow(l, 2, 0)).toBeNull();
+  });
+
   it("starts from a routine with its targets as hints", () => {
     const l = start("id", "u", t0, routine);
     expect(l.exercises.map((e) => e.sets.map((s) => s.type))).toEqual([["warmup", "normal"], ["normal"], ["normal"]]);

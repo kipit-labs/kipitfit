@@ -29,9 +29,13 @@ import { RoutineEditor } from "./features/routines/RoutineEditor";
 import { Routines, Workout } from "./features/workout/Workout";
 import type { PageHandle } from "./features/layout/Layout";
 
-// From md, pages grow to max-w-6xl unless they say otherwise: forms and settings narrower, feeds and lists too.
+// From md, pages grow to max-w-6xl unless they say otherwise: forms and settings narrower, feeds and lists too. From
+// lg some put a second column beside them, a rail or a side panel, and grow with it.
 const form: PageHandle = { width: "max-w-2xl" };
 const list: PageHandle = { width: "max-w-3xl" };
+const formAndRail: PageHandle = { width: "max-w-2xl lg:max-w-5xl" };
+const listAndRail: PageHandle = { width: "max-w-3xl lg:max-w-5xl" };
+const wide: PageHandle = { width: "max-w-3xl lg:max-w-6xl" };
 
 // A 401 anywhere means the session is gone: re-check auth to show the login.
 const onError = (err: Error) => {
@@ -68,19 +72,19 @@ const router = createBrowserRouter([
     ),
     children: [
       { index: true, element: <Home /> },
-      { path: "feed", element: <Feed />, handle: list },
+      { path: "feed", element: <Feed />, handle: listAndRail },
       { path: "workout", element: <Workout />, handle: list },
-      { path: "live", element: <Live />, handle: form },
+      { path: "live", element: <Live />, handle: formAndRail },
       { path: "routines", element: <Routines />, handle: list },
-      { path: "routines/new", element: <RoutineEditor />, handle: form },
-      { path: "routines/:id", element: <RoutineEditor />, handle: form },
+      { path: "routines/new", element: <RoutineEditor />, handle: formAndRail },
+      { path: "routines/:id", element: <RoutineEditor />, handle: formAndRail },
       { path: "exercises", element: <Exercises />, handle: list },
-      { path: "exercises/:id", element: <ExerciseDetail />, handle: list },
-      { path: "history", element: <History />, handle: list },
-      { path: "workouts/:id", element: <WorkoutDetail />, handle: list },
-      { path: "progress", element: <Progress />, handle: list },
-      { path: "measurements", element: <Measurements />, handle: list },
-      { path: "tools", element: <ToolsPage />, handle: form },
+      { path: "exercises/:id", element: <ExerciseDetail />, handle: wide },
+      { path: "history", element: <History />, handle: listAndRail },
+      { path: "workouts/:id", element: <WorkoutDetail />, handle: wide },
+      { path: "progress", element: <Progress />, handle: wide },
+      { path: "measurements", element: <Measurements />, handle: wide },
+      { path: "tools", element: <ToolsPage />, handle: formAndRail },
       { path: "settings", element: <Settings />, handle: { width: "max-w-4xl" } },
       { path: "admin", element: <Admin />, handle: form },
       // Settings and admin were one Me page.

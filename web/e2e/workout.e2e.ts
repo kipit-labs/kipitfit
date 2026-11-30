@@ -109,3 +109,46 @@ test("a discarded workout leaves nothing behind", async ({ page, account: _ }) =
   await page.getByRole("link", { name: /^History/ }).click();
   await expect(page.getByText("No workouts yet")).toBeVisible();
 });
+
+// From a keyboard, as on a spreadsheet: Enter on a set's last field ticks it and goes on to the next row, into the
+// next exercise after the last set. From lg, the rail beside the exercises goes to one, at its next set to do.
+test("Enter on a set's last field ticks it and moves to the next row", async ({ page, account: _, phone }) => {
+  await page.getByRole("button", { name: "Start empty workout" }).click();
+  await addExercise(page, "Barbell Squat", "Quadriceps");
+  await addExercise(page, "Barbell Bench Press - Medium Grip", "Chest");
+  const squat = page.getByRole("table", { name: "Barbell Squat" });
+  const bench = page.getByRole("table", { name: "Barbell Bench Press - Medium Grip" });
+  await page.getByRole("button", { name: "Add set" }).first().click();
+
+  await squat.getByLabel("Weight, set 1").fill("100");
+  await page.keyboard.press("Tab");
+  await expect(squat.getByLabel("Reps, set 1")).toBeFocused();
+  await page.keyboard.type("5");
+  await page.keyboard.press("Enter");
+  await expect(squat.getByRole("button", { name: "Set 1 done" })).toHaveAttribute("aria-pressed", "true");
+  await expect(squat.getByLabel("Weight, set 2")).toBeFocused();
+
+  await page.keyboard.type("105");
+  await page.keyboard.press("Tab");
+  await page.keyboard.type("3");
+  await page.keyboard.press("Enter");
+  await expect(squat.getByRole("button", { name: "Set 2 done" })).toHaveAttribute("aria-pressed", "true");
+  await expect(bench.getByLabel("Weight, set 1")).toBeFocused();
+  // A set missing a value stays as it is, the focus too.
+  await page.keyboard.type("60");
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Enter");
+  await expect(bench.getByRole("button", { name: "Set 1 done" })).toHaveAttribute("aria-pressed", "false");
+  await expect(bench.getByLabel("Reps, set 1")).toBeFocused();
+
+  const rail = page.getByRole("complementary", { name: "This workout" });
+  if (phone) {
+    await expect(rail).toHaveCount(0);
+    return;
+  }
+  await expect(rail.getByRole("button", { name: "Finish" })).toBeVisible();
+  await expect(rail.getByRole("term")).toHaveText(["Duration", "Volume", "Sets"]);
+  await rail.getByRole("button", { name: "Barbell Bench Press - Medium Grip 0/1" }).click();
+  await expect(bench.getByLabel("Weight, set 1")).toBeFocused();
+  await expect(rail.getByRole("button", { name: "Barbell Squat 2/2" })).toBeVisible();
+});
