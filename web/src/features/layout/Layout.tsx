@@ -108,7 +108,8 @@ export function Layout() {
       .map(({ paths, label, ...i }) => ({
         ...i,
         label: t(label),
-        current: under(path, paths),
+        // The page itself is announced as such; a page under it (a workout under History) highlights it as its section.
+        current: path === i.href,
         // On phones a tab stands for its whole group, as the Workout tab did for the history and the library.
         active: under(path, i.tab === false || !phone ? paths : g.items.flatMap((x) => x.paths)),
         ...(i.href === "/friends" && requests > 0 && { badge: requests, badgeLabel: t("friends.requestCount", { count: requests }) }),
@@ -124,7 +125,7 @@ export function Layout() {
       navLabel={t("nav.main")}
       skipLabel={t("nav.skip")}
       collapse="md"
-      // Link, not NavLink: the shell sets aria-current itself, from `current`.
+      // Link, not NavLink: the shell sets aria-current itself, from `current` and `active`.
       renderLink={(item, children) => <Link to={item.href}>{children}</Link>}
       header={
         <span className="flex items-center gap-2 px-1 pt-1 font-heading text-lg font-semibold text-primary">
