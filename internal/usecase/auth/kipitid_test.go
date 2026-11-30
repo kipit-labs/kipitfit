@@ -370,3 +370,17 @@ func TestLinkSaysKipitid(t *testing.T) {
 		}
 	}
 }
+
+// An account the provider makes while it isn't kipitid keeps its own profile, which it owes kipitid should the
+// provider become kipitid; one kipitid makes owes nothing.
+func TestOIDCUserOwesKipitid(t *testing.T) {
+	ctx := context.Background()
+	c, users := newOIDCService(t, true)
+	if u, _, err := c.SignInOIDC(ctx, ana); err != nil || !users.users[u.ID].LinkOwed {
+		t.Errorf("not kipitid = %+v, %v", users.users[u.ID], err)
+	}
+	c, users, _ = newKipitidService(t)
+	if u, _, err := c.SignInOIDC(ctx, ana); err != nil || users.users[u.ID].LinkOwed {
+		t.Errorf("kipitid = %+v, %v", users.users[u.ID], err)
+	}
+}

@@ -89,9 +89,9 @@ func (s *Service) link(ctx context.Context, u domain.User, id Identity, by strin
 	return s.startOIDCSession(ctx, u, id)
 }
 
-// finishLink sends kipitid the friendships of the account id linked and settles the link. Until then the link holds
-// (undone, the friendships it moved onto the account would go stale), and no session starts. The profile is
-// kipitid's: the sync writes it here.
+// finishLink sends kipitid the friendships of the account id linked, pulls kipitid's profile onto it while the link
+// is still owed (so its sync never widens who sees the account's workouts), and settles the link. Until then the
+// link holds (undone, the friendships it moved onto the account would go stale), and no session starts.
 func (s *Service) finishLink(ctx context.Context, id string) error {
 	if err := s.oidc.Kipitid.Linked(ctx, id); err != nil {
 		return err

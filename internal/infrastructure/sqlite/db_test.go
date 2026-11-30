@@ -94,7 +94,7 @@ func TestMigratePeopleKeepsRows(t *testing.T) {
 
 // The links kipitid hasn't settled when the upgrade lands would have sent it their profile: connected to kipitid,
 // their workouts that follow the account's visibility keep it. Settled links, and a database kipitid's sync never
-// wrote (its first snapshot keeps them), stay as they were.
+// wrote, stay as they were; there the accounts the provider made owe kipitid their profile, for its first snapshot.
 func TestMigrateOwedWorkouts(t *testing.T) {
 	ctx := context.Background()
 	for _, connected := range []bool{true, false} {
@@ -103,7 +103,9 @@ func TestMigrateOwedWorkouts(t *testing.T) {
 		qs := []string{
 			"INSERT INTO users (id, email, password_hash, created_at, visibility, issuer, subject, kipitid_owed) VALUES " +
 				"('owed', 'o@b.c', '', '2026-11-01', 'private', 'https://id.example.com', 'sub-o', 1), " +
-				"('settled', 's@b.c', '', '2026-11-01', 'private', 'https://id.example.com', 'sub-s', 0)",
+				"('settled', 's@b.c', '', '2026-11-01', 'private', 'https://id.example.com', 'sub-s', 0), " +
+				"('local', 'l@b.c', 'h', '2026-11-01', 'private', NULL, NULL, 0), " +
+				"('person', NULL, '', '2026-11-01', 'friends', 'https://id.example.com', 'sub-p', 0)",
 			"INSERT INTO workouts (id, user_id, title, started_at, ended_at, volume_g, created_at, updated_at, visibility) VALUES " +
 				"('w1', 'owed', 'W', '2026-11-01', '2026-11-01', 0, '2026-11-01', '2026-11-01', NULL), " +
 				"('w2', 'owed', 'W', '2026-11-01', '2026-11-01', 0, '2026-11-01', '2026-11-01', 'public'), " +
@@ -131,6 +133,18 @@ func TestMigrateOwedWorkouts(t *testing.T) {
 			if err := s.db.QueryRowContext(ctx, "SELECT visibility FROM workouts WHERE id = ?", id).Scan(&got); err != nil || got.String != v {
 				t.Errorf("connected %v, %s: %q, %v; want %q", connected, id, got.String, err, v)
 			}
+		}
+		owed, err := s.OwedLinks(ctx, "https://id.example.com")
+		var got []string
+		for _, u := range owed {
+			got = append(got, u.ID)
+		}
+		wantOwed := []string{"owed"}
+		if !connected { // "settled" is one the provider made before it was kipitid
+			wantOwed = append(wantOwed, "settled")
+		}
+		if err != nil || !slices.Equal(got, wantOwed) {
+			t.Errorf("connected %v, owed = %v, %v", connected, got, err)
 		}
 		_ = s.Close()
 	}

@@ -122,7 +122,7 @@ linked; linking an account later pushes its friendships (the person the sync had
 friendships moving onto the account). A linked account's profile is kipitid's from then on. When kipitid's visibility
 is wider than the account's (or not known yet at the link), the workouts that followed the account's keep it, so the
 link shows them to no one new; same or narrower, they keep following the profile. Linking at another provider leaves
-the profile here. A link kipitid doesn't take holds but signs no one in
+the profile here. An account the provider made while it wasn't kipitid is settled the same way once it is. A link kipitid doesn't take holds but signs no one in
 (`kipitid_failed`): the next sign-in at kipitid finishes it first.
 Friend requests and accepts push to the browsers from the sync, wherever they were made (another app's too), unless
 older than 15 minutes (a snapshot storing old ones again). Deleting the account only leaves kipitfit: everything of
