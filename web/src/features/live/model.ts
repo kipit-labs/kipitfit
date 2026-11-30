@@ -257,6 +257,13 @@ export const recordsOf = (live: Live, i: number, bodyweightG?: number) => {
   return beaten(e.exercise.kind, e.sets, live.bests?.[e.exercise.id], bodyweightG);
 };
 
+/** The set row after set j of exercise i, on into the next exercise; null after the last. */
+export function nextRow(live: Live, i: number, j: number): [number, number] | null {
+  if (j + 1 < live.exercises[i].sets.length) return [i, j + 1];
+  const k = live.exercises.findIndex((e, n) => n > i && e.sets.length > 0);
+  return k < 0 ? null : [k, 0];
+}
+
 export const doneSets = (live: Live) => live.exercises.reduce((n, e) => n + e.sets.filter((s) => s.done).length, 0);
 
 /** The exercises and done sets to save; exercises with none are left out. */

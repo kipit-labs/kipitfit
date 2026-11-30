@@ -411,7 +411,9 @@
     "editing": "Editing {{title}}",
     "discardEdit": "Cancel editing",
     "discardEditTitle": "Cancel editing?",
-    "discardEditDescription": "Your changes won't be saved."
+    "discardEditDescription": "Your changes won't be saved.",
+    "summary": "This workout",
+    "jumpTo": "Exercises"
   },
   "errors": {
     "generic": "Something went wrong",

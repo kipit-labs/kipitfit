@@ -147,7 +147,7 @@ export function LivePanel({ live, resume }: { live: Live; resume: boolean }) {
   );
 }
 
-function RestPanel({ rest }: { rest: Rest }) {
+export function RestPanel({ rest }: { rest: Rest }) {
   const { t } = useTranslation();
   const left = useLeft(rest);
   if (left <= 0) return null;
