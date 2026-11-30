@@ -75,8 +75,9 @@ func (p People) DeleteUser(ctx context.Context, subject string) error {
 }
 
 // RevokeSessions ends the user's sessions from before: with a sid, those signed in from that kipitid session and those
-// that recorded none (from before kipitfit kept it). A sign-out everywhere (no sid) also keeps before for the sign-ins
-// kipitid made earlier, still to start one (one waiting to link, say).
+// that recorded none (from before kipitfit kept it). From before is made here before it, or signed in at kipitid
+// before it (auth_at, kipitid's clock like before): a sign-in held past the sign-out starts a session dated after it.
+// A sign-out everywhere (no sid) also keeps before for the sign-ins kipitid made earlier, still to start one.
 func (p People) RevokeSessions(ctx context.Context, subject, sid string, before time.Time) error {
 	return p.s.db.RunInTx(ctx, nil, func(ctx context.Context, tx bun.Tx) error {
 		if sid == "" {
@@ -88,7 +89,7 @@ func (p People) RevokeSessions(ctx context.Context, subject, sid string, before 
 		}
 		q := tx.NewDelete().Model((*sessionRow)(nil)).
 			Where("user_id IN (SELECT id FROM users WHERE issuer = ? AND subject = ?)", p.issuer, subject).
-			Where("created_at < ?", stamp(before))
+			Where("created_at < ? OR auth_at < ?", stamp(before), stamp(before))
 		if sid != "" {
 			q = q.Where("sid = ? OR sid = ''", sid)
 		}

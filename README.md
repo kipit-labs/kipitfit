@@ -118,9 +118,10 @@ kipitid made are kipitid's: Settings link to its account page ("Profile and acco
 and `PATCH /api/me` refuses them (`profile_at_provider`); plates and notifications stay here. The link opens
 `<issuer>/account?from=<client ID>`, so kipitid's page links back to kipitfit. A ban or a sign-out everywhere at
 kipitid ends the sessions here, and a sign-in kipitid made before it (one waiting to link, say) starts none
-(`sign_in_revoked`); a banned account's sessions are refused until the ban is lifted. Signing out of one kipitid
-session (one browser, or another app) ends only the sessions signed in from it (`sessions.sid`, the ID token's `sid`)
-and those that kept none; the sign-ins from the person's other kipitid sessions still start sessions. A deletion
+(`sign_in_revoked`); a session such a sign-in started anyway (`sessions.auth_at` before it) ends at its next use,
+and a ban's never comes back once it is lifted. Signing out of one kipitid session (one browser, or another app) ends
+only the sessions signed in from it (`sessions.sid`, the ID token's `sid`) and those that kept none, by the time they
+were made here or signed in at kipitid; the sign-ins from the person's other kipitid sessions still start sessions. A deletion
 there deletes the user here. On its first sync kipitfit pushes the friendships between accounts already
 linked; linking an account later pushes its friendships (the person the sync had made for it gives way, their
 friendships moving onto the account). A linked account's profile is kipitid's from then on. When kipitid's visibility

@@ -55,6 +55,35 @@ func TestPeopleRevokeOneKipitidSession(t *testing.T) {
 	}
 }
 
+// A sign-in kipitid made before a sign-out but held until after it (waiting to link, say, or a callback late) starts a
+// session kipitfit dates after it: the sign-out ends it by kipitid's auth time, on kipitid's clock like the sign-out.
+func TestPeopleRevokeHeldSignIn(t *testing.T) {
+	ctx := context.Background()
+	s := newStore(t)
+	p := s.People(idp)
+	ana, _ := s.CreateUser(ctx, domain.User{Email: "ana@b.c", Issuer: idp, Subject: "sub-ana"})
+	signOut := time.Now().Add(-time.Minute)
+	for _, sid := range []string{"sid-phone", ""} {
+		for hash, authAt := range map[string]time.Time{"held": signOut.Add(-time.Hour), "since": time.Now()} {
+			err := s.CreateSession(ctx, domain.Session{TokenHash: hash, UserID: ana.ID, SID: "sid-phone", AuthAt: authAt,
+				IDToken: "eyJ", ExpiresAt: time.Now().Add(time.Hour)})
+			if err != nil {
+				t.Fatal(err)
+			}
+		}
+		if err := p.RevokeSessions(ctx, "sub-ana", sid, signOut); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := s.GetSession(ctx, "held"); !errors.Is(err, domain.ErrNotFound) {
+			t.Errorf("sid %q, held past the sign-out: %v", sid, err)
+		}
+		if _, err := s.GetSession(ctx, "since"); err != nil {
+			t.Errorf("sid %q, signed in since: %v", sid, err)
+		}
+		_ = s.DeleteSession(ctx, "since")
+	}
+}
+
 // kipitid's bans and sign-outs everywhere stay on the user, for the sign-ins kipitid made before them: the last
 // sign-out wins, and a link takes the person's. A user's SessionsRevokedAt is any sign-out, of one kipitid session
 // too: only RevokeSessions keeps one, which knows which it was.

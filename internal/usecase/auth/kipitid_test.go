@@ -280,7 +280,8 @@ func TestFinishLinks(t *testing.T) {
 }
 
 // A sign-in kipitid made before it signed the user out everywhere, or while it bans them, starts no session: one held
-// meanwhile (waiting to link, say) is signed out too. A ban holds in the sessions from before it until it is lifted.
+// meanwhile (waiting to link, say) is signed out too, and so is a session one started anyway. A ban ends the sessions
+// from before it for good: lifting it lets the person sign in again.
 func TestSignInOIDCAfterSignOut(t *testing.T) {
 	ctx := context.Background()
 	c, users, _ := newKipitidService(t)
@@ -296,10 +297,22 @@ func TestSignInOIDCAfterSignOut(t *testing.T) {
 	if _, _, err := c.SignInOIDC(ctx, held); !errors.Is(err, ErrSignInRevoked) {
 		t.Errorf("held past the sign-out = %v", err)
 	}
+	// One that started anyway, its sign-in finished after the sync's revoke ran: it ends at its first use.
+	_ = users.CreateSession(ctx, domain.Session{TokenHash: hashToken("held"), UserID: me.ID, IDToken: "id-token-held",
+		AuthAt: held.AuthTime, ExpiresAt: time.Now().Add(time.Hour)})
+	if _, err := c.Authenticate(ctx, "held", ""); !errors.Is(err, ErrSignedOut) {
+		t.Errorf("a session held past the sign-out = %v", err)
+	}
+	if _, ok := users.sessions[hashToken("held")]; ok {
+		t.Error("the session held past the sign-out is kept")
+	}
 	again := ana
 	again.AuthTime = time.Now().Add(-time.Second)
 	if _, _, err := c.SignInOIDC(ctx, again); err != nil {
 		t.Errorf("after = %v", err)
+	}
+	if _, err := c.Authenticate(ctx, token, ""); err != nil {
+		t.Errorf("a session from after the sign-out = %v", err)
 	}
 	u.Banned = true
 	users.users[me.ID] = u
@@ -311,8 +324,11 @@ func TestSignInOIDCAfterSignOut(t *testing.T) {
 	}
 	u.Banned = false
 	users.users[me.ID] = u
-	if _, err := c.Authenticate(ctx, token, ""); err != nil {
-		t.Errorf("the ban lifted = %v", err)
+	if _, err := c.Authenticate(ctx, token, ""); !errors.Is(err, ErrSignedOut) {
+		t.Errorf("a session from before the ban, lifted = %v", err)
+	}
+	if _, _, err := c.SignInOIDC(ctx, again); err != nil {
+		t.Errorf("signing in, the ban lifted = %v", err)
 	}
 }
 

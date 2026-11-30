@@ -250,7 +250,10 @@ func (s *Service) Authenticate(ctx context.Context, sessionToken, userAgent stri
 	if err == nil && sess.IDToken == "" && (s.oidc.LocalOff || u.Subject != "") {
 		return domain.User{}, ErrSignedOut
 	}
-	if u.Banned { // kipitid's ban, kept by its sync: its revoke misses a session that raced it, and one lifted holds again
+	// kipitid's ban or sign-out everywhere, as its sync kept them, ends a session its revoke missed (a sign-in held past
+	// it): for good, or lifting the ban would bring it back. Refused anyway should the delete fail.
+	if err == nil && u.Subject != "" && sess.IDToken != "" && revoked(u, sess.AuthAt) {
+		_ = s.users.DeleteSession(ctx, sess.TokenHash)
 		return domain.User{}, ErrSignedOut
 	}
 	if u.Subject != "" { // the provider's admin holds for the sign-in it said so at, not every session of the account
