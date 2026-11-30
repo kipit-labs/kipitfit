@@ -98,7 +98,7 @@ function DeleteAfterSignIn({ provider }: { provider: string }) {
         {reauth ? (
           <Button asChild>
             {/* A full-page trip: back on this page, the sign-in is fresh. */}
-            <a href="/api/auth/oidc/start?prompt=login&next=%2Fme">{t("me.signInAgain")}</a>
+            <a href="/api/auth/oidc/start?prompt=login&next=%2Fsettings">{t("me.signInAgain")}</a>
           </Button>
         ) : (
           <Button variant="destructive" loading={remove.isPending} onClick={() => remove.mutate()}>
