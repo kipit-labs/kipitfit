@@ -54,7 +54,7 @@ docker compose up --build
 docker compose logs kipitfit | grep setup_token
 ```
 
-Open http://localhost:8080, paste the setup token and create the admin account. Invite people from **Me → Invites**:
+Open http://localhost:8080, paste the setup token and create the admin account. Invite people from **Admin → Invites**:
 each invite is a link that works once, for 7 days. Set `KIPITFIT_REGISTRATION_ENABLED=true` to let anyone sign up
 too.
 
@@ -142,7 +142,7 @@ In a container, run it in the app's own: `docker compose exec kipitfit /kipitfit
 `kubectl exec deploy/kipitfit -- /kipitfit pack import repdb-free`). It prints the ZIP's SHA-256; running it again
 skips the pictures already uploaded. Routines and workouts keep their history: each moves to the pack exercise with the
 same name and kind, the old library is archived. Respect the pack's licence: RepDB's free tier asks for the credit
-"Exercise data by RepDB (repdb.co)", which kipitfit shows on **Me → About**.
+"Exercise data by RepDB (repdb.co)", which kipitfit shows on **Settings → About**.
 
 ## Architecture
 
