@@ -1,5 +1,5 @@
 import { useInfiniteQuery } from "@tanstack/react-query";
-import { CalendarCheck, Dumbbell, Heart, MessageCircle, SearchX } from "lucide-react";
+import { CalendarCheck, Dumbbell, MessageCircle, SearchX, ThumbsUp } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useParams } from "react-router";
 import { Button } from "@kipit-labs/kipitidy/button";
@@ -88,7 +88,7 @@ function Stats({ workouts, more }: { workouts: LoggedWorkout[]; more: boolean })
   return (
     <div className="mb-6 hidden grid-cols-3 gap-4 lg:grid">
       <StatCard icon={CalendarCheck} label={t("progress.workouts")} value={sum(() => 1)} />
-      <StatCard icon={Heart} label={t("profile.kudos")} value={sum((w) => w.kudos)} />
+      <StatCard icon={ThumbsUp} label={t("profile.kudos")} value={sum((w) => w.kudos)} />
       <StatCard icon={MessageCircle} label={t("profile.comments")} value={sum((w) => w.comments)} />
     </div>
   );

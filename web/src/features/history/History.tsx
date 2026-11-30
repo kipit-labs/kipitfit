@@ -120,7 +120,7 @@ export function Facts({ workout: w, unit }: { workout: LoggedWorkout; unit: Unit
     [t("live.sets"), String(setCount(w))],
   ];
   return (
-    <dl className="mt-3 grid grid-cols-3 gap-2 text-sm">
+    <dl className="mt-3 grid max-w-xl grid-cols-3 gap-2 text-sm">
       {facts.map(([label, value]) => (
         <div key={label}>
           <dt className="text-xs text-muted-foreground">{label}</dt>
