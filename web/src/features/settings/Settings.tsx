@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ChevronRight, FileUp, LogOut, ShieldCheck, Smartphone } from "lucide-react";
+import { FileUp, LogOut, ShieldCheck, Smartphone } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
@@ -72,10 +72,14 @@ export function Settings() {
             </Button>
           </Group>
           <Group id="data">
-            <Card to="/import" icon={FileUp} title={t("import.title")} description={t("import.description")} />
+            <LinkCard asChild icon={FileUp} heading={t("import.title")} description={t("import.description")}>
+              <Link to="/import" />
+            </LinkCard>
             {/* The sidebar has it from md. */}
             {me.isAdmin && (
-              <Card to="/admin" icon={ShieldCheck} title={t("nav.admin")} description={t("admin.description")} className="md:hidden" />
+              <LinkCard asChild icon={ShieldCheck} heading={t("nav.admin")} description={t("admin.description")} className="md:hidden">
+                <Link to="/admin" />
+              </LinkCard>
             )}
             <About />
           </Group>
@@ -95,21 +99,6 @@ function Group({ id, children }: { id: (typeof sections)[number]; children: Reac
     <section id={id} aria-label={t(`settings.${id}`)} className="scroll-mt-6 space-y-4">
       {children}
     </section>
-  );
-}
-
-function Card({ to, icon: Icon, title, description, className }: { to: string; icon: typeof FileUp; title: string; description: string; className?: string }) {
-  return (
-    <LinkCard asChild className={className}>
-      <Link to={to}>
-        <Icon className="size-5 shrink-0 text-muted-foreground" aria-hidden />
-        <span className="min-w-0 flex-1">
-          <span className="block font-medium">{title}</span>
-          <span className="block text-muted-foreground">{description}</span>
-        </span>
-        <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden />
-      </Link>
-    </LinkCard>
   );
 }
 

@@ -20,7 +20,9 @@
     "account": "Account",
     "settings": "Settings",
     "admin": "Admin",
-    "more": "More"
+    "more": "More",
+    "main": "Main",
+    "skip": "Skip to content"
   },
   "settings": {
     "sections": "Sections",

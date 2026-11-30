@@ -22,6 +22,7 @@ import { useIsMobile } from "@kipit-labs/kipitidy/use-mobile";
 import { useConnections } from "@kipit-labs/social";
 
 import { useMe } from "@/lib/auth";
+import { useLg } from "@/lib/media";
 import { routinesQuery } from "@/lib/routines";
 import { flush, onFinishSaved, useLive } from "@/features/live/store";
 import { useWakeLock } from "@/features/live/useWakeLock";
@@ -68,8 +69,9 @@ const groups = [
 const under = (path: string, paths: string[]) => paths.some((p) => path === p || path.startsWith(p + "/"));
 
 /**
- * The signed-in app: a sidebar from md, a bottom tab bar on phones (Workout, Stats, Feed, Settings, the rest under
- * More). The running workout sits in the sidebar's footer, or in one bar over the tabs.
+ * The signed-in app: an icon rail from md, a full sidebar from lg, a bottom tab bar on phones (Workout, Stats, Feed,
+ * Settings, the rest under More). The running workout sits in the sidebar's footer from lg (the live page has its own
+ * rail there), else in one bar at the bottom of the page, over the tabs.
  */
 export function Layout() {
   const { t } = useTranslation();
@@ -79,6 +81,7 @@ export function Layout() {
   useWakeLock(!!live && !live.edit); // the phone sits on a bench between sets
   const qc = useQueryClient();
   const phone = useIsMobile();
+  const lg = useLg();
   const requests = useConnections().data?.incoming.length ?? 0;
   const width = useMatches()
     .map((m) => (m.handle as PageHandle | undefined)?.width)
@@ -105,28 +108,39 @@ export function Layout() {
       .map(({ paths, label, ...i }) => ({
         ...i,
         label: t(label),
+        current: under(path, paths),
         // On phones a tab stands for its whole group, as the Workout tab did for the history and the library.
         active: under(path, i.tab === false || !phone ? paths : g.items.flatMap((x) => x.paths)),
-        badge: i.href === "/friends" && requests > 0 ? requests : undefined,
+        ...(i.href === "/friends" && requests > 0 && { badge: requests, badgeLabel: t("friends.requestCount", { count: requests }) }),
       })),
   }));
   const resume = !!live && path !== "/live";
-  const bar = phone && !!live && (resume || !!live.rest);
+  const panel = !!live && lg && resume;
+  const bar = !!live && !lg && (resume || !!live.rest);
   return (
     <AppShell
       nav={nav}
       moreLabel={t("nav.more")}
+      navLabel={t("nav.main")}
+      skipLabel={t("nav.skip")}
+      collapse="md"
+      // Link, not NavLink: the shell sets aria-current itself, from `current`.
       renderLink={(item, children) => <Link to={item.href}>{children}</Link>}
-      header={<span className="px-2 pt-1 font-heading text-lg font-semibold text-primary">kipitfit</span>}
-      // From md only: on phones the footer would land in More, and the bar over the tabs shows it.
-      footer={live && !phone ? <LivePanel live={live} resume={resume} /> : undefined}
+      header={
+        <span className="flex items-center gap-2 px-1 pt-1 font-heading text-lg font-semibold text-primary">
+          <img src="/icon.svg" alt="" className="size-6 shrink-0" />
+          <span className="group-data-[collapsible=icon]:hidden">kipitfit</span>
+        </span>
+      }
+      // From lg only: the rail would clip it, and on phones it would land in More; the bar at the bottom shows it.
+      footer={panel ? <LivePanel live={live} resume={resume} /> : undefined}
     >
       {live?.rest && <RestClock rest={live.rest} />}
-      <div className={cn("mx-auto w-full flex-1 px-4 pt-[max(1.5rem,env(safe-area-inset-top))] pb-8", width ?? "max-w-6xl", bar && "pb-24")}>
+      <div className={cn("mx-auto w-full flex-1 px-4 pt-[max(1.5rem,env(safe-area-inset-top))] pb-8", width ?? "max-w-6xl")}>
         <Outlet />
       </div>
       {bar && (
-        <div className="fixed inset-x-0 bottom-(--tab-bar-height) z-30">
+        <div className="sticky bottom-(--tab-bar-height) z-30">
           <LiveBar live={live} resume={resume} />
         </div>
       )}

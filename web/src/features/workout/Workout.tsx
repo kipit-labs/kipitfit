@@ -3,7 +3,6 @@ import {
   ArrowDown,
   ArrowUp,
   ChevronDown,
-  ChevronRight,
   ClipboardList,
   Calculator,
   CloudAlert,
@@ -33,7 +32,6 @@ import {
   DropdownMenuTrigger,
 } from "@kipit-labs/kipitidy/dropdown-menu";
 import { EmptyState } from "@kipit-labs/kipitidy/empty-state";
-import { IconTile } from "@kipit-labs/kipitidy/icon-tile";
 import { LinkCard } from "@kipit-labs/kipitidy/link-card";
 import { Loading } from "@kipit-labs/kipitidy/loading";
 import { PageHeader } from "@kipit-labs/kipitidy/page-header";
@@ -74,9 +72,15 @@ export function Workout() {
 
       {/* From md the sidebar has them. */}
       <div className="mt-8 space-y-3 md:hidden">
-        <Card to="/history" icon={History} title={t("workout.history")} description={t("workout.historyDescription")} />
-        <Card to="/exercises" icon={Library} title={t("workout.library")} description={t("workout.libraryDescription")} />
-        <Card to="/tools" icon={Calculator} title={t("tools.title")} description={t("tools.description")} />
+        <LinkCard asChild icon={History} heading={t("workout.history")} description={t("workout.historyDescription")}>
+          <Link to="/history" />
+        </LinkCard>
+        <LinkCard asChild icon={Library} heading={t("workout.library")} description={t("workout.libraryDescription")}>
+          <Link to="/exercises" />
+        </LinkCard>
+        <LinkCard asChild icon={Calculator} heading={t("tools.title")} description={t("tools.description")}>
+          <Link to="/tools" />
+        </LinkCard>
       </div>
     </>
   );
@@ -92,21 +96,6 @@ export function Routines() {
       {startDialog}
       <RoutineList begin={begin} />
     </>
-  );
-}
-
-function Card({ to, icon, title, description }: { to: string; icon: typeof History; title: string; description: string }) {
-  return (
-    <LinkCard asChild>
-      <Link to={to}>
-        <IconTile icon={icon} />
-        <div className="min-w-0 flex-1">
-          <p className="text-base font-medium">{title}</p>
-          <p className="text-muted-foreground">{description}</p>
-        </div>
-        <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden />
-      </Link>
-    </LinkCard>
   );
 }
 

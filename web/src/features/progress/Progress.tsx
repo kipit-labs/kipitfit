@@ -35,15 +35,8 @@ export function Progress() {
     <>
       <PageHeader title={t("nav.stats")} className="mb-6" />
       {/* From md the sidebar has it. */}
-      <LinkCard asChild className="mb-4 md:hidden">
-        <Link to="/measurements">
-          <Ruler className="size-5 shrink-0 text-muted-foreground" aria-hidden />
-          <span className="min-w-0 flex-1">
-            <span className="block font-medium">{t("body.title")}</span>
-            <span className="block text-muted-foreground">{t("body.description")}</span>
-          </span>
-          <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden />
-        </Link>
+      <LinkCard asChild icon={Ruler} heading={t("body.title")} description={t("body.description")} className="mb-4 md:hidden">
+        <Link to="/measurements" />
       </LinkCard>
       {stats.isPending ? (
         <Loading className="py-12" />

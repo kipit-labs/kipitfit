@@ -1,6 +1,6 @@
-import { addExercise, expect, navTo, PASSWORD, tab, tabBar, test } from "./fixtures";
+import { addExercise, expect, mainNav, navTo, PASSWORD, tab, test } from "./fixtures";
 
-test("friends see each other's workouts once a request is accepted", async ({ page, account: _, friend: bo }) => {
+test("friends see each other's workouts once a request is accepted", async ({ page, account: _, friend: bo, phone }) => {
   // Ana logs a workout; by default her friends see it.
   await page.getByRole("button", { name: "Start empty workout" }).click();
   await addExercise(page, "Barbell Squat", "Quadriceps");
@@ -28,8 +28,9 @@ test("friends see each other's workouts once a request is accepted", async ({ pa
   await expect(bo.getByRole("heading", { name: "Ana", level: 1 })).toBeVisible();
   await expect(bo.getByText("Your friend request is waiting for Ana to accept it.")).toBeVisible();
 
-  // Ana accepts.
+  // Ana accepts; the nav's Friends link counts the request, for screen readers too (on phones it is under More).
   await page.reload();
+  if (!phone) await expect(mainNav(page).getByRole("link", { name: "Friends (1 request)", exact: true })).toBeVisible();
   await page.getByRole("list", { name: "Requests" }).getByRole("button", { name: "Accept" }).click();
   await expect(page.getByRole("list", { name: "1 friend" })).toContainText("Bo");
 
@@ -126,7 +127,7 @@ test("anyone with the link sees a public workout, signed out", async ({ page, ac
   // Signed out, no kudos to give: the count shows once there are some.
   await expect(guest.getByRole("button", { name: "0 kudos" })).toHaveCount(0);
   await expect(guest.getByLabel("Add a comment")).toHaveCount(0);
-  await expect(tabBar(guest)).toHaveCount(0);
+  await expect(mainNav(guest)).toHaveCount(0);
 
   // Her profile shows it too, without friend buttons; signing in is one tap away.
   await guest.getByRole("main").getByRole("link", { name: "Ana", exact: true }).click();
