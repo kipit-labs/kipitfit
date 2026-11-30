@@ -83,7 +83,9 @@
     "addFriends": "Ajouter des amis",
     "moreExercises_one": "+{{count}} autre exercice",
     "moreExercises_many": "+{{count}} autres exercices",
-    "moreExercises_other": "+{{count}} autres exercices"
+    "moreExercises_other": "+{{count}} autres exercices",
+    "aside": "Votre semaine et vos amis",
+    "allFriends": "Tous"
   },
   "workout": {
     "library": "Bibliothèque d'exercices",
@@ -578,7 +580,9 @@
   },
   "profile": {
     "workouts": "Séances",
-    "emptyTitle": "Aucune séance à afficher"
+    "emptyTitle": "Aucune séance à afficher",
+    "kudos": "Bravos",
+    "comments": "Commentaires"
   },
   "interactions": {
     "commentCount_one": "{{count}} commentaire",
@@ -613,7 +617,9 @@
       "thigh_r": "Cuisse droite",
       "calf_l": "Mollet gauche",
       "calf_r": "Mollet droit"
-    }
+    },
+    "change": "Écart",
+    "valueColumn": "Valeur"
   },
   "tools": {
     "title": "Outils",

@@ -12,13 +12,15 @@ import { FloatingSelect } from "@kipit-labs/kipitidy/floating-select";
 import { Loading } from "@kipit-labs/kipitidy/loading";
 import { PageHeader } from "@kipit-labs/kipitidy/page-header";
 import { Section } from "@kipit-labs/kipitidy/section";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@kipit-labs/kipitidy/table";
 
 import { api, type MeasureKind, type Measurement, type Unit } from "@/lib/api";
 import { useMe } from "@/lib/auth";
 import { errorMessage } from "@/lib/errors";
+import { useLg } from "@/lib/media";
 import { formatMeasure, measureIn, measureKinds, measurementsQuery, measureUnit, parseMeasure } from "@/lib/measurements";
+import { formatNumber } from "@/lib/units";
 import { currentLanguage } from "@/i18n";
-
 
 const shortDate = (iso: string) => new Date(iso).toLocaleDateString(currentLanguage(), { day: "numeric", month: "short" });
 const longDate = (iso: string) => new Date(iso).toLocaleDateString(currentLanguage(), { dateStyle: "medium" });
@@ -43,26 +45,35 @@ export function Measurements() {
         }
         className="mb-6"
       />
-      <div className="space-y-4">
-        <FloatingSelect
-          label={t("body.kind")}
-          value={kind}
-          onValueChange={(v) => setKind(v as MeasureKind)}
-          options={measureKinds.map((k) => ({ value: k, label: t(`body.kinds.${k}`) }))}
-        />
-        <AddForm kind={kind} unit={unit} />
-        {list.isPending ? (
-          <Loading className="py-12" />
-        ) : list.isError ? (
-          <EmptyState icon={SearchX} title={errorMessage(list.error)} action={<Button onClick={() => list.refetch()}>{t("common.retry")}</Button>} />
-        ) : values.length === 0 ? (
-          <EmptyState icon={Ruler} title={t("body.emptyTitle")} description={t("body.emptyDescription")} />
-        ) : (
-          <>
-            {values.length > 1 && <Chart kind={kind} values={values} unit={unit} />}
-            <History kind={kind} values={values} unit={unit} />
-          </>
-        )}
+      {/* From lg the chart and the history take the page, what to log sits on the right. */}
+      <div className="space-y-4 lg:grid lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start lg:gap-6 lg:space-y-0">
+        <div className="space-y-4 lg:sticky lg:top-6 lg:order-2">
+          <FloatingSelect
+            label={t("body.kind")}
+            value={kind}
+            onValueChange={(v) => setKind(v as MeasureKind)}
+            options={measureKinds.map((k) => ({ value: k, label: t(`body.kinds.${k}`) }))}
+          />
+          <AddForm kind={kind} unit={unit} />
+        </div>
+        <div className="min-w-0 space-y-4">
+          {list.isPending ? (
+            <Loading className="py-12" />
+          ) : list.isError ? (
+            <EmptyState
+              icon={SearchX}
+              title={errorMessage(list.error)}
+              action={<Button onClick={() => list.refetch()}>{t("common.retry")}</Button>}
+            />
+          ) : values.length === 0 ? (
+            <EmptyState icon={Ruler} title={t("body.emptyTitle")} description={t("body.emptyDescription")} />
+          ) : (
+            <>
+              {values.length > 1 && <Chart kind={kind} values={values} unit={unit} />}
+              <History kind={kind} values={values} unit={unit} />
+            </>
+          )}
+        </div>
       </div>
     </>
   );
@@ -124,7 +135,7 @@ function Chart({ kind, values, unit }: { kind: MeasureKind; values: Measurement[
     <Section>
       <ChartContainer
         config={{ value: { label: t(`body.kinds.${kind}`), color: "var(--primary)" } }}
-        className="aspect-auto h-48 w-full"
+        className="aspect-auto h-48 w-full lg:h-80"
         role="img"
         aria-label={t("body.chart", { kind: t(`body.kinds.${kind}`) })}
       >
@@ -153,6 +164,7 @@ function Chart({ kind, values, unit }: { kind: MeasureKind; values: Measurement[
 
 function History({ kind, values, unit }: { kind: MeasureKind; values: Measurement[]; unit: Unit }) {
   const { t } = useTranslation();
+  const lg = useLg();
   const qc = useQueryClient();
   const remove = useMutation({
     meta: { error: t("body.deleteFailed") },
@@ -160,25 +172,69 @@ function History({ kind, values, unit }: { kind: MeasureKind; values: Measuremen
     onSuccess: () => void qc.invalidateQueries({ queryKey: ["measurements"] }),
   });
   const u = measureUnit(kind, unit);
+  const newest = [...values].reverse();
+  const del = (m: Measurement) => (
+    <Button
+      variant="ghost"
+      size="icon-sm"
+      aria-label={t("body.delete")}
+      title={t("body.delete")}
+      loading={remove.isPending && remove.variables === m.id}
+      onClick={() => remove.mutate(m.id)}
+    >
+      <Trash2 />
+    </Button>
+  );
+  // From lg a table, with the change since the value before.
+  if (lg)
+    return (
+      <Section title={t("body.history")}>
+        <Table aria-label={t("body.history")}>
+          <TableHeader>
+            <TableRow>
+              <TableHead>{t("body.date")}</TableHead>
+              <TableHead className="text-right">{t("body.valueColumn")}</TableHead>
+              <TableHead className="text-right">{t("body.change")}</TableHead>
+              <TableHead>
+                <span className="sr-only">{t("body.delete")}</span>
+              </TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {newest.map((m, i) => {
+              const before = newest[i + 1];
+              return (
+                <TableRow key={m.id}>
+                  <TableCell className="text-muted-foreground">{longDate(m.measuredAt)}</TableCell>
+                  <TableCell className="text-right font-medium tabular-nums">
+                    {formatMeasure(kind, m.value, unit)} {u}
+                  </TableCell>
+                  <TableCell className="text-right text-muted-foreground tabular-nums">
+                    {before
+                      ? formatNumber(measureIn(kind, m.value, unit) - measureIn(kind, before.value, unit), {
+                          maximumFractionDigits: 1,
+                          signDisplay: "exceptZero",
+                        })
+                      : "—"}
+                  </TableCell>
+                  <TableCell className="w-10 text-right">{del(m)}</TableCell>
+                </TableRow>
+              );
+            })}
+          </TableBody>
+        </Table>
+      </Section>
+    );
   return (
     <Section title={t("body.history")}>
       <ul className="divide-y" aria-label={t("body.history")}>
-        {[...values].reverse().map((m) => (
+        {newest.map((m) => (
           <li key={m.id} className="flex items-center gap-3 py-2 text-sm">
             <span className="flex-1 text-muted-foreground">{longDate(m.measuredAt)}</span>
             <span className="font-medium tabular-nums">
               {formatMeasure(kind, m.value, unit)} {u}
             </span>
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              aria-label={t("body.delete")}
-              title={t("body.delete")}
-              loading={remove.isPending && remove.variables === m.id}
-              onClick={() => remove.mutate(m.id)}
-            >
-              <Trash2 />
-            </Button>
+            {del(m)}
           </li>
         ))}
       </ul>

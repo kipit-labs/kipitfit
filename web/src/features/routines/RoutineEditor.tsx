@@ -7,13 +7,7 @@ import { toast } from "sonner";
 import { cn } from "cn";
 import { Button } from "@kipit-labs/kipitidy/button";
 import { ConfirmDialog } from "@kipit-labs/kipitidy/confirm-dialog";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@kipit-labs/kipitidy/dropdown-menu";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@kipit-labs/kipitidy/dropdown-menu";
 import { EmptyState } from "@kipit-labs/kipitidy/empty-state";
 import { FloatingInput } from "@kipit-labs/kipitidy/floating-input";
 import { FloatingSelect } from "@kipit-labs/kipitidy/floating-select";
@@ -92,8 +86,7 @@ function Editor({ routine, folders }: { routine?: Routine; folders: Folder[] }) 
     },
   });
   const setExercises = (f: (l: Item[]) => Item[]) => setDraft((d) => ({ ...d, exercises: f(d.exercises) }));
-  const change = (i: number, patch: Partial<Item>) =>
-    setExercises((l) => l.map((e, j) => (j === i ? { ...e, ...patch } : e)));
+  const change = (i: number, patch: Partial<Item>) => setExercises((l) => l.map((e, j) => (j === i ? { ...e, ...patch } : e)));
 
   return (
     <>
@@ -113,63 +106,64 @@ function Editor({ routine, folders }: { routine?: Routine; folders: Folder[] }) 
             {t("common.save")}
           </Button>
         </div>
-        <div className="space-y-3">
-          <FloatingInput
-            label={t("routines.name")}
-            required
-            maxLength={100}
-            autoComplete="off"
-            value={draft.name}
-            onChange={(e) => setDraft({ ...draft, name: e.target.value })}
-          />
-          {folders.length > 0 && (
-            <FloatingSelect
-              label={t("routines.folder")}
-              value={draft.folderId ?? noFolder}
-              onValueChange={(v) => setDraft({ ...draft, folderId: v === noFolder ? undefined : v })}
-              options={[{ value: noFolder, label: t("routines.noFolder") }, ...folders.map((f) => ({ value: f.id, label: f.name }))]}
+        {/* From lg the routine's own fields stay on the left while its exercises scroll by on the right. */}
+        <div className="lg:grid lg:grid-cols-[18rem_minmax(0,1fr)] lg:items-start lg:gap-8">
+          <div className="space-y-3 lg:sticky lg:top-16">
+            <FloatingInput
+              label={t("routines.name")}
+              required
+              maxLength={100}
+              autoComplete="off"
+              value={draft.name}
+              onChange={(e) => setDraft({ ...draft, name: e.target.value })}
             />
-          )}
-          <FloatingTextarea
-            label={t("routines.notes")}
-            maxLength={1000}
-            value={draft.notes}
-            onChange={(e) => setDraft({ ...draft, notes: e.target.value })}
-          />
-        </div>
+            {folders.length > 0 && (
+              <FloatingSelect
+                label={t("routines.folder")}
+                value={draft.folderId ?? noFolder}
+                onValueChange={(v) => setDraft({ ...draft, folderId: v === noFolder ? undefined : v })}
+                options={[{ value: noFolder, label: t("routines.noFolder") }, ...folders.map((f) => ({ value: f.id, label: f.name }))]}
+              />
+            )}
+            <FloatingTextarea
+              label={t("routines.notes")}
+              maxLength={1000}
+              value={draft.notes}
+              onChange={(e) => setDraft({ ...draft, notes: e.target.value })}
+            />
+          </div>
 
-        <ol className="mt-6">
-          {draft.exercises.map((e, i) => (
-            <ExerciseCard
-              key={e.key}
-              item={e}
-              first={i === 0}
-              last={i === draft.exercises.length - 1}
-              joinedAbove={!!e.superset && draft.exercises[i - 1]?.superset === e.superset}
-            joinedBelow={!!e.superset && draft.exercises[i + 1]?.superset === e.superset}
-              onChange={(patch) => change(i, patch)}
-              onMove={(by) => setExercises((l) => relabel(move(l, i, by)))}
-              onSuperset={() => setExercises((l) => (e.superset ? leaveSuperset(l, i) : supersetWithNext(l, i)))}
-              onRemove={() => setExercises((l) => relabel(l.filter((_, j) => j !== i)))}
-            />
-          ))}
-        </ol>
-        {draft.exercises.length === 0 && (
-          <p className="py-8 text-center text-sm text-muted-foreground">{t("routines.noExercises")}</p>
-        )}
-        <Button type="button" variant="outline" size="lg" className="mt-3 w-full" onClick={() => setPicking(true)}>
-          <Plus data-icon="inline-start" />
-          {t("routines.addExercises")}
-        </Button>
+          <div className="min-w-0">
+            <ol className="mt-6 lg:mt-0 lg:[&>li:first-child]:mt-0">
+              {draft.exercises.map((e, i) => (
+                <ExerciseCard
+                  key={e.key}
+                  item={e}
+                  first={i === 0}
+                  last={i === draft.exercises.length - 1}
+                  joinedAbove={!!e.superset && draft.exercises[i - 1]?.superset === e.superset}
+                  joinedBelow={!!e.superset && draft.exercises[i + 1]?.superset === e.superset}
+                  onChange={(patch) => change(i, patch)}
+                  onMove={(by) => setExercises((l) => relabel(move(l, i, by)))}
+                  onSuperset={() => setExercises((l) => (e.superset ? leaveSuperset(l, i) : supersetWithNext(l, i)))}
+                  onRemove={() => setExercises((l) => relabel(l.filter((_, j) => j !== i)))}
+                />
+              ))}
+            </ol>
+            {draft.exercises.length === 0 && <p className="py-8 text-center text-sm text-muted-foreground">{t("routines.noExercises")}</p>}
+            <Button type="button" variant="outline" size="lg" className="mt-3 w-full" onClick={() => setPicking(true)}>
+              <Plus data-icon="inline-start" />
+              {t("routines.addExercises")}
+            </Button>
+          </div>
+        </div>
         <ExercisePicker
           open={picking}
           onOpenChange={setPicking}
           onPick={(exs) =>
             setExercises((l) => [
               ...l,
-              ...exs.map((ex) =>
-                item({ exerciseId: ex.id, exercise: ex, restS: null, notes: "", sets: [{ type: "normal" }] }),
-              ),
+              ...exs.map((ex) => item({ exerciseId: ex.id, exercise: ex, restS: null, notes: "", sets: [{ type: "normal" }] })),
             ])
           }
         />
@@ -178,7 +172,7 @@ function Editor({ routine, folders }: { routine?: Routine; folders: Folder[] }) 
       {routine && (
         <ConfirmDialog
           trigger={
-            <Button type="button" variant="ghost" className="mt-6 w-full text-destructive" loading={remove.isPending}>
+            <Button type="button" variant="ghost" className="mt-6 w-full text-destructive lg:ml-auto lg:flex lg:w-auto" loading={remove.isPending}>
               <Trash2 data-icon="inline-start" />
               {t("routines.delete")}
             </Button>
@@ -223,8 +217,7 @@ function ExerciseCard({
     e.sets.map((s) => s.type),
     { normal: "", warmup: t("sets.letters.warmup"), drop: t("sets.letters.drop"), failure: t("sets.letters.failure") },
   );
-  const setSet = (i: number, patch: Partial<RoutineSet>) =>
-    onChange({ sets: e.sets.map((s, j) => (j === i ? { ...s, ...patch } : s)) });
+  const setSet = (i: number, patch: Partial<RoutineSet>) => onChange({ sets: e.sets.map((s, j) => (j === i ? { ...s, ...patch } : s)) });
   const cols = cn("grid items-center gap-2", f.weight || f.distance ? "grid-cols-[2.25rem_1fr_1fr_2rem]" : "grid-cols-[2.25rem_1fr_2rem]");
   return (
     <li
@@ -238,9 +231,7 @@ function ExerciseCard({
     >
       <div className="flex items-center gap-2">
         <div className="min-w-0 flex-1">
-          {e.superset && !joinedAbove && (
-            <p className="text-xs font-semibold text-primary">{t("routines.superset", { letter: e.superset })}</p>
-          )}
+          {e.superset && !joinedAbove && <p className="text-xs font-semibold text-primary">{t("routines.superset", { letter: e.superset })}</p>}
           <p className="truncate font-medium">
             {exerciseName(e.exercise)}
             {e.exercise.archived && <span className="ml-2 text-xs font-normal text-muted-foreground">{t("exercises.archived")}</span>}

@@ -95,7 +95,8 @@ export function OneRepMax() {
 export function Tools() {
   const { t } = useTranslation();
   return (
-    <div className="space-y-4">
+    // From lg its cards join the Tools page's grid.
+    <div className="space-y-4 lg:contents">
       <Section title={t("tools.plates")}>
         <PlateCalculator />
       </Section>
