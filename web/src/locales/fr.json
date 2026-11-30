@@ -20,7 +20,9 @@
     "account": "Compte",
     "settings": "Réglages",
     "admin": "Admin",
-    "more": "Plus"
+    "more": "Plus",
+    "main": "Principal",
+    "skip": "Aller au contenu"
   },
   "settings": {
     "sections": "Sections",

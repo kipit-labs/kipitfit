@@ -24,7 +24,7 @@ test("browse the library and create an exercise of your own", async ({ page, acc
 test("in French, the library shows and finds French names", async ({ page, account: _ }) => {
   await tab(page, "Settings").click();
   await page.getByRole("radio", { name: "Français" }).click();
-  await navTo(page, "Exercices", "Plus");
+  await navTo(page, "Exercices", "Plus", "Principal");
   const search = page.getByRole("searchbox", { name: "Rechercher un exercice" });
   await search.fill("souleve terre");
   await expect(page.getByRole("link", { name: /^Soulevé de terre à la barre/ })).toBeVisible();

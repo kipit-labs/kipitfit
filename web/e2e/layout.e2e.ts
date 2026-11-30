@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 
-import { addExercise, expect, tabBar, test } from "./fixtures";
+import { addExercise, expect, mainNav, test } from "./fixtures";
 
 // Nothing pushes a page wider than the screen: no sideways scrolling.
 test("pages fit the screen", async ({ page, account: _ }) => {
@@ -32,17 +32,18 @@ test("toasts leave the tab bar uncovered", async ({ page, account: _, phone }) =
   await expect(toast).toBeVisible();
   const t = (await toast.boundingBox())!;
   if (!phone) {
-    await expect(tabBar(page)).toBeHidden();
+    // No tab bar: the nav is the sidebar, without a More tab.
+    await expect(mainNav(page).getByRole("button", { name: "More" })).toHaveCount(0);
     expect(t.y + t.height, `toast ${JSON.stringify(t)} in the top half`).toBeLessThan(page.viewportSize()!.height / 2);
     return;
   }
-  const nav = (await tabBar(page).boundingBox())!;
+  const nav = (await mainNav(page).boundingBox())!;
   expect(t.y + t.height <= nav.y || t.y >= nav.y + nav.height, `toast ${JSON.stringify(t)} over the tabs ${JSON.stringify(nav)}`).toBe(true);
 });
 
 // Away from the live workout, its way back and the rest timer: one bar right over the tabs on phones, the sidebar's
-// footer from md, never over the page.
-test("the running workout sits over the tabs on phones, in the sidebar from md", async ({ page, account: _, phone }) => {
+// footer from lg, never over the page.
+test("the running workout sits over the tabs on phones, in the sidebar from lg", async ({ page, account: _, phone }) => {
   await resting(page);
   await page.getByRole("button", { name: "Back to the tabs" }).click();
   const timer = page.getByRole("timer", { name: "Rest" });
@@ -53,7 +54,7 @@ test("the running workout sits over the tabs on phones, in the sidebar from md",
   if (phone) {
     // One bar: the way back is in the rest timer's.
     await expect(timer.getByRole("link", { name: /Resume$/ })).toBeVisible();
-    const nav = (await tabBar(page).boundingBox())!;
+    const nav = (await mainNav(page).boundingBox())!;
     expect(Math.abs(bar.y + bar.height - nav.y), `bar ${JSON.stringify(bar)} right over the tabs ${JSON.stringify(nav)}`).toBeLessThanOrEqual(1);
   } else {
     const main = (await page.getByRole("main").boundingBox())!;

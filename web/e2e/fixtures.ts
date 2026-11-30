@@ -111,34 +111,30 @@ async function join(page: Page, baseURL: string | undefined, name: string): Prom
 
 const phoneSize = (page: Page) => page.viewportSize()!.width < 768;
 
-// shortcut: kipitidy's AppShell names neither its tab bar nor its sidebar yet, so they are found by the kit's
-// data-slot; switch to their accessible names once the kit gives them some.
-/** The phone's bottom tab bar (AppShell's). */
-export const tabBar = (page: Page) => page.locator('[data-slot="app-shell-tab-bar"]');
-/** The sidebar from md (AppShell's). */
-const sidebar = (page: Page) => page.locator('[data-slot="sidebar"]');
+/** The app's nav landmark, AppShell's: the bottom tab bar on phones, the sidebar from md. */
+export const mainNav = (page: Page, navLabel = "Main") => page.getByRole("navigation", { name: navLabel, exact: true });
 
 /** A tab: on phones the bottom tab bar's, from md the sidebar's entry of that name. */
 export function tab(page: Page, name: "Feed" | "Workout" | "Stats" | "Settings") {
-  return (phoneSize(page) ? tabBar(page) : sidebar(page)).getByRole("link", { name, exact: true });
+  return mainNav(page).getByRole("link", { name, exact: true });
 }
 
 /** Opens the phone's More sheet, the sidebar's entries the tab bar has no room for. */
-export async function openMore(page: Page, moreLabel = "More") {
-  await tabBar(page).getByRole("button", { name: moreLabel }).click();
+export async function openMore(page: Page, moreLabel = "More", navLabel = "Main") {
+  await mainNav(page, navLabel).getByRole("button", { name: moreLabel }).click();
   const sheet = page.getByRole("dialog", { name: moreLabel });
   await expect(sheet).toBeVisible();
   return sheet;
 }
 
 /** Goes to any entry of the app's nav: from md in the sidebar, on phones under the tab bar's More. */
-export async function navTo(page: Page, name: string, moreLabel = "More") {
+export async function navTo(page: Page, name: string, moreLabel = "More", navLabel = "Main") {
   if (phoneSize(page)) {
-    const sheet = await openMore(page, moreLabel);
-    await sheet.getByRole("link", { name, exact: true }).click();
+    const sheet = await openMore(page, moreLabel, navLabel);
+    await sheet.getByRole("navigation", { name: navLabel, exact: true }).getByRole("link", { name, exact: true }).click();
     await expect(sheet).toBeHidden();
   } else {
-    await sidebar(page).getByRole("link", { name, exact: true }).click();
+    await mainNav(page, navLabel).getByRole("link", { name, exact: true }).click();
   }
 }
 
