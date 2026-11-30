@@ -76,6 +76,21 @@ func TestPeopleUpsert(t *testing.T) {
 	}
 }
 
+// A language, unit or visibility kipitfit doesn't know (one kipitid added since, say) takes its default rather than
+// stalling the sync, which every link waits on: no language, kg, and private, the strictest.
+func TestPeopleUpsertUnknownValues(t *testing.T) {
+	ctx := context.Background()
+	s := newStore(t)
+	p := s.People(idp)
+	if err := p.UpsertUser(ctx, client.User{Subject: "sub-ana", Name: "Ana", Language: "de", Unit: "st", Visibility: "unlisted"}); err != nil {
+		t.Fatal(err)
+	}
+	id, _ := p.UserID(ctx, "sub-ana")
+	if u, _ := s.GetUser(ctx, id); u.Language != "" || u.Unit != domain.UnitKg || u.Visibility != social.VisibilityPrivate {
+		t.Errorf("ana = %+v", u)
+	}
+}
+
 // A deleted person goes with everything of theirs; a revoke ends only their sessions made before it.
 func TestPeopleDeleteAndRevoke(t *testing.T) {
 	ctx := context.Background()

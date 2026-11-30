@@ -36,11 +36,17 @@ func (p People) UpsertUser(ctx context.Context, u client.User) error {
 	if u.SessionsRevokedAt != nil {
 		row.SessionsRevokedAt = stamp(*u.SessionsRevokedAt)
 	}
-	if row.Unit == "" {
+	// Values kipitfit doesn't know (kipitid's newer ones) take a default rather than stall the sync every link waits on.
+	if row.Language != "en" && row.Language != "fr" {
+		row.Language = ""
+	}
+	if row.Unit != domain.UnitLb {
 		row.Unit = domain.UnitKg
 	}
 	if row.Visibility == "" {
 		row.Visibility = social.VisibilityFriends
+	} else if !row.Visibility.Valid() {
+		row.Visibility = social.VisibilityPrivate // the strictest
 	}
 	return p.s.db.RunInTx(ctx, nil, func(ctx context.Context, tx bun.Tx) error {
 		// A link kipitid hasn't settled yet, made before kipitfit knew kipitid, gets kipitid's profile here first.
