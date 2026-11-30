@@ -1,5 +1,5 @@
 import { ulid } from "../src/features/live/ulid";
-import { expect, test } from "./fixtures";
+import { expect, mainNav, test } from "./fixtures";
 
 // From lg the history is a table to sort by any column; on phones it stays a list of cards.
 test("the history sorts by its columns from lg, a list on phones", async ({ page, account: _, phone }) => {
@@ -96,7 +96,7 @@ test("a long history says what it sorts", async ({ page, account: _, phone }) =>
 });
 
 // The workout's own actions: Edit and Save as routine at hand, Delete in a menu, after a confirmation.
-test("a workout is deleted from its menu", async ({ page, account: _ }) => {
+test("a workout is deleted from its menu", async ({ page, account: _, phone }) => {
   const exercises = await (await page.request.get("/api/exercises")).json();
   const squat = exercises.find((e: { name: string }) => e.name === "Barbell Squat").id;
   const start = Date.now() - 3_600_000;
@@ -113,6 +113,9 @@ test("a workout is deleted from its menu", async ({ page, account: _ }) => {
   expect(res.ok()).toBe(true);
   await page.goto(`/workouts/${id}`);
   await expect(page.getByRole("button", { name: "Edit" })).toBeVisible();
+  // A workout is under History (under Workout on phones): its section is highlighted, no nav link is the page.
+  await expect(mainNav(page).getByRole("link", { name: phone ? "Workout" : "History", exact: true })).toHaveAttribute("aria-current", "true");
+  await expect(mainNav(page).locator('[aria-current="page"]')).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Delete" })).toHaveCount(0);
   await page.getByRole("button", { name: "Options for Gone soon" }).click();
   await page.getByRole("menuitem", { name: "Delete" }).click();
@@ -120,5 +123,6 @@ test("a workout is deleted from its menu", async ({ page, account: _ }) => {
   await confirm.getByRole("button", { name: "Delete" }).click();
   await expect(page.getByText("Workout deleted")).toBeVisible();
   await expect(page).toHaveURL(/\/history$/);
+  if (!phone) await expect(mainNav(page).getByRole("link", { name: "History", exact: true })).toHaveAttribute("aria-current", "page");
   await expect(page.getByText("No workouts yet")).toBeVisible();
 });
