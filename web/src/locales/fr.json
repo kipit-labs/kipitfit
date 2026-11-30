@@ -553,7 +553,9 @@
     "deleted": "Séance supprimée",
     "saveAsRoutine": "Enregistrer comme routine",
     "routineSaved": "Enregistrée comme la routine « {{name}} »",
-    "saveAsRoutineFailed": "Impossible de l'enregistrer comme routine."
+    "saveAsRoutineFailed": "Impossible de l'enregistrer comme routine.",
+    "menu": "Options de {{title}}",
+    "workout": "Séance"
   },
   "friends": {
     "title": "Amis",
