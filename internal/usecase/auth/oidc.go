@@ -168,8 +168,10 @@ func (s *Service) createOIDCUser(ctx context.Context, id Identity) (domain.User,
 	if len(name) > maxNameLength {
 		name = name[:maxNameLength]
 	}
+	// Made while the provider isn't kipitid, the account keeps its own profile, which it owes kipitid should the
+	// provider become kipitid: its sync then never widens who sees the account's workouts.
 	u, err := s.users.CreateUser(ctx, domain.User{Email: email, Name: string(name), Issuer: s.oidc.Provider, Subject: id.Subject,
-		IsAdmin: id.Admin})
+		IsAdmin: id.Admin, LinkOwed: s.oidc.Kipitid == nil})
 	if errors.Is(err, domain.ErrConflict) {
 		// Signed in twice at once (the other made the user), kipitid's sync made the person meanwhile, or the email got
 		// an account since.

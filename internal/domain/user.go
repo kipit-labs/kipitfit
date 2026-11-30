@@ -35,7 +35,9 @@ type User struct {
 	// PushMuted are the notification kinds the user turned off.
 	PushMuted []PushKind `json:"pushMuted"`
 	CreatedAt time.Time  `json:"createdAt"`
-	// LinkOwed is a linked account whose friendships kipitid hasn't taken yet.
+	// LinkOwed is an account of the provider's that kipitid hasn't settled yet: linked here, its friendships aren't
+	// kipitid's yet; made while the provider wasn't kipitid, its profile is still its own. kipitid's sync never
+	// widens who sees its workouts meanwhile.
 	LinkOwed bool `json:"-"`
 	// SessionsRevokedAt is kipitid's last sign-out everywhere of the user, zero for none: a sign-in it made before
 	// starts no session. Banned is kipitid's ban: no sign-in starts one.
@@ -139,9 +141,9 @@ type UserRepository interface {
 	// that followed the account's keep it. The account owes kipitid its friendships (LinkOwed). ErrConflict if it is
 	// linked already or subject has an account.
 	LinkSubject(ctx context.Context, id, issuer, subject string, kipitid bool) error
-	// OwedLinks are the accounts linked to issuer that owe kipitid their friendships.
+	// OwedLinks are the accounts of issuer kipitid hasn't settled yet (LinkOwed).
 	OwedLinks(ctx context.Context, issuer string) ([]User, error)
-	// SettleLink records that kipitid took the account's friendships.
+	// SettleLink records that kipitid took the account's friendships, and its profile reached the account.
 	SettleLink(ctx context.Context, id string) error
 	// DropCredentials removes a linked account's password and passkeys: the provider signs it in from now on.
 	DropCredentials(ctx context.Context, id string) error

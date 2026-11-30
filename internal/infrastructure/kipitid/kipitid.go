@@ -15,9 +15,12 @@ type Kipitid struct {
 
 var _ domain.Kipitid = Kipitid{}
 
-// Linked pushes the account's friendships to kipitid. The store's link already moved those of the person the sync
-// had made onto the account.
+// Linked pushes the account's friendships to kipitid, then pulls: the client pulls only when the push merged
+// something, and kipitid's profile must reach the account while its link is still owed. The store's link already
+// moved the friendships of the person the sync had made onto the account.
 func (k Kipitid) Linked(ctx context.Context, userID string) error {
-	_, err := k.Puller.Linked(ctx, userID)
-	return err
+	if _, err := k.Puller.Linked(ctx, userID); err != nil {
+		return err
+	}
+	return k.Puller.Sync(ctx)
 }

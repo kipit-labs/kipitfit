@@ -89,7 +89,8 @@ func keepVisibility(ctx context.Context, db bun.IDB, id string, theirs social.Vi
 	return mapErr(err)
 }
 
-// rank is the SQL of how widely visibility v shows a workout: private, then friends, then public.
+// rank is the SQL of how widely visibility v shows a workout: private, then friends, then public. An unknown value
+// ranks widest, so one from kipitid errs toward keeping; users.visibility's CHECK allows no unknown one.
 func rank(v string) string {
 	return "CASE " + v + " WHEN 'private' THEN 0 WHEN 'friends' THEN 1 ELSE 2 END"
 }

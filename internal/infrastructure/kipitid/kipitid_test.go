@@ -16,6 +16,7 @@ import (
 	"github.com/kipit-labs/kipitid/social"
 
 	"github.com/kipit-labs/kipitfit/internal/domain"
+	"github.com/kipit-labs/kipitfit/internal/ids"
 	"github.com/kipit-labs/kipitfit/internal/infrastructure/sqlite"
 )
 
@@ -201,5 +202,44 @@ func TestFriendsRemovesLocalFriendships(t *testing.T) {
 	}
 	if err := f.RemoveFriend(ctx, ana.ID, bo.ID); err != nil || len(w.k.Friendships()) != 0 {
 		t.Errorf("ana and bo = %v, kipitid's %+v", err, w.k.Friendships())
+	}
+}
+
+// kipitid's change made just before a link, not pulled yet, arrives while the link is still owed: a visibility made
+// wider there doesn't reach the account's workouts that followed its own.
+func TestLinkedPullsWhileOwed(t *testing.T) {
+	ctx := t.Context()
+	w := newWorld(t)
+	w.k.SetUser(client.User{Subject: "sub-ana", Name: "Ana", Visibility: social.VisibilityFriends})
+	if err := w.puller.Sync(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := w.st.SyncLibrary(ctx, "v1", []domain.Exercise{{Slug: "bench", Name: "Bench", Kind: domain.KindWeightReps}}); err != nil {
+		t.Fatal(err)
+	}
+	lib, _ := w.st.ListExercises(ctx, "")
+	ana, _ := w.st.CreateUser(ctx, domain.User{Email: "ana@b.c", Name: "Ana", PasswordHash: "h", Visibility: social.VisibilityFriends})
+	at := time.Date(2026, 11, 20, 18, 0, 0, 0, time.UTC)
+	reps := 5
+	wk, err := w.st.PutWorkout(ctx, domain.Workout{ID: ids.New(), UserID: ana.ID, Title: "W", StartedAt: at, EndedAt: at,
+		Exercises: []domain.WorkoutExercise{{ExerciseID: lib[0].ID, Sets: []domain.WorkoutSet{{Type: domain.SetNormal, Reps: &reps}}}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := w.st.LinkSubject(ctx, ana.ID, w.k.URL, "sub-ana", true); err != nil {
+		t.Fatal(err)
+	}
+	w.k.SetUser(client.User{Subject: "sub-ana", Name: "Ana", Visibility: social.VisibilityPublic})
+	if err := (Kipitid{Puller: w.puller}).Linked(ctx, ana.ID); err != nil {
+		t.Fatal(err)
+	}
+	if err := w.st.SettleLink(ctx, ana.ID); err != nil {
+		t.Fatal(err)
+	}
+	if got, err := w.st.GetWorkout(ctx, ana.ID, wk.ID); err != nil || got.Visibility != social.VisibilityFriends {
+		t.Errorf("ana's workout: %q, %v", got.Visibility, err)
+	}
+	if got := w.user(t, "sub-ana"); got.Visibility != social.VisibilityPublic {
+		t.Errorf("ana = %+v", got)
 	}
 }

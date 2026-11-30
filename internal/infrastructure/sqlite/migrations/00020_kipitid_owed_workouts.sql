@@ -6,6 +6,11 @@ UPDATE workouts SET visibility = (SELECT u.visibility FROM users AS u WHERE u.id
 WHERE visibility IS NULL
   AND user_id IN (SELECT id FROM users WHERE kipitid_owed = 1)
   AND EXISTS (SELECT 1 FROM settings WHERE key = 'kipitid_cursor');
+-- Not connected yet, the accounts the provider made owe kipitid their profile too, as those linked do: its first
+-- snapshot then keeps their workouts' visibility the same way.
+UPDATE users SET kipitid_owed = 1
+WHERE subject IS NOT NULL AND email IS NOT NULL
+  AND NOT EXISTS (SELECT 1 FROM settings WHERE key = 'kipitid_cursor');
 
 -- +goose Down
 -- Which workouts followed the account's visibility before is gone: they keep the one they were given.
