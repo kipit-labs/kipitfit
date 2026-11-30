@@ -128,7 +128,7 @@ export function Layout() {
       renderLink={(item, children) => <Link to={item.href}>{children}</Link>}
       header={
         <span className="flex items-center gap-2 px-1 pt-1 font-heading text-lg font-semibold text-primary">
-          <img src="/icon.svg" alt="" className="size-6 shrink-0" />
+          <img src="/icon.svg" alt="" className="size-6 shrink-0 rounded-md ring-1 ring-sidebar-border" />
           <span className="group-data-[collapsible=icon]:hidden">kipitfit</span>
         </span>
       }

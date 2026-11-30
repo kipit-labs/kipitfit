@@ -1,11 +1,13 @@
 import { expect, navTo, tab, test } from "./fixtures";
 
-test("browse the library and create an exercise of your own", async ({ page, account: _ }) => {
+test("browse the library and create an exercise of your own", async ({ page, account: _, phone }) => {
   await navTo(page, "Exercises");
   await page.getByRole("searchbox", { name: "Search exercises" }).fill("Barbell Squat");
   await page.getByRole("link", { name: /^Barbell Squat Quadriceps/ }).click();
   await expect(page.getByRole("heading", { name: "Barbell Squat" })).toBeVisible();
-  await expect(page.getByRole("tabpanel", { name: "Summary" })).toContainText("Quadriceps");
+  // The Summary tab on phones; from lg the details show beside the chart, no tabs.
+  await expect(phone ? page.getByRole("tabpanel", { name: "Summary" }) : page.getByRole("main")).toContainText("Quadriceps");
+  if (!phone) await expect(page.getByRole("tablist")).toHaveCount(0);
   await page.getByRole("button", { name: "Exercises" }).click();
 
   await page.getByRole("button", { name: "New exercise" }).click();

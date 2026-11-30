@@ -23,11 +23,22 @@ kipit-labs site's `projects.ts`; coral is kipitrek's, yellow kipitiny's). Other 
 colour carries meaning on the set table: **W** warm-up (left out of volume and records), **D** drop set, **F** to
 failure, **PR** personal record.
 
-Navigation (kipitidy's `AppShell`): a sidebar from `md` with Train (Workout, Routines, History, Exercises, Tools),
-Progress (Stats, Body), Social (Feed, Friends) and Account (Settings, Admin for admins); on phones a bottom tab bar
-with Workout, Stats, Feed, Settings and More for the rest. The running workout (title, time, rest timer) sits in the
-sidebar's footer, or in one bar over the tabs on phones. Pages grow to `max-w-6xl` from `md`, forms and settings to
-`max-w-2xl`, feeds and lists to `max-w-3xl` (the route's `handle.width`). Sheets are bottom sheets on phones, dialogs
+Navigation (kipitidy's `AppShell`): a sidebar with Train (Workout, Routines, History, Exercises, Tools), Progress
+(Stats, Body), Social (Feed, Friends) and Account (Settings, Admin for admins), icons only from `md`, in full from
+`lg`; on phones a bottom tab bar with Workout, Stats, Feed, Settings and More for the rest. The nav is one landmark
+named "Main", after a "Skip to content" link; a pending friend request is counted on Friends, for screen readers too.
+The running workout (title, time, rest timer) sits in the sidebar's footer from `lg`, else in one bar at the bottom of
+the page, over the tabs on phones. Pages grow to `max-w-6xl` from `md`, forms and settings to `max-w-2xl`, feeds and
+lists to `max-w-3xl` (the route's `handle.width`); from `lg` pages with a second column grow with it.
+
+From `lg` (phones and tablets keep the stacked pages): the live workout's stats, rest timer, Finish and a list to jump
+to an exercise sit in a sticky rail beside the exercises; Stats has its week as cards across, a taller chart, the
+calendar beside the sets per muscle; an exercise's chart and records sit beside its details and instructions, its
+history in a table below (tabs below `lg`); a workout's sets beside its records (grouped by exercise) and comments;
+History is a table sorted by any column; the feed has your week and your friends beside it, a profile its numbers
+across; the routine editor keeps name, folder and notes in a sticky column beside the exercises; Body has its chart
+and a history table beside the form; Tools are a grid. On a keyboard, Enter on a set's last field ticks it and moves
+to the next row. Sheets are bottom sheets on phones, dialogs
 (or a side panel for the exercise picker) from `md`. Settings (once "Me") has Profile, Notifications, Security, Data
 and Danger; Admin (invites, members) is its own page, for admins.
 
