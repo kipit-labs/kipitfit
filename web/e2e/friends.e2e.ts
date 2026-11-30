@@ -46,6 +46,7 @@ test("friends see each other's workouts once a request is accepted", async ({ pa
   await expect(bo.getByRole("listitem").filter({ hasText: "100 kg × 5" })).toBeVisible();
   await expect(bo.getByRole("button", { name: "Edit" })).toHaveCount(0);
   await expect(bo.getByRole("button", { name: "Delete" })).toHaveCount(0);
+  await expect(bo.getByRole("button", { name: /^Options for/ })).toHaveCount(0);
 
   // He cheers and comments.
   await bo.getByRole("button", { name: "0 kudos" }).click();

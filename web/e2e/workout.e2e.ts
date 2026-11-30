@@ -48,7 +48,7 @@ test("plan a routine, then train it live from start to finish", async ({ page, a
   await expect(page.getByRole("listitem").filter({ hasText: "Quadriceps" })).toContainText("2");
 });
 
-test("a heavier set beats the record", async ({ page, account: _ }) => {
+test("a heavier set beats the record", async ({ page, account: _, phone }) => {
   for (const kg of ["100", "110"]) {
     await tab(page, "Workout").click();
     await page.getByRole("button", { name: "Start empty workout" }).click();
@@ -64,8 +64,9 @@ test("a heavier set beats the record", async ({ page, account: _ }) => {
   await navTo(page, "Exercises");
   await page.getByRole("searchbox", { name: "Search exercises" }).fill("Barbell Squat");
   await page.getByRole("link", { name: /^Barbell Squat Quadriceps/ }).click();
-  await page.getByRole("tab", { name: "Records" }).click();
-  await expect(page.getByRole("tabpanel", { name: "Records" })).toContainText("110 kg");
+  // A tab on phones; from lg, beside the details.
+  if (phone) await page.getByRole("tab", { name: "Records" }).click();
+  await expect(page.getByRole(phone ? "tabpanel" : "region", { name: "Records" })).toContainText("110 kg");
 });
 
 test("last time's warm-up never fills a working set", async ({ page, account: _ }) => {

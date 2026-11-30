@@ -26,7 +26,7 @@ async function everyTab(page: Page) {
 const title = (page: Page) => page.getByRole("main").getByRole("heading", { level: 1 });
 
 // Both projects run it: phone size, and desktop with the sidebar.
-test("every page and tab opens, with a routine trained and a friend's workout", async ({ page, account: _, friend: bo }) => {
+test("every page and tab opens, with a routine trained and a friend's workout", async ({ page, account: _, friend: bo, phone }) => {
   // The data the pages show: a routine, trained live with a set logged, saved.
   await page.goto("/routines/new");
   await renders(page, title(page));
@@ -83,7 +83,12 @@ test("every page and tab opens, with a routine trained and a friend's workout", 
   await renders(page, page.getByRole("heading", { name: "Leg day", level: 1 }));
   await page.getByRole("link", { name: /^Barbell Squat/ }).click();
   await renders(page, page.getByRole("heading", { name: "Barbell Squat", level: 1 }));
-  await everyTab(page);
+  // Tabs on phones; from lg the records beside the details, the history in a table below.
+  if (phone) await everyTab(page);
+  else {
+    await expect(page.getByRole("region", { name: "Records" })).toContainText("100 kg");
+    await expect(page.getByRole("table", { name: "History" }).getByRole("row")).toHaveCount(2);
+  }
 });
 
 test("the signed-out pages and the admin's profile open", async ({ page, baseURL }) => {

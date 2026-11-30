@@ -7,6 +7,7 @@ import { ChartContainer, ChartTooltip, ChartTooltipContent } from "@kipit-labs/k
 import { EmptyState } from "@kipit-labs/kipitidy/empty-state";
 import { Section } from "@kipit-labs/kipitidy/section";
 import { Segmented, SegmentedItem } from "@kipit-labs/kipitidy/segmented";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@kipit-labs/kipitidy/table";
 
 import type { ExerciseKind, ExerciseProgress, ExerciseSession, PersonalRecord, RecordKind, Unit } from "@/lib/api";
 import { chartKinds, chartValue, formatRecord } from "@/lib/records";
@@ -48,7 +49,7 @@ export function ProgressChart({ kind, sessions, unit }: { kind: ExerciseKind; se
       )}
       <ChartContainer
         config={{ value: { label: t(`records.kinds.${rk}`), color: "var(--primary)" } }}
-        className="aspect-auto h-48 w-full"
+        className="aspect-auto h-48 w-full lg:h-64"
         role="img"
         aria-label={t(`records.kinds.${rk}`)}
       >
@@ -96,9 +97,7 @@ export function Records({ kind, progress, unit }: { kind: ExerciseKind; progress
               {t(`records.kinds.${r.kind}`)}
             </p>
             <p className="mt-1 text-lg font-semibold tabular-nums">{formatRecord(r.kind, r.value, unit)}</p>
-            <p className="text-xs text-muted-foreground">
-              {[detail(r, kind, unit), longDate(r.startedAt)].filter(Boolean).join(" · ")}
-            </p>
+            <p className="text-xs text-muted-foreground">{[detail(r, kind, unit), longDate(r.startedAt)].filter(Boolean).join(" · ")}</p>
           </div>
         ))}
       </div>
@@ -177,5 +176,58 @@ export function History({ kind, sessions, unit }: { kind: ExerciseKind; sessions
         );
       })}
     </ul>
+  );
+}
+
+/** From lg, the History tab as one table: a workout a row, its sets on one line. */
+export function HistoryTable({ kind, sessions, unit }: { kind: ExerciseKind; sessions: ExerciseSession[]; unit: Unit }) {
+  const { t } = useTranslation();
+  if (!sessions.length) return <NoHistory />;
+  const letters = { normal: "", warmup: t("sets.letters.warmup"), drop: t("sets.letters.drop"), failure: t("sets.letters.failure") };
+  return (
+    <Table aria-label={t("exercises.tabs.history")}>
+      <TableHeader>
+        <TableRow>
+          <TableHead>{t("records.date")}</TableHead>
+          <TableHead>{t("nav.workout")}</TableHead>
+          <TableHead>{t("live.sets")}</TableHead>
+          <TableHead>{t("exercises.tabs.records")}</TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {sessions.map((s) => {
+          const labels = setLabels(
+            s.sets.map((x) => x.type),
+            letters,
+          );
+          return (
+            <TableRow key={s.workoutId}>
+              <TableCell className="text-muted-foreground tabular-nums">{longDate(s.startedAt)}</TableCell>
+              <TableCell className="font-medium">
+                <Link to={`/workouts/${s.workoutId}`} className="underline-offset-4 hover:underline">
+                  {s.title}
+                </Link>
+              </TableCell>
+              <TableCell className="whitespace-normal tabular-nums">
+                {s.sets.map((x, i) => (
+                  <span key={i} className="mr-3 inline-flex items-center gap-1 whitespace-nowrap">
+                    {labels[i] && <span className="text-muted-foreground">{labels[i]}</span>}
+                    {setText(x, kind, unit, true)}
+                    {s.records.some((r) => r.set === i) && <RecordMark />}
+                  </span>
+                ))}
+              </TableCell>
+              <TableCell className="whitespace-normal">
+                <div className="flex flex-wrap gap-1">
+                  {s.records.map((r) => (
+                    <RecordBadge key={r.kind} kind={r.kind} value={r.value} unit={unit} />
+                  ))}
+                </div>
+              </TableCell>
+            </TableRow>
+          );
+        })}
+      </TableBody>
+    </Table>
   );
 }

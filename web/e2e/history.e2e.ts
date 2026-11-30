@@ -1,0 +1,84 @@
+import { ulid } from "../src/features/live/ulid";
+import { expect, test } from "./fixtures";
+
+// From lg the history is a table to sort by any column; on phones it stays a list of cards.
+test("the history sorts by its columns from lg, a list on phones", async ({ page, account: _, phone }) => {
+  const exercises = await (await page.request.get("/api/exercises")).json();
+  const squat = exercises.find((e: { name: string }) => e.name === "Barbell Squat").id;
+  const day = 86_400_000;
+  for (const [title, daysAgo, minutes, sets] of [
+    ["Short", 3, 20, 1],
+    ["Long", 2, 90, 3],
+    ["Middle", 1, 45, 2],
+  ] as const) {
+    const start = Date.now() - daysAgo * day;
+    const res = await page.request.put(`/api/workouts/${ulid(start)}`, {
+      data: {
+        title,
+        visibility: "private",
+        startedAt: new Date(start).toISOString(),
+        endedAt: new Date(start + minutes * 60_000).toISOString(),
+        exercises: [{ exerciseId: squat, sets: Array.from({ length: sets }, () => ({ type: "normal", weightG: 60_000, reps: 5 })) }],
+      },
+    });
+    expect(res.ok(), title).toBe(true);
+  }
+  await page.goto("/history");
+  if (phone) {
+    await expect(page.getByRole("link", { name: /^Middle/ })).toBeVisible();
+    await expect(page.getByRole("table")).toHaveCount(0);
+    return;
+  }
+
+  const table = page.getByRole("table", { name: "History" });
+  const titles = table.getByRole("link");
+  const duration = table.getByRole("columnheader", { name: "Duration" });
+  await expect(titles).toHaveText(["Middle", "Long", "Short"]);
+  await expect(table.getByRole("columnheader", { name: "Date" })).toHaveAttribute("aria-sort", "descending");
+
+  await duration.getByRole("button").click();
+  await expect(titles).toHaveText(["Long", "Middle", "Short"]);
+  await expect(duration).toHaveAttribute("aria-sort", "descending");
+  await expect(table.getByRole("columnheader", { name: "Date" })).toHaveAttribute("aria-sort", "none");
+  await duration.getByRole("button").click();
+  await expect(titles).toHaveText(["Short", "Middle", "Long"]);
+  await expect(duration).toHaveAttribute("aria-sort", "ascending");
+
+  // Text sorts from A first.
+  await table.getByRole("columnheader", { name: "Workout" }).getByRole("button").click();
+  await expect(titles).toHaveText(["Long", "Middle", "Short"]);
+  await table.getByRole("columnheader", { name: "Sets" }).getByRole("button").click();
+  await expect(titles).toHaveText(["Long", "Middle", "Short"]);
+  await expect(table.getByRole("row").filter({ hasText: "Long" })).toContainText("1:30:00");
+
+  await titles.filter({ hasText: "Short" }).click();
+  await expect(page.getByRole("heading", { name: "Short", level: 1 })).toBeVisible();
+});
+
+// The workout's own actions: Edit and Save as routine at hand, Delete in a menu, after a confirmation.
+test("a workout is deleted from its menu", async ({ page, account: _ }) => {
+  const exercises = await (await page.request.get("/api/exercises")).json();
+  const squat = exercises.find((e: { name: string }) => e.name === "Barbell Squat").id;
+  const start = Date.now() - 3_600_000;
+  const id = ulid(start);
+  const res = await page.request.put(`/api/workouts/${id}`, {
+    data: {
+      title: "Gone soon",
+      visibility: "private",
+      startedAt: new Date(start).toISOString(),
+      endedAt: new Date(start + 1_800_000).toISOString(),
+      exercises: [{ exerciseId: squat, sets: [{ type: "normal", weightG: 60_000, reps: 5 }] }],
+    },
+  });
+  expect(res.ok()).toBe(true);
+  await page.goto(`/workouts/${id}`);
+  await expect(page.getByRole("button", { name: "Edit" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Delete" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Options for Gone soon" }).click();
+  await page.getByRole("menuitem", { name: "Delete" }).click();
+  const confirm = page.getByRole("alertdialog", { name: "Delete Gone soon?" });
+  await confirm.getByRole("button", { name: "Delete" }).click();
+  await expect(page.getByText("Workout deleted")).toBeVisible();
+  await expect(page).toHaveURL(/\/history$/);
+  await expect(page.getByText("No workouts yet")).toBeVisible();
+});

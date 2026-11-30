@@ -13,14 +13,15 @@ import { Loading } from "@kipit-labs/kipitidy/loading";
 import { PageHeader } from "@kipit-labs/kipitidy/page-header";
 import { Section } from "@kipit-labs/kipitidy/section";
 import { Segmented, SegmentedItem } from "@kipit-labs/kipitidy/segmented";
+import { StatCard } from "@kipit-labs/kipitidy/stat-card";
 
 import { api, type Unit, type WorkoutStats } from "@/lib/api";
 import { useMe } from "@/lib/auth";
 import { errorMessage } from "@/lib/errors";
+import { useLg } from "@/lib/media";
 import { byDay, dayKey, dayOf, muscleSets, statsFrom, weekOf, weeks, type Week } from "@/lib/stats";
 import { formatNumber, formatWeight, weightIn } from "@/lib/units";
 import { currentLanguage } from "@/i18n";
-
 
 type Metric = "workouts" | "durationS" | "volumeG";
 
@@ -48,8 +49,11 @@ export function Progress() {
         <div className="space-y-4">
           <ThisWeek stats={stats.data} now={now} unit={unit} />
           <WeeksChart stats={stats.data} now={now} unit={unit} />
-          <Calendar stats={stats.data} now={now} />
-          <Muscles stats={stats.data} now={now} />
+          {/* Side by side from lg, under the chart. */}
+          <div className="space-y-4 lg:grid lg:grid-cols-2 lg:items-start lg:gap-4 lg:space-y-0">
+            <Calendar stats={stats.data} now={now} />
+            <Muscles stats={stats.data} now={now} />
+          </div>
         </div>
       )}
     </>
@@ -72,11 +76,32 @@ function metricText(m: Metric, w: Week, unit: Unit) {
 function ThisWeek({ stats, now, unit }: { stats: WorkoutStats[]; now: Date; unit: Unit }) {
   const { t } = useTranslation();
   const [last, current] = weeks(stats, now, 2);
+  const lg = useLg();
   const facts: [Metric, typeof Dumbbell, string][] = [
     ["workouts", CalendarCheck, t("progress.workouts")],
     ["durationS", Timer, t("live.duration")],
     ["volumeG", Dumbbell, t("live.volume")],
   ];
+  // From lg, a card each, across the page.
+  if (lg)
+    return (
+      <section aria-labelledby="this-week">
+        <h2 id="this-week" className="mb-2 font-heading font-semibold">
+          {t("progress.thisWeek")}
+        </h2>
+        <div className="grid grid-cols-3 gap-4">
+          {facts.map(([m, icon, label]) => (
+            <StatCard
+              key={m}
+              icon={icon}
+              label={label}
+              value={metricText(m, current, unit)}
+              hint={t("progress.lastWeek", { value: metricText(m, last, unit) })}
+            />
+          ))}
+        </div>
+      </section>
+    );
   return (
     <Section title={t("progress.thisWeek")}>
       <dl className="grid grid-cols-3 gap-2">
@@ -119,8 +144,13 @@ function WeeksChart({ stats, now, unit }: { stats: WorkoutStats[]; now: Date; un
         </SegmentedItem>
       </Segmented>
       <ChartContainer
-        config={{ value: { label: t(`progress.${metric === "workouts" ? "workouts" : metric === "durationS" ? "hours" : "volume"}`, { unit }), color: "var(--primary)" } }}
-        className="aspect-auto h-48 w-full"
+        config={{
+          value: {
+            label: t(`progress.${metric === "workouts" ? "workouts" : metric === "durationS" ? "hours" : "volume"}`, { unit }),
+            color: "var(--primary)",
+          },
+        }}
+        className="aspect-auto h-48 w-full lg:h-80"
         role="img"
         aria-label={t("progress.weeks")}
       >
