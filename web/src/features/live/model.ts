@@ -129,7 +129,7 @@ export function reduce(live: Live, a: Action): Live {
   const at = (i: number, f: (e: LiveExercise) => LiveExercise) => exs.map((e, k) => (k === i ? f(e) : e));
   switch (a.type) {
     case "previous":
-      return { ...live, lastTime: { ...live.lastTime, ...a.previous }, bests: { ...live.bests, ...a.bests } };
+      return { ...live, lastTime: { ...live.lastTime, ...Object.fromEntries(Object.entries(a.previous).filter(([, v]) => isTimes(v))) }, bests: { ...live.bests, ...a.bests } };
     case "addExercises":
       return {
         ...live,
@@ -186,6 +186,13 @@ export function reduce(live: Live, a: Action): Live {
   }
 }
 
+/**
+ * Whether v is one list of sets per time, as GET /api/previous answers now. An answer of another shape (the flat one
+ * before, still in a service worker's cache) would throw at render, and once stored, at every reload.
+ */
+const isTimes = (v: unknown): v is LoggedSet[][] =>
+  Array.isArray(v) && v.every((t) => Array.isArray(t) && t.every((s) => typeof s?.type === "string"));
+
 /** The set of `from` matching sets[j]: the same type, the same rank among the sets of that type. */
 function sameRank<T extends { type: SetType }>(sets: { type: SetType }[], j: number, from: T[] | undefined): T | undefined {
   const type = sets[j].type;
@@ -197,8 +204,9 @@ function sameRank<T extends { type: SetType }>(sets: { type: SetType }[], j: num
 export function previousSet(live: Live, i: number, j: number): LoggedSet | undefined {
   const e = live.exercises[i];
   const times = live.lastTime?.[e.exercise.id];
+  if (!isTimes(times)) return undefined;
   const n = live.exercises.slice(0, i).filter((x) => x.exercise.id === e.exercise.id).length;
-  return sameRank(e.sets, j, times?.[n] ?? times?.[0]);
+  return sameRank(e.sets, j, times[n] ?? times[0]);
 }
 
 /** What the fields of set j show greyed: last time's matching set, else the routine's target. */

@@ -379,5 +379,6 @@ export const api = {
   stats: (from: Date) => request<WorkoutStats[]>(`/stats?from=${encodeURIComponent(from.toISOString())}`),
   exerciseProgress: (id: string) => request<ExerciseProgress>(`/exercises/${id}/progress`),
   previous: (exerciseIds: string[]) =>
-    request<Record<string, LoggedSet[][]>>(`/previous?exercise=${exerciseIds.map(encodeURIComponent).join(",")}`),
+    // v=2: the service worker keeps answers by URL, and the one before held a flat list per exercise.
+    request<Record<string, LoggedSet[][]>>(`/previous?v=2&exercise=${exerciseIds.map(encodeURIComponent).join(",")}`),
 };

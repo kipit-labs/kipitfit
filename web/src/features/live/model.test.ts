@@ -121,6 +121,18 @@ describe("live workout", () => {
     expect(l.exercises[1].sets[0]).toMatchObject({ done: true, weightG: 80000 });
   });
 
+  it("drops an answer of the old flat shape, as a service worker may still serve it", () => {
+    const flat = { bench: [{ type: "normal", weightG: 85000, reps: 6, rpe: null, durationS: null, distanceM: null }] };
+    const bad = { fly: [[null]], plank: "x", row: [{}] };
+    const set = { type: "normal" as const, weightG: 90000, reps: 5, rpe: null, durationS: null, distanceM: null };
+    const l = run(start("id", "u", t0, routine), { type: "previous", previous: { ...flat, ...bad, dip: [[set]] } as never, bests: {} });
+    expect(l.lastTime).toEqual({ dip: [[set]] });
+    expect(previousSet(l, 0, 1)).toBeUndefined();
+    expect(hint(l, 0, 1)).toMatchObject({ weightG: 80000 });
+    // Read back from storage, a bad shape still shows nothing rather than throwing.
+    expect(previousSet({ ...l, lastTime: flat as never }, 0, 1)).toBeUndefined();
+  });
+
   it("shows no previous for a live workout stored before it was kept per time", () => {
     const old = { ...start("id", "u", t0, routine), previous: { bench: [{ type: "normal", weightG: 85000, reps: 6 }] } } as Live;
     expect(previousSet(old, 0, 1)).toBeUndefined();
