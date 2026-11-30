@@ -21,7 +21,15 @@ embedded.
 Mobile first, installed as a PWA. Teal (#3dd6b0) is kipitfit's colour: its slot among the ten kipit-labs dots (the
 kipit-labs site's `projects.ts`; coral is kipitrek's, yellow kipitiny's). Other dots each mark one kind of set, so
 colour carries meaning on the set table: **W** warm-up (left out of volume and records), **D** drop set, **F** to
-failure, **PR** personal record. Bottom tabs: Feed, Workout, Progress, Me.
+failure, **PR** personal record.
+
+Navigation (kipitidy's `AppShell`): a sidebar from `md` with Train (Workout, Routines, History, Exercises, Tools),
+Progress (Stats, Body), Social (Feed, Friends) and Account (Settings, Admin for admins); on phones a bottom tab bar
+with Workout, Stats, Feed, Settings and More for the rest. The running workout (title, time, rest timer) sits in the
+sidebar's footer, or in one bar over the tabs on phones. Pages grow to `max-w-6xl` from `md`, forms and settings to
+`max-w-2xl`, feeds and lists to `max-w-3xl` (the route's `handle.width`). Sheets are bottom sheets on phones, dialogs
+(or a side panel for the exercise picker) from `md`. Settings (once "Me") has Profile, Notifications, Security, Data
+and Danger; Admin (invites, members) is its own page, for admins.
 
 - **Feed** — friends' finished workouts, newest first, paged like kipitrek's feed: title, time, volume, records, the
   first exercises with their set count, kudos and comments under each.
@@ -111,7 +119,7 @@ training (kipitiny ships one to copy), coach/client accounts, a Postgres store b
   distroless image, e.g. `kubectl exec deploy/kipitfit -- /kipitfit pack import repdb-free`). It uploads the pictures
   to an S3-compatible bucket (RustFS, MinIO, R2…), skipping keys already there, so a re-run resumes; then, in one
   transaction, it makes the pack's exercises the library. Adapters: `repdb-free` (RepDB's free tier, downloaded from
-  repdb.co, 708 exercises, flat start/peak stills, credit "Exercise data by RepDB (repdb.co)" shown on Me → About).
+  repdb.co, 708 exercises, flat start/peak stills, credit "Exercise data by RepDB (repdb.co)" shown on Settings → About).
   Paid RepDB and ExerciseDB adapters come from their preview bundles; slugs are `<vendor>:<id>`, so moving from the
   free to the paid RepDB keeps every exercise's id.
 - **The pack replaces the library.** A pack's names, muscles and instructions describe its own pictures; matching
