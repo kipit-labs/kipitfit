@@ -30,12 +30,11 @@ func (s *Store) People(issuer string) People { return People{s: s, issuer: issue
 // cursorSetting holds the sync's client.Cursor, as JSON.
 const cursorSetting = "kipitid_cursor"
 
+// UpsertUser keeps kipitid's profile and ban, not u.SessionsRevokedAt: that is any sign-out, of one kipitid session too,
+// and the sign-ins from the user's other ones must still start sessions. RevokeSessions keeps the sign-outs everywhere.
 func (p People) UpsertUser(ctx context.Context, u client.User) error {
 	row := userRow{ID: ids.New(), Name: u.Name, Issuer: p.issuer, Subject: u.Subject, Language: u.Language, Unit: domain.Unit(u.Unit),
 		Visibility: u.Visibility, CreatedAt: now(), Banned: u.Banned}
-	if u.SessionsRevokedAt != nil {
-		row.SessionsRevokedAt = stamp(*u.SessionsRevokedAt)
-	}
 	// Values kipitfit doesn't know (kipitid's newer ones) take a default rather than stall the sync every link waits on.
 	if row.Language != "en" && row.Language != "fr" {
 		row.Language = ""
@@ -63,8 +62,7 @@ func (p People) UpsertUser(ctx context.Context, u client.User) error {
 		}
 		_, err = tx.NewInsert().Model(&row).On("CONFLICT (issuer, subject) DO UPDATE").
 			Set("name = EXCLUDED.name").Set("language = EXCLUDED.language").Set("unit = EXCLUDED.unit").
-			Set("visibility = EXCLUDED.visibility").Set("banned = EXCLUDED.banned").
-			Set("sessions_revoked_at = " + later("u.sessions_revoked_at", "EXCLUDED.sessions_revoked_at")).Exec(ctx)
+			Set("visibility = EXCLUDED.visibility").Set("banned = EXCLUDED.banned").Exec(ctx)
 		return mapErr(err)
 	})
 }
@@ -76,25 +74,27 @@ func (p People) DeleteUser(ctx context.Context, subject string) error {
 	return mapErr(err)
 }
 
-// RevokeSessions ends the user's sessions from before, and keeps before for the sign-ins kipitid made earlier, still
-// to start one (one waiting to link, say).
-func (p People) RevokeSessions(ctx context.Context, subject string, before time.Time) error {
+// RevokeSessions ends the user's sessions from before: with a sid, those signed in from that kipitid session and those
+// that recorded none (from before kipitfit kept it). A sign-out everywhere (no sid) also keeps before for the sign-ins
+// kipitid made earlier, still to start one (one waiting to link, say).
+func (p People) RevokeSessions(ctx context.Context, subject, sid string, before time.Time) error {
 	return p.s.db.RunInTx(ctx, nil, func(ctx context.Context, tx bun.Tx) error {
-		if _, err := tx.NewUpdate().Model((*userRow)(nil)).Set("sessions_revoked_at = ?", stamp(before)).
-			Where("issuer = ? AND subject = ?", p.issuer, subject).
-			Where("sessions_revoked_at IS NULL OR sessions_revoked_at < ?", stamp(before)).Exec(ctx); err != nil {
-			return mapErr(err)
+		if sid == "" {
+			if _, err := tx.NewUpdate().Model((*userRow)(nil)).Set("sessions_revoked_at = ?", stamp(before)).
+				Where("issuer = ? AND subject = ?", p.issuer, subject).
+				Where("sessions_revoked_at IS NULL OR sessions_revoked_at < ?", stamp(before)).Exec(ctx); err != nil {
+				return mapErr(err)
+			}
 		}
-		_, err := tx.NewDelete().Model((*sessionRow)(nil)).
+		q := tx.NewDelete().Model((*sessionRow)(nil)).
 			Where("user_id IN (SELECT id FROM users WHERE issuer = ? AND subject = ?)", p.issuer, subject).
-			Where("created_at < ?", stamp(before)).Exec(ctx)
+			Where("created_at < ?", stamp(before))
+		if sid != "" {
+			q = q.Where("sid = ? OR sid = ''", sid)
+		}
+		_, err := q.Exec(ctx)
 		return mapErr(err)
 	})
-}
-
-// later is the SQL of the later of times a and b, either NULL for none.
-func later(a, b string) string {
-	return "CASE WHEN " + b + " IS NULL OR " + a + " >= " + b + " THEN " + a + " ELSE " + b + " END"
 }
 
 func (p People) UserID(ctx context.Context, subject string) (string, error) {

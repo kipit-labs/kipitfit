@@ -56,7 +56,15 @@ func (w *world) signIn(subject, name string) *client {
 // signInAgain signs subject in to kipitfit in a new browser.
 func (w *world) signInAgain(subject string) *client {
 	w.t.Helper()
-	w.k.SignIn(&clienttest.User{Subject: subject, Email: subject + "@kipitfit.test", Name: subject})
+	return w.signInFrom(&clienttest.User{Subject: subject})
+}
+
+// signInFrom signs u in to kipitfit in a new browser, from their kipitid session u.SID ("" for one kipitid never named).
+func (w *world) signInFrom(u *clienttest.User) *client {
+	w.t.Helper()
+	subject := u.Subject
+	u.Email, u.Name = subject+"@kipitfit.test", subject
+	w.k.SignIn(u)
 	b := w.app.browser(w.t)
 	if at := b.visit(kipitid.StartPath); at.String() != appURL+"/" {
 		w.t.Fatalf("%s signed in to %s", subject, at)
@@ -164,7 +172,7 @@ func TestJourneyKipitidProfile(t *testing.T) {
 	ana := w.signIn("sub-ana", "Ana")
 	var st struct{ Account string }
 	want(t, "state", ana.do("GET", "/api/auth/state", nil, &st), http.StatusOK)
-	if st.Account != w.k.URL+"/account" {
+	if st.Account != w.k.URL+"/account?from=kipitfit" {
 		t.Errorf("account page = %q", st.Account)
 	}
 	for _, field := range []map[string]any{{"name": "Ana B"}, {"unit": "lb"}, {"language": "fr"}, {"visibility": "public"}} {
@@ -203,6 +211,12 @@ func TestJourneyKipitidSignOutsAndDeletion(t *testing.T) {
 	w.k.SetUser(kipitid.User{Subject: "sub-ana", Name: "Ana", Unit: "kg", Visibility: social.VisibilityFriends, Banned: true})
 	w.pull()
 	want(t, "ana, banned", again.do("GET", "/api/me", nil, nil), http.StatusUnauthorized, "signed_out")
+	if u, err := w.app.st.GetUserBySubject(context.Background(), w.k.URL, "sub-ana"); err != nil || !u.Banned {
+		t.Errorf("ana's ban = %+v, %v", u, err)
+	}
+	w.k.SetUser(kipitid.User{Subject: "sub-ana", Name: "Ana", Unit: "kg", Visibility: social.VisibilityFriends})
+	w.pull()
+	want(t, "ana, ban lifted", w.signInAgain("sub-ana").do("GET", "/api/me", nil, nil), http.StatusOK)
 
 	// kipitid deletes Bo and is restored from a backup: the app takes a snapshot, which names Bo deleted.
 	w.k.DeleteUser("sub-bo")
@@ -215,6 +229,35 @@ func TestJourneyKipitidSignOutsAndDeletion(t *testing.T) {
 	if _, err := w.app.st.GetUserBySubject(context.Background(), w.k.URL, "sub-ana"); err != nil {
 		t.Errorf("ana: %v", err)
 	}
+}
+
+// Signing out of one kipitid session (one browser, or another app there) ends only the sessions signed in from it,
+// and those from before kipitfit kept which: the others stay, and their kipitid session still signs in here.
+func TestJourneyKipitidSignOutOneSession(t *testing.T) {
+	w := connected(t)
+	w.person("sub-ana", "Ana")
+	before := time.Now().Add(-time.Hour)
+	phone := w.signInFrom(&clienttest.User{Subject: "sub-ana", SID: "sid-phone", AuthTime: before})
+	laptop := w.signInFrom(&clienttest.User{Subject: "sub-ana", SID: "sid-laptop", AuthTime: before})
+	older := w.signInFrom(&clienttest.User{Subject: "sub-ana", AuthTime: before})
+
+	w.k.SignOut("sub-ana", "sid-phone")
+	w.pull()
+	want(t, "the phone", phone.do("GET", "/api/me", nil, nil), http.StatusUnauthorized, "signed_out")
+	want(t, "a session with no sid", older.do("GET", "/api/me", nil, nil), http.StatusUnauthorized, "signed_out")
+	want(t, "the laptop", laptop.do("GET", "/api/me", nil, nil), http.StatusOK)
+	again := w.signInFrom(&clienttest.User{Subject: "sub-ana", SID: "sid-laptop", AuthTime: before})
+	want(t, "the laptop's kipitid session, signing in again", again.do("GET", "/api/me", nil, nil), http.StatusOK)
+	// A later change of the profile carries the sign-out's time: still not a sign-out everywhere.
+	u, _ := w.k.User("sub-ana")
+	if u.SessionsRevokedAt == nil {
+		t.Fatal("kipitid kept no sign-out")
+	}
+	u.Name = "Ana B"
+	w.k.SetUser(u)
+	w.pull()
+	want(t, "the laptop, after a change", w.signInFrom(&clienttest.User{Subject: "sub-ana", SID: "sid-laptop", AuthTime: before}).
+		do("GET", "/api/me", nil, nil), http.StatusOK)
 }
 
 // Connected, deleting the account leaves kipitfit: the person stays, with their friendships, not on kipitfit anymore.

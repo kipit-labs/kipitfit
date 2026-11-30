@@ -17,7 +17,7 @@ func newKipitidService(t *testing.T) (*Service, *fakeUsers, *fakeKipitid) {
 	t.Helper()
 	c, users := newOIDCService(t, true)
 	k := &fakeKipitid{}
-	c.oidc.Kipitid = k
+	c.oidc.Kipitid, c.oidc.ClientID = k, "kipitfit"
 	return c, users, k
 }
 
@@ -32,7 +32,8 @@ func person(t *testing.T, users *fakeUsers, subject, name string) domain.User {
 }
 
 // Connected, kipitid holds the name, language, unit and visibility: they are edited there and come only from the
-// sync, so they are refused here; the plates and notifications stay kipitfit's. Its account page is where to go.
+// sync, so they are refused here; the plates and notifications stay kipitfit's. Its account page is where to go, and
+// it links back here.
 func TestUpdateMeAtKipitid(t *testing.T) {
 	ctx := context.Background()
 	c, users, _ := newKipitidService(t)
@@ -40,7 +41,7 @@ func TestUpdateMeAtKipitid(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if st, err := c.AuthState(ctx, token); err != nil || st.Account != "https://id.example.com/account" {
+	if st, err := c.AuthState(ctx, token); err != nil || st.Account != "https://id.example.com/account?from=kipitfit" {
 		t.Errorf("state = %+v, %v", st, err)
 	}
 	name, lang, unit, vis := "Ana B", "fr", domain.UnitLb, social.VisibilityPublic
@@ -279,11 +280,11 @@ func TestFinishLinks(t *testing.T) {
 }
 
 // A sign-in kipitid made before it signed the user out everywhere, or while it bans them, starts no session: one held
-// meanwhile (waiting to link, say) is signed out too.
+// meanwhile (waiting to link, say) is signed out too. A ban holds in the sessions from before it until it is lifted.
 func TestSignInOIDCAfterSignOut(t *testing.T) {
 	ctx := context.Background()
 	c, users, _ := newKipitidService(t)
-	me, _, err := c.SignInOIDC(ctx, ana)
+	me, token, err := c.SignInOIDC(ctx, ana)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -304,6 +305,14 @@ func TestSignInOIDCAfterSignOut(t *testing.T) {
 	users.users[me.ID] = u
 	if _, _, err := c.SignInOIDC(ctx, again); !errors.Is(err, ErrSignInRevoked) {
 		t.Errorf("banned = %v", err)
+	}
+	if _, err := c.Authenticate(ctx, token, ""); !errors.Is(err, ErrSignedOut) {
+		t.Errorf("a session from before the ban = %v", err)
+	}
+	u.Banned = false
+	users.users[me.ID] = u
+	if _, err := c.Authenticate(ctx, token, ""); err != nil {
+		t.Errorf("the ban lifted = %v", err)
 	}
 }
 

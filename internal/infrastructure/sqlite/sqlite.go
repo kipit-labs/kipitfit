@@ -124,7 +124,8 @@ func (s *Store) UpdateSettings(ctx context.Context, u domain.User) error {
 
 func (s *Store) CreateSession(ctx context.Context, sess domain.Session) error {
 	row := sessionRow{TokenHash: sess.TokenHash, UserID: sess.UserID, CreatedAt: now(),
-		ExpiresAt: sess.ExpiresAt.UTC().Truncate(time.Microsecond), IDToken: sess.IDToken, Admin: sess.Admin}
+		ExpiresAt: sess.ExpiresAt.UTC().Truncate(time.Microsecond), IDToken: sess.IDToken, SID: sess.SID,
+		Admin: sess.Admin}
 	if !sess.AuthAt.IsZero() {
 		row.AuthAt = bun.NullTime{Time: sess.AuthAt.UTC().Truncate(time.Microsecond)}
 	}

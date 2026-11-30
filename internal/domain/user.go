@@ -40,7 +40,7 @@ type User struct {
 	// widens who sees its workouts meanwhile.
 	LinkOwed bool `json:"-"`
 	// SessionsRevokedAt is kipitid's last sign-out everywhere of the user, zero for none: a sign-in it made before
-	// starts no session. Banned is kipitid's ban: no sign-in starts one.
+	// starts no session. Banned is kipitid's ban: no sign-in starts one, and the sessions from before hold no more.
 	SessionsRevokedAt time.Time `json:"-"`
 	Banned            bool      `json:"-"`
 }
@@ -95,6 +95,9 @@ type Session struct {
 	LastSeenAt time.Time
 	// IDToken is the provider's, for a session signed in there: signing out sends it back. "" for any other.
 	IDToken string
+	// SID is the provider's session it was signed in from (the ID token's sid): signing out of that one ends this
+	// one. "" for any other, and when the provider didn't say.
+	SID string
 	// AuthAt is when the provider last checked who signed in, for a session signed in there; zero for any other.
 	AuthAt time.Time
 	// Admin is what the provider said at this sign-in, for a session signed in there: such an account is admin only in

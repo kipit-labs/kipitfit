@@ -115,9 +115,13 @@ writer of the friendships. Every person of the world is a user here, with no ema
 kipitfit yet" in friends lists and the admin's members). Friend requests, accepts and removals go to kipitid, and
 answer `kipitid_failed` (503) when kipitid doesn't take them. The name, language, unit and visibility of an account
 kipitid made are kipitid's: Settings link to its account page ("Profile and account") instead of the profile form,
-and `PATCH /api/me` refuses them (`profile_at_provider`); plates and notifications stay here. A ban or a sign-out everywhere at kipitid ends the sessions here,
-and a sign-in kipitid made before it (one waiting to link, say) starts none (`sign_in_revoked`); a deletion there
-deletes the user here. On its first sync kipitfit pushes the friendships between accounts already
+and `PATCH /api/me` refuses them (`profile_at_provider`); plates and notifications stay here. The link opens
+`<issuer>/account?from=<client ID>`, so kipitid's page links back to kipitfit. A ban or a sign-out everywhere at
+kipitid ends the sessions here, and a sign-in kipitid made before it (one waiting to link, say) starts none
+(`sign_in_revoked`); a banned account's sessions are refused until the ban is lifted. Signing out of one kipitid
+session (one browser, or another app) ends only the sessions signed in from it (`sessions.sid`, the ID token's `sid`)
+and those that kept none; the sign-ins from the person's other kipitid sessions still start sessions. A deletion
+there deletes the user here. On its first sync kipitfit pushes the friendships between accounts already
 linked; linking an account later pushes its friendships (the person the sync had made for it gives way, their
 friendships moving onto the account). A linked account's profile is kipitid's from then on. When kipitid's visibility
 is wider than the account's (or not known yet at the link), the workouts that followed the account's keep it, so the
@@ -183,7 +187,7 @@ summary, `card.png`, URLs from `KIPITFIT_APP_URL`), so chat apps show a preview.
 | Method | Path | Auth | Does |
 |---|---|---|---|
 | GET | `/api/health` | none | 204 when up. |
-| GET | `/api/auth/state` | none | `{setupRequired, registrationOpen, passkeys, mail, oidc?, localLogin, account?, user?}`; `oidc` is the provider's issuer URL, `account` its account page (`<issuer>/account`) when it is kipitid. |
+| GET | `/api/auth/state` | none | `{setupRequired, registrationOpen, passkeys, mail, oidc?, localLogin, account?, user?}`; `oidc` is the provider's issuer URL, `account` its account page (`<issuer>/account?from=<client ID>`) when it is kipitid. |
 | POST | `/api/auth/setup` | setup token | `{setupToken, email, name, password}`: creates the first admin and signs in. |
 | POST | `/api/auth/login` | none | `{email, password}`: signs in. 10 failures per IP per 15 minutes, then 429; signing in doesn't clear them. |
 | POST | `/api/auth/passkey/begin` | none | Starts a passkey sign-in: `{ceremony, options}`, options for `navigator.credentials.get`. `400` `passkeys_off` at an IP address. |

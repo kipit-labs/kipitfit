@@ -206,7 +206,7 @@ func wire(ctx context.Context, cfg config.Config, st *sqlite.Store, m domain.Med
 		return wired{}, err
 	}
 	authSvc := auth.NewService(st, security.NewBcryptHasher(0), st, verifier, mailer, cfg.SetupToken, cfg.AppURL, cfg.RegistrationEnabled,
-		auth.OIDC{Provider: cfg.OIDCIssuer, LocalOff: cfg.LocalLoginOff, Kipitid: kipitidSvc}, log)
+		auth.OIDC{Provider: cfg.OIDCIssuer, ClientID: cfg.OIDCClientID, LocalOff: cfg.LocalLoginOff, Kipitid: kipitidSvc}, log)
 	if cfg.OIDCIssuer != "" {
 		log.Info("OpenID Connect sign-in on", "issuer", cfg.OIDCIssuer, "local_login", !cfg.LocalLoginOff)
 	}

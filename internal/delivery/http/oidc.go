@@ -68,7 +68,8 @@ func (o oidcApp) Failed(w http.ResponseWriter, r *http.Request, err error) {
 }
 
 func identity(id client.Identity) auth.Identity {
-	return auth.Identity{Subject: id.Subject, Email: id.Email, Name: id.Name, Admin: id.Admin, IDToken: id.IDToken, AuthTime: id.AuthTime}
+	return auth.Identity{Subject: id.Subject, Email: id.Email, Name: id.Name, Admin: id.Admin, IDToken: id.IDToken, SID: id.SID,
+		AuthTime: id.AuthTime}
 }
 
 // pendingLink is the email of the provider's sign-in waiting in this browser to be linked to its account here.

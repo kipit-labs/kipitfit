@@ -50,7 +50,7 @@ test("friends made through kipitid, with someone not on kipitfit yet", async ({ 
 
   // Her profile is kipitid's: Settings link to its account page instead of a form, and keep kipitfit's own.
   await tab(page, "Settings").click();
-  await expect(page.getByRole("link", { name: /^Profile and account/ })).toHaveAttribute("href", `${kipitid}/account`);
+  await expect(page.getByRole("link", { name: /^Profile and account/ })).toHaveAttribute("href", `${kipitid}/account?from=kipitfit`);
   await expect(page.getByLabel("Name")).toHaveCount(0);
   await expect(page.getByRole("radio", { name: "lb" })).toHaveCount(0);
   const kudos = page.getByRole("switch", { name: "Kudos on my workouts" });
