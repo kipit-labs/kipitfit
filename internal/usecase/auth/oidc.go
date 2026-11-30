@@ -104,7 +104,8 @@ func (s *Service) authAt(id Identity) time.Time {
 // revoked tells whether kipitid bans u, or signed them out everywhere after a sign-in at authAt. Both are compared to
 // the second, the ID token's auth_time precision: a sign-in right after the sign-out isn't older than it.
 // shortcut: a sign-out of one kipitid session leaves no mark on u, so a sign-in held from that session (waiting to
-// link) still starts one; keep the ended sids if that window matters.
+// link) still starts one; the sync's revoke ends it by its auth time if it started before the sync ran, not after.
+// Keep the ended sids if that window matters.
 func revoked(u domain.User, authAt time.Time) bool {
 	return u.Banned || authAt.Before(u.SessionsRevokedAt.Truncate(time.Second))
 }
