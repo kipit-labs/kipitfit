@@ -82,7 +82,9 @@
     "emptyDescription": "Your friends' workouts will show up here once you add them.",
     "addFriends": "Add friends",
     "moreExercises_one": "+{{count}} more exercise",
-    "moreExercises_other": "+{{count}} more exercises"
+    "moreExercises_other": "+{{count}} more exercises",
+    "aside": "Your week and friends",
+    "allFriends": "All"
   },
   "workout": {
     "library": "Exercise library",
@@ -567,7 +569,9 @@
   },
   "profile": {
     "workouts": "Workouts",
-    "emptyTitle": "No workouts to show"
+    "emptyTitle": "No workouts to show",
+    "kudos": "Kudos",
+    "comments": "Comments"
   },
   "interactions": {
     "commentCount_one": "{{count}} comment",
@@ -601,7 +605,9 @@
       "thigh_r": "Right thigh",
       "calf_l": "Left calf",
       "calf_r": "Right calf"
-    }
+    },
+    "change": "Change",
+    "valueColumn": "Value"
   },
   "tools": {
     "title": "Tools",

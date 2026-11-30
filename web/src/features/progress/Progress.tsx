@@ -23,7 +23,7 @@ import { byDay, dayKey, dayOf, muscleSets, statsFrom, weekOf, weeks, type Week }
 import { formatNumber, formatWeight, weightIn } from "@/lib/units";
 import { currentLanguage } from "@/i18n";
 
-type Metric = "workouts" | "durationS" | "volumeG";
+export type Metric = "workouts" | "durationS" | "volumeG";
 
 /** The Progress tab: this week against the last, twelve weeks in a chart, the calendar, sets per muscle. */
 export function Progress() {
@@ -67,7 +67,7 @@ function durationText(s: number) {
   return m < 60 ? `${m}\u00a0min` : `${Math.floor(m / 60)}\u00a0h\u00a0${String(m % 60).padStart(2, "0")}`;
 }
 
-function metricText(m: Metric, w: Week, unit: Unit) {
+export function metricText(m: Metric, w: Week, unit: Unit) {
   if (m === "durationS") return durationText(w.durationS);
   if (m === "volumeG") return `${formatWeight(w.volumeG, unit)} ${unit}`;
   return String(w.workouts);

@@ -19,7 +19,8 @@ export function ToolsPage() {
         }
         className="mb-6"
       />
-      <div className="space-y-4">
+      {/* A grid of cards from lg. */}
+      <div className="space-y-4 lg:grid lg:grid-cols-2 lg:items-start lg:gap-4 lg:space-y-0">
         <Tools />
         <PlatesSetting />
       </div>
