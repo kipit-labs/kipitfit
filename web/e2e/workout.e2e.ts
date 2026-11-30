@@ -141,6 +141,20 @@ test("Enter on a set's last field ticks it and moves to the next row", async ({ 
   await page.keyboard.press("Enter");
   await expect(bench.getByRole("button", { name: "Set 1 done" })).toHaveAttribute("aria-pressed", "false");
   await expect(bench.getByLabel("Reps, set 1")).toBeFocused();
+  // A typo isn't ticked with the value before it: the focus goes to the field to fix, the typo stays.
+  await page.keyboard.press("Shift+Tab");
+  await page.keyboard.press("End");
+  await page.keyboard.type("x");
+  await page.keyboard.press("Tab");
+  await page.keyboard.type("5");
+  await page.keyboard.press("Enter");
+  await expect(bench.getByRole("button", { name: "Set 1 done" })).toHaveAttribute("aria-pressed", "false");
+  await expect(bench.getByLabel("Weight, set 1")).toBeFocused();
+  await expect(bench.getByLabel("Weight, set 1")).toHaveValue("60x");
+  await page.keyboard.press("Backspace");
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Enter");
+  await expect(bench.getByRole("button", { name: "Set 1 done" })).toHaveAttribute("aria-pressed", "true");
 
   const rail = page.getByRole("complementary", { name: "This workout" });
   if (phone) {
@@ -149,7 +163,27 @@ test("Enter on a set's last field ticks it and moves to the next row", async ({ 
   }
   await expect(rail.getByRole("button", { name: "Finish" })).toBeVisible();
   await expect(rail.getByRole("term")).toHaveText(["Duration", "Volume", "Sets"]);
-  await rail.getByRole("button", { name: "Barbell Bench Press - Medium Grip 0/1" }).click();
-  await expect(bench.getByLabel("Weight, set 1")).toBeFocused();
+  await page.getByRole("button", { name: "Add set" }).nth(1).click();
+  await rail.getByRole("button", { name: "Barbell Bench Press - Medium Grip 1/2" }).click();
+  await expect(bench.getByLabel("Weight, set 2")).toBeFocused();
   await expect(rail.getByRole("button", { name: "Barbell Squat 2/2" })).toBeVisible();
+});
+
+// Enter held down repeats: only the first press ticks, so a held key doesn't tick the rows after it.
+test("a held Enter ticks one set", async ({ page, account: _ }) => {
+  await page.getByRole("button", { name: "Start empty workout" }).click();
+  await addExercise(page, "Pullups", "Lats");
+  const sets = page.getByRole("table", { name: "Pullups" });
+  await page.getByRole("button", { name: "Add set" }).click();
+  await sets.getByLabel("Reps, set 1").fill("8");
+  await sets.getByLabel("Reps, set 2").fill("8");
+  await sets.getByLabel("Reps, set 1").focus();
+  await page.keyboard.down("Enter");
+  await expect(sets.getByRole("button", { name: "Set 1 done" })).toHaveAttribute("aria-pressed", "true");
+  await expect(sets.getByLabel("Reps, set 2")).toBeFocused();
+  await page.keyboard.down("Enter"); // the key's repeat
+  await page.keyboard.up("Enter");
+  await expect(sets.getByRole("button", { name: "Set 2 done" })).toHaveAttribute("aria-pressed", "false");
+  await page.keyboard.press("Enter");
+  await expect(sets.getByRole("button", { name: "Set 2 done" })).toHaveAttribute("aria-pressed", "true");
 });

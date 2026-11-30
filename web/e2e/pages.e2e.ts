@@ -68,6 +68,8 @@ test("every page and tab opens, with a routine trained and a friend's workout", 
   }
   await page.goto("/feed");
   await expect(page.getByRole("link", { name: /^Bo .*Bo's squats/ })).toBeVisible();
+  // From lg, beside the feed: your week and your friends.
+  if (!phone) await expect(page.getByRole("complementary", { name: "Your week and friends" }).getByRole("link", { name: "All friends" })).toBeVisible();
   // Me was split into Settings and Admin: its old links still lead somewhere.
   await page.goto("/me");
   await renders(page, page.getByRole("heading", { name: "Settings", level: 1 }));

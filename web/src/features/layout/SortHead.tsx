@@ -27,7 +27,7 @@ export function SortHead<K extends string>({
   const on = sort.key === column;
   const Icon = !on ? ArrowUpDown : sort.dir === "asc" ? ArrowUp : ArrowDown;
   return (
-    <TableHead aria-sort={on ? (sort.dir === "asc" ? "ascending" : "descending") : "none"} className={className}>
+    <TableHead aria-sort={on ? (sort.dir === "asc" ? "ascending" : "descending") : undefined} className={className}>
       <button
         type="button"
         className={cn(

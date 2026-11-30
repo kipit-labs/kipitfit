@@ -25,8 +25,7 @@ import { SetTypeMenu } from "./SetType";
 
 const rpeChoices = [6, 6.5, 7, 7.5, 8, 8.5, 9, 9.5, 10];
 
-
-/** Enter on a set's last field ticks it, then the next row's first field takes the focus, as on a spreadsheet. */
+/** Enter on a set's last field ticks it, then the next row to do takes the focus, as on a spreadsheet. */
 function tickAndNext(i: number, j: number) {
   if (!getLive()!.exercises[i].sets[j].done) dispatch({ type: "toggleSet", i, j, now: Date.now() });
   const live = getLive()!;
@@ -67,10 +66,14 @@ export function ExerciseCard({
   const lastField = f.duration ? "duration" : f.reps ? "reps" : f.distance ? "distance" : "weight";
   const enter = (j: number, field: typeof lastField) =>
     field === lastField
-      ? (ev: React.KeyboardEvent) => {
-          if (ev.key !== "Enter") return;
+      ? (ev: React.KeyboardEvent<HTMLInputElement>) => {
+          // A held key repeats, and Enter also confirms an IME's composition: neither ticks.
+          if (ev.key !== "Enter" || ev.repeat || ev.nativeEvent.isComposing) return;
           ev.preventDefault();
-          tickAndNext(i, j);
+          // A typo would be ticked with the field's last good value: the focus goes to it instead.
+          const bad = ev.currentTarget.closest('[role="row"]')?.querySelector<HTMLElement>('[aria-invalid="true"]');
+          if (bad) bad.focus();
+          else tickAndNext(i, j);
         }
       : undefined;
   const labels = setLabels(

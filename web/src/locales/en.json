@@ -84,7 +84,7 @@
     "moreExercises_one": "+{{count}} more exercise",
     "moreExercises_other": "+{{count}} more exercises",
     "aside": "Your week and friends",
-    "allFriends": "All"
+    "allFriends": "All friends"
   },
   "workout": {
     "library": "Exercise library",
@@ -547,7 +547,9 @@
     "routineSaved": "Saved as the routine “{{name}}”",
     "saveAsRoutineFailed": "Couldn't save it as a routine.",
     "menu": "Options for {{title}}",
-    "workout": "Workout"
+    "workout": "Workout",
+    "sortedAmong_one": "Sorted among the {{count}} most recent workout",
+    "sortedAmong_other": "Sorted among the {{count}} most recent workouts"
   },
   "friends": {
     "title": "Friends",
