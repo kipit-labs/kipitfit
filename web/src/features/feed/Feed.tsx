@@ -1,12 +1,14 @@
 import { useInfiniteQuery } from "@tanstack/react-query";
-import { MessageCircle, Rss, SearchX, Trophy, UserPlus } from "lucide-react";
+import { MessageCircle, Rss, SearchX, Trophy, UserPlus, Users } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
+import { Badge } from "@kipit-labs/kipitidy/badge";
 import { Button } from "@kipit-labs/kipitidy/button";
 import { EmptyState } from "@kipit-labs/kipitidy/empty-state";
 import { Loading } from "@kipit-labs/kipitidy/loading";
+import { PageHeader } from "@kipit-labs/kipitidy/page-header";
 import { PersonAvatar } from "@kipit-labs/kipitidy/person-avatar";
-import { KudosButton } from "@kipit-labs/social";
+import { KudosButton, useConnections } from "@kipit-labs/social";
 
 import { api, type LoggedWorkout, type Unit } from "@/lib/api";
 import { useMe } from "@/lib/auth";
@@ -14,11 +16,25 @@ import { errorMessage } from "@/lib/errors";
 import { formatWhen } from "@/lib/units";
 
 import { Facts } from "@/features/history/History";
-import { PageTitle } from "@/features/layout/Layout";
 import { exerciseName } from "@/lib/exercises";
 
 // A card lists this many exercises, then how many more.
 const shownExercises = 3;
+
+/** On phones, to the friends page (it was on Me) with how many requests wait there; from md the sidebar has it. */
+function FriendsLink() {
+  const { t } = useTranslation();
+  const requests = useConnections().data?.incoming.length ?? 0;
+  return (
+    <Button size="sm" variant="outline" className="md:hidden" asChild>
+      <Link to="/friends">
+        <Users data-icon="inline-start" />
+        {t("nav.friends")}
+        {requests > 0 && <Badge>{requests}</Badge>}
+      </Link>
+    </Button>
+  );
+}
 
 /** Friends' workouts, newest first, a page at a time. */
 export function Feed() {
@@ -33,7 +49,7 @@ export function Feed() {
   const workouts = feed.data?.pages.flatMap((p) => p.workouts) ?? [];
   return (
     <>
-      <PageTitle>{t("nav.feed")}</PageTitle>
+      <PageHeader title={t("nav.feed")} actions={<FriendsLink />} className="mb-6 flex-row items-end justify-between" />
       {feed.isPending ? (
         <Loading className="py-12" />
       ) : feed.isError ? (

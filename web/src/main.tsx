@@ -15,7 +15,8 @@ import { errorMessage } from "./lib/errors";
 import { ExerciseDetail } from "./features/exercises/ExerciseDetail";
 import { Exercises } from "./features/exercises/Exercises";
 import { History, WorkoutDetail } from "./features/history/History";
-import { Me } from "./features/me/Me";
+import { Admin } from "./features/admin/Admin";
+import { Settings } from "./features/settings/Settings";
 import { Friends } from "./features/friends/Friends";
 import { Profile } from "./features/friends/Profile";
 import { Live } from "./features/live/Live";
@@ -25,7 +26,12 @@ import { Feed } from "./features/feed/Feed";
 import { Progress } from "./features/progress/Progress";
 import { ToolsPage } from "./features/tools/ToolsPage";
 import { RoutineEditor } from "./features/routines/RoutineEditor";
-import { Workout } from "./features/workout/Workout";
+import { Routines, Workout } from "./features/workout/Workout";
+import type { PageHandle } from "./features/layout/Layout";
+
+// From md, pages grow to max-w-6xl unless they say otherwise: forms and settings narrower, feeds and lists too.
+const form: PageHandle = { width: "max-w-2xl" };
+const list: PageHandle = { width: "max-w-3xl" };
 
 // A 401 anywhere means the session is gone: re-check auth to show the login.
 const onError = (err: Error) => {
@@ -62,22 +68,26 @@ const router = createBrowserRouter([
     ),
     children: [
       { index: true, element: <Home /> },
-      { path: "feed", element: <Feed /> },
-      { path: "workout", element: <Workout /> },
-      { path: "live", element: <Live /> },
-      { path: "routines/new", element: <RoutineEditor /> },
-      { path: "routines/:id", element: <RoutineEditor /> },
-      { path: "exercises", element: <Exercises /> },
-      { path: "exercises/:id", element: <ExerciseDetail /> },
-      { path: "history", element: <History /> },
-      { path: "workouts/:id", element: <WorkoutDetail /> },
-      { path: "progress", element: <Progress /> },
-      { path: "measurements", element: <Measurements /> },
-      { path: "tools", element: <ToolsPage /> },
-      { path: "me", element: <Me /> },
-      { path: "import", element: <Import /> },
-      { path: "friends", element: <Friends /> },
-      { path: "users/:id", element: <Profile /> },
+      { path: "feed", element: <Feed />, handle: list },
+      { path: "workout", element: <Workout />, handle: list },
+      { path: "live", element: <Live />, handle: form },
+      { path: "routines", element: <Routines />, handle: list },
+      { path: "routines/new", element: <RoutineEditor />, handle: form },
+      { path: "routines/:id", element: <RoutineEditor />, handle: form },
+      { path: "exercises", element: <Exercises />, handle: list },
+      { path: "exercises/:id", element: <ExerciseDetail />, handle: list },
+      { path: "history", element: <History />, handle: list },
+      { path: "workouts/:id", element: <WorkoutDetail />, handle: list },
+      { path: "progress", element: <Progress />, handle: list },
+      { path: "measurements", element: <Measurements />, handle: list },
+      { path: "tools", element: <ToolsPage />, handle: form },
+      { path: "settings", element: <Settings />, handle: { width: "max-w-4xl" } },
+      { path: "admin", element: <Admin />, handle: form },
+      // Settings and admin were one Me page.
+      { path: "me", element: <Navigate to="/settings" replace /> },
+      { path: "import", element: <Import />, handle: form },
+      { path: "friends", element: <Friends />, handle: list },
+      { path: "users/:id", element: <Profile />, handle: list },
       // App renders the invite and sign-up pages itself.
       { path: "invite", element: null },
       { path: "register", element: null },

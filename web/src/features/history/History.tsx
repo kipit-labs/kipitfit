@@ -7,6 +7,7 @@ import { Button } from "@kipit-labs/kipitidy/button";
 import { ConfirmDialog } from "@kipit-labs/kipitidy/confirm-dialog";
 import { EmptyState } from "@kipit-labs/kipitidy/empty-state";
 import { Loading } from "@kipit-labs/kipitidy/loading";
+import { PageHeader } from "@kipit-labs/kipitidy/page-header";
 import { Section } from "@kipit-labs/kipitidy/section";
 import { CommentsPanel, KudosButton } from "@kipit-labs/social";
 
@@ -50,8 +51,15 @@ export function History() {
   const workouts = list.data?.pages.flatMap((p) => p.workouts) ?? [];
   return (
     <>
-      <Back to="/workout" label={t("nav.workout")} />
-      <PageTitle>{t("history.title")}</PageTitle>
+      <PageHeader
+        title={t("history.title")}
+        back={
+          <Link to="/workout" className="md:hidden">
+            {t("nav.workout")}
+          </Link>
+        }
+        className="mb-6"
+      />
       {list.isPending ? (
         <Loading className="py-12" />
       ) : list.isError ? (

@@ -1,8 +1,7 @@
-import { addExercise, expect, tab, test } from "./fixtures";
+import { addExercise, expect, navTo, tab, test } from "./fixtures";
 
 test("bodyweight and measurements are logged and followed over time", async ({ page, account: _ }) => {
-  await tab(page, "Progress").click();
-  await page.getByRole("link", { name: /^Body/ }).click();
+  await navTo(page, "Body");
   await expect(page.getByRole("heading", { name: "Body", level: 1 })).toBeVisible();
   await expect(page.getByText("Nothing logged yet")).toBeVisible();
 

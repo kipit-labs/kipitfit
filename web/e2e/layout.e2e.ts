@@ -1,8 +1,10 @@
+import type { Page } from "@playwright/test";
+
 import { addExercise, expect, test } from "./fixtures";
 
-// Nothing pushes a page wider than the phone: no sideways scrolling.
+// Nothing pushes a page wider than the screen: no sideways scrolling.
 test("pages fit the screen", async ({ page, account: _ }) => {
-  for (const path of ["/workout", "/routines/new", "/exercises", "/history", "/progress", "/feed", "/me"]) {
+  for (const path of ["/workout", "/routines", "/routines/new", "/exercises", "/history", "/progress", "/measurements", "/feed", "/friends", "/settings"]) {
     await page.goto(path);
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     const [scroll, inner] = await page.evaluate(() => [document.documentElement.scrollWidth, innerWidth]);
@@ -10,19 +12,56 @@ test("pages fit the screen", async ({ page, account: _ }) => {
   }
 });
 
-// The bottom holds the tabs and, during a workout, the rest timer: a toast must not cover them.
-test("toasts leave the tab bar uncovered", async ({ page, account: _ }) => {
+/** A workout with one set ticked: the rest runs. */
+async function resting(page: Page) {
   await page.getByRole("button", { name: "Start empty workout" }).click();
   await addExercise(page, "Barbell Squat", "Quadriceps");
   await page.getByLabel("Weight, set 1").fill("100");
   await page.getByLabel("Reps, set 1").fill("5");
   await page.getByRole("button", { name: "Set 1 done" }).click();
+}
+
+// The bottom holds the tabs and, during a workout, the rest timer: a toast must not cover them. From md there is no
+// tab bar, and the toasts are at the top.
+test("toasts leave the tab bar uncovered", async ({ page, account: _, phone }) => {
+  await resting(page);
   await page.getByRole("button", { name: "Finish" }).click();
   await page.getByRole("dialog", { name: "Finish workout" }).getByRole("button", { name: "Save workout" }).click();
 
   const toast = page.getByRole("region", { name: /^Notifications/ }).getByRole("listitem").filter({ hasText: "Workout saved" });
   await expect(toast).toBeVisible();
   const t = (await toast.boundingBox())!;
+  if (!phone) {
+    await expect(page.getByRole("navigation")).toHaveCount(0);
+    expect(t.y + t.height, `toast ${JSON.stringify(t)} in the top half`).toBeLessThan(page.viewportSize()!.height / 2);
+    return;
+  }
   const nav = (await page.getByRole("navigation").boundingBox())!;
   expect(t.y + t.height <= nav.y || t.y >= nav.y + nav.height, `toast ${JSON.stringify(t)} over the tabs ${JSON.stringify(nav)}`).toBe(true);
+});
+
+// Away from the live workout, its way back and the rest timer: one bar right over the tabs on phones, the sidebar's
+// footer from md, never over the page.
+test("the running workout sits over the tabs on phones, in the sidebar from md", async ({ page, account: _, phone }) => {
+  await resting(page);
+  await page.getByRole("button", { name: "Back to the tabs" }).click();
+  const timer = page.getByRole("timer", { name: "Rest" });
+  const resume = page.getByRole("link", { name: /^Workout .* Resume$/ });
+  await expect(timer).toBeVisible();
+  await expect(resume).toBeVisible();
+  const bar = (await timer.boundingBox())!;
+  if (phone) {
+    // One bar: the way back is in the rest timer's.
+    await expect(timer.getByRole("link", { name: /Resume$/ })).toBeVisible();
+    const nav = (await page.getByRole("navigation").boundingBox())!;
+    expect(Math.abs(bar.y + bar.height - nav.y), `bar ${JSON.stringify(bar)} right over the tabs ${JSON.stringify(nav)}`).toBeLessThanOrEqual(1);
+  } else {
+    const main = (await page.getByRole("main").boundingBox())!;
+    expect(bar.x + bar.width, `timer ${JSON.stringify(bar)} left of the page ${JSON.stringify(main)}`).toBeLessThanOrEqual(main.x);
+  }
+  await page.getByRole("button", { name: "Skip" }).click();
+  await expect(timer).toBeHidden();
+  await resume.click();
+  await expect(page).toHaveURL(/\/live$/);
+  await expect(resume).toHaveCount(0);
 });

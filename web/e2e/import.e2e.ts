@@ -14,7 +14,7 @@ const hevy = [
 const file = { name: "hevy.csv", mimeType: "text/csv", buffer: Buffer.from(hevy) };
 
 test("a Hevy history is imported, its exercises matched, not twice, and exported", async ({ page, account: _ }) => {
-  await tab(page, "Me").click();
+  await tab(page, "Settings").click();
   await page.getByRole("link", { name: /^Your data/ }).click();
   await expect(page.getByRole("heading", { name: "Your data", level: 1 })).toBeVisible();
 

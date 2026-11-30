@@ -1,6 +1,7 @@
 import type { Locator, Page } from "@playwright/test";
 
-import { addExercise, ADMIN, expect, inviteLink, PASSWORD, tab, test } from "./fixtures";
+import { ulid } from "../src/features/live/ulid";
+import { addExercise, ADMIN, expect, inviteLink, navTo, PASSWORD, test } from "./fixtures";
 
 // Every page and every tab, opened once: a render error shows the router's error page instead of throwing, so the
 // page fixture's uncaught-error check alone wouldn't see it. The journeys test what pages do; this, that they open.
@@ -24,7 +25,8 @@ async function everyTab(page: Page) {
 
 const title = (page: Page) => page.getByRole("main").getByRole("heading", { level: 1 });
 
-test("every page and tab opens, with a routine trained", async ({ page, account: _ }) => {
+// Both projects run it: phone size, and desktop with the sidebar.
+test("every page and tab opens, with a routine trained and a friend's workout", async ({ page, account: _, friend: bo }) => {
   // The data the pages show: a routine, trained live with a set logged, saved.
   await page.goto("/routines/new");
   await renders(page, title(page));
@@ -41,10 +43,35 @@ test("every page and tab opens, with a routine trained", async ({ page, account:
   await page.getByRole("dialog", { name: "Finish workout" }).getByRole("button", { name: "Save workout" }).click();
   await expect(page.getByText("Workout saved")).toBeVisible();
 
-  for (const path of ["/feed", "/workout", "/exercises", "/history", "/progress", "/measurements", "/tools", "/me", "/import", "/friends"]) {
+  // A weigh-in for the body page's chart; Bo, a friend, trained: the feed and his profile.
+  expect((await page.request.post("/api/measurements", { data: { kind: "weight", value: 80_000, measuredAt: new Date().toISOString() } })).ok()).toBe(true);
+  const ana = await (await page.request.get("/api/me")).json();
+  const boId = (await (await bo.request.get("/api/me")).json()).id;
+  expect((await page.request.put(`/api/social/friends/${boId}`)).ok()).toBe(true);
+  expect((await bo.request.put(`/api/social/friends/${ana.id}`)).ok()).toBe(true);
+  const squat = (await (await bo.request.get("/api/exercises")).json()).find((e: { name: string }) => e.name === "Barbell Squat").id;
+  const start = Date.now() - 3600_000;
+  const trained = await bo.request.put(`/api/workouts/${ulid(start)}`, {
+    data: {
+      title: "Bo's squats",
+      visibility: "friends",
+      startedAt: new Date(start).toISOString(),
+      endedAt: new Date(start + 1800_000).toISOString(),
+      exercises: [{ exerciseId: squat, sets: [{ type: "normal", weightG: 80_000, reps: 5 }] }],
+    },
+  });
+  expect(trained.ok()).toBe(true);
+
+  for (const path of ["/feed", "/workout", "/routines", "/exercises", "/history", "/progress", "/measurements", "/tools", "/settings", "/import", "/friends", `/users/${boId}`]) {
     await page.goto(path);
     await renders(page, title(page));
   }
+  await page.goto("/feed");
+  await expect(page.getByRole("link", { name: /^Bo .*Bo's squats/ })).toBeVisible();
+  // Me was split into Settings and Admin: its old links still lead somewhere.
+  await page.goto("/me");
+  await renders(page, page.getByRole("heading", { name: "Settings", level: 1 }));
+
   await page.goto("/workout");
   await page.getByRole("link", { name: /^Leg day/ }).click();
   await renders(page, page.getByLabel("Routine name"));
@@ -78,7 +105,7 @@ test("the signed-out pages and the admin's profile open", async ({ page, baseURL
   await page.getByLabel("Email").fill(ADMIN);
   await page.getByLabel("Password").fill(PASSWORD);
   await page.getByRole("button", { name: "Sign in" }).click();
-  await tab(page, "Me").click();
+  await navTo(page, "Admin");
   // The invites the admin made.
   await renders(page, page.getByRole("main").getByText(email));
 });

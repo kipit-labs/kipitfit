@@ -1,8 +1,7 @@
-import { addExercise, expect, tab, test } from "./fixtures";
+import { addExercise, expect, navTo, tab, test } from "./fixtures";
 
 test("the plate calculator loads the plates you own, from the tools and the live workout", async ({ page, account: _ }) => {
-  await tab(page, "Workout").click();
-  await page.getByRole("link", { name: /^Tools/ }).click();
+  await navTo(page, "Tools");
   await expect(page.getByRole("heading", { name: "Tools", level: 1 })).toBeVisible();
 
   // 100 kg on the standard set: 25 + 15 a side, and the warm-up from the bar.

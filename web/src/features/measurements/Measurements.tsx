@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Ruler, SearchX, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { Link } from "react-router";
 import { CartesianGrid, Line, LineChart, XAxis, YAxis } from "recharts";
 import { Button } from "@kipit-labs/kipitidy/button";
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from "@kipit-labs/kipitidy/chart";
@@ -9,6 +10,7 @@ import { EmptyState } from "@kipit-labs/kipitidy/empty-state";
 import { FloatingInput } from "@kipit-labs/kipitidy/floating-input";
 import { FloatingSelect } from "@kipit-labs/kipitidy/floating-select";
 import { Loading } from "@kipit-labs/kipitidy/loading";
+import { PageHeader } from "@kipit-labs/kipitidy/page-header";
 import { Section } from "@kipit-labs/kipitidy/section";
 
 import { api, type MeasureKind, type Measurement, type Unit } from "@/lib/api";
@@ -17,8 +19,6 @@ import { errorMessage } from "@/lib/errors";
 import { formatMeasure, measureIn, measureKinds, measurementsQuery, measureUnit, parseMeasure } from "@/lib/measurements";
 import { currentLanguage } from "@/i18n";
 
-import { Back } from "@/features/history/History";
-import { PageTitle } from "@/features/layout/Layout";
 
 const shortDate = (iso: string) => new Date(iso).toLocaleDateString(currentLanguage(), { day: "numeric", month: "short" });
 const longDate = (iso: string) => new Date(iso).toLocaleDateString(currentLanguage(), { dateStyle: "medium" });
@@ -34,8 +34,15 @@ export function Measurements() {
   const values = list.data?.filter((m) => m.kind === kind) ?? [];
   return (
     <>
-      <Back to="/progress" label={t("nav.progress")} />
-      <PageTitle>{t("body.title")}</PageTitle>
+      <PageHeader
+        title={t("body.title")}
+        back={
+          <Link to="/progress" className="md:hidden">
+            {t("nav.stats")}
+          </Link>
+        }
+        className="mb-6"
+      />
       <div className="space-y-4">
         <FloatingSelect
           label={t("body.kind")}

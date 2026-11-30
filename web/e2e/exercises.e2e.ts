@@ -1,7 +1,7 @@
-import { expect, tab, test } from "./fixtures";
+import { expect, navTo, tab, test } from "./fixtures";
 
 test("browse the library and create an exercise of your own", async ({ page, account: _ }) => {
-  await page.getByRole("link", { name: /^Exercise library/ }).click();
+  await navTo(page, "Exercises");
   await page.getByRole("searchbox", { name: "Search exercises" }).fill("Barbell Squat");
   await page.getByRole("link", { name: /^Barbell Squat Quadriceps/ }).click();
   await expect(page.getByRole("heading", { name: "Barbell Squat" })).toBeVisible();
@@ -22,10 +22,9 @@ test("browse the library and create an exercise of your own", async ({ page, acc
 });
 
 test("in French, the library shows and finds French names", async ({ page, account: _ }) => {
-  await tab(page, "Me").click();
+  await tab(page, "Settings").click();
   await page.getByRole("radio", { name: "Français" }).click();
-  await page.getByRole("navigation").getByRole("link", { name: "Séance", exact: true }).click();
-  await page.getByRole("link", { name: /^Bibliothèque d'exercices/ }).click();
+  await navTo(page, "Exercices", "Plus");
   const search = page.getByRole("searchbox", { name: "Rechercher un exercice" });
   await search.fill("souleve terre");
   await expect(page.getByRole("link", { name: /^Soulevé de terre à la barre/ })).toBeVisible();

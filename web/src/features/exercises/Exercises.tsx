@@ -8,6 +8,7 @@ import { Button } from "@kipit-labs/kipitidy/button";
 import { EmptyState } from "@kipit-labs/kipitidy/empty-state";
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from "@kipit-labs/kipitidy/input-group";
 import { Loading } from "@kipit-labs/kipitidy/loading";
+import { PageHeader } from "@kipit-labs/kipitidy/page-header";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@kipit-labs/kipitidy/select";
 
 import type { ExerciseSummary } from "@/lib/api";
@@ -16,7 +17,6 @@ import { categories, equipment, exerciseName, exercisesQuery, filterExercises, t
 
 import { ExerciseForm } from "./ExerciseForm";
 import { ExerciseThumb } from "./ExerciseMedia";
-import { PageTitle } from "@/features/layout/Layout";
 
 // Rows rendered at a time; more come as the end of the list scrolls into view.
 const page = 40;
@@ -57,18 +57,27 @@ export function Exercises() {
 
   return (
     <>
-      <div className="mb-6 flex items-center justify-between gap-2">
-        <PageTitle className="mb-0">{t("exercises.title")}</PageTitle>
-        <ExerciseForm
-          trigger={
-            <Button size="sm">
-              <Plus data-icon="inline-start" />
-              {t("exercises.new")}
-            </Button>
-          }
-          onSaved={(e) => navigate(`/exercises/${e.id}`)}
-        />
-      </div>
+      <PageHeader
+        title={t("exercises.title")}
+        // From md the sidebar has the way back.
+        back={
+          <Link to="/workout" className="md:hidden">
+            {t("nav.workout")}
+          </Link>
+        }
+        actions={
+          <ExerciseForm
+            trigger={
+              <Button size="sm">
+                <Plus data-icon="inline-start" />
+                {t("exercises.new")}
+              </Button>
+            }
+            onSaved={(e) => navigate(`/exercises/${e.id}`)}
+          />
+        }
+        className="mb-6 flex-row items-end justify-between"
+      />
       <div className="sticky top-0 z-10 -mx-4 space-y-2 bg-background/95 px-4 pt-1 pb-3 backdrop-blur">
         <SearchField value={filters.q} onChange={(q) => set("q", q)} />
         <div className="grid grid-cols-3 gap-2">

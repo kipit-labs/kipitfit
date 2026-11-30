@@ -1,4 +1,4 @@
-import { addExercise, expect, tab, test } from "./fixtures";
+import { addExercise, expect, navTo, tab, test } from "./fixtures";
 
 test("plan a routine, then train it live from start to finish", async ({ page, account: _ }) => {
   await page.getByRole("link", { name: "New routine" }).click();
@@ -44,7 +44,7 @@ test("plan a routine, then train it live from start to finish", async ({ page, a
   await expect(page.getByRole("heading", { name: "Leg day" })).toBeVisible();
   await expect(page.getByRole("listitem").filter({ hasText: "100 kg × 6" })).toBeVisible();
 
-  await tab(page, "Progress").click();
+  await tab(page, "Stats").click();
   await expect(page.getByRole("listitem").filter({ hasText: "Quadriceps" })).toContainText("2");
 });
 
@@ -61,7 +61,7 @@ test("a heavier set beats the record", async ({ page, account: _ }) => {
     await expect(page.getByText("Workout saved").first()).toBeVisible();
   }
 
-  await page.getByRole("link", { name: /^Exercise library/ }).click();
+  await navTo(page, "Exercises");
   await page.getByRole("searchbox", { name: "Search exercises" }).fill("Barbell Squat");
   await page.getByRole("link", { name: /^Barbell Squat Quadriceps/ }).click();
   await page.getByRole("tab", { name: "Records" }).click();

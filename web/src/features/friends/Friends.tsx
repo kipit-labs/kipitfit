@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { CopyField } from "@kipit-labs/kipitidy/copy-button";
 import { FloatingInput } from "@kipit-labs/kipitidy/floating-input";
+import { PageHeader } from "@kipit-labs/kipitidy/page-header";
 import { PersonRow } from "@kipit-labs/kipitidy/person-row";
 import { Section } from "@kipit-labs/kipitidy/section";
 import { Skeleton } from "@kipit-labs/kipitidy/skeleton";
@@ -12,8 +13,6 @@ import { ApiError } from "@/lib/api";
 import { useMe } from "@/lib/auth";
 import { errorMessage } from "@/lib/errors";
 
-import { Back } from "@/features/history/History";
-import { PageTitle } from "@/features/layout/Layout";
 
 // A user id is a ULID: in a pasted profile link or on its own.
 const idPattern = /[0-9A-HJKMNP-TV-Z]{26}/i;
@@ -23,8 +22,7 @@ export function Friends() {
   const { t } = useTranslation();
   return (
     <>
-      <Back to="/me" label={t("nav.me")} />
-      <PageTitle>{t("friends.title")}</PageTitle>
+      <PageHeader title={t("friends.title")} className="mb-6" />
       <div className="space-y-4">
         <MyLink />
         <AddFriend />

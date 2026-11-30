@@ -1,9 +1,9 @@
-import { ADMIN, expect, inviteLink, PASSWORD, tab, test } from "./fixtures";
+import { ADMIN, expect, inviteLink, navTo, PASSWORD, tab, test } from "./fixtures";
 import { linkIn, mailTo } from "./mail";
 import { withAuthenticator } from "./passkey";
 
 test("a member joins through an invite, signs out and back in", async ({ page, account }) => {
-  await tab(page, "Me").click();
+  await tab(page, "Settings").click();
   await expect(page.getByLabel("Name")).toHaveValue(account.name);
   await page.getByRole("button", { name: "Sign out" }).click();
 
@@ -16,7 +16,7 @@ test("a member joins through an invite, signs out and back in", async ({ page, a
   await page.getByLabel("Password").fill(PASSWORD);
   await page.getByRole("button", { name: "Sign in" }).click();
   // Back where the member signed out.
-  await expect(page.getByRole("heading", { name: "Me" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Settings" })).toBeVisible();
 });
 
 test("an invite link works once", async ({ page, baseURL }) => {
@@ -61,24 +61,27 @@ test("anyone signs up when registration is on", async ({ page }) => {
 });
 
 test("the profile keeps its weight unit", async ({ page, account: _ }) => {
-  await tab(page, "Me").click();
+  await tab(page, "Settings").click();
   await page.getByRole("radio", { name: "lb" }).click();
   await expect(page.getByRole("radio", { name: "lb" })).toBeChecked();
   await page.reload();
   await expect(page.getByRole("radio", { name: "lb" })).toBeChecked();
 });
 
-// The admin makes a member admin from Me; the member then has the admin's sections.
+// The admin makes a member admin on the Admin page; the member then has it too.
 test("an admin makes a member admin", async ({ page, account, guest: admin }) => {
-  await tab(page, "Me").click();
-  await expect(page.getByRole("heading", { name: "Me", level: 1 })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Invite", exact: true })).toHaveCount(0);
+  await tab(page, "Settings").click();
+  await expect(page.getByRole("heading", { name: "Settings", level: 1 })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Admin", exact: true })).toHaveCount(0);
+  // The address leads a member back to Settings.
+  await page.goto("/admin");
+  await expect(page.getByRole("heading", { name: "Settings", level: 1 })).toBeVisible();
 
   await admin.goto("/");
   await admin.getByLabel("Email").fill(ADMIN);
   await admin.getByLabel("Password").fill(PASSWORD);
   await admin.getByRole("button", { name: "Sign in" }).click();
-  await tab(admin, "Me").click();
+  await navTo(admin, "Admin");
   const row = admin.getByRole("list", { name: "Members" }).getByRole("listitem").filter({ hasText: account.email });
   await row.getByRole("button", { name: "Make admin" }).click();
   await admin.getByRole("alertdialog", { name: "Make Ana admin?" }).getByRole("button", { name: "Make admin" }).click();
@@ -86,6 +89,7 @@ test("an admin makes a member admin", async ({ page, account, guest: admin }) =>
   await expect(row.getByText("Admin", { exact: true })).toBeVisible();
 
   await page.reload();
+  await navTo(page, "Admin");
   await expect(page.getByRole("list", { name: "Members" })).toBeVisible();
 
   // Her first invite goes out by email; the link shows too.
@@ -101,7 +105,7 @@ test("an admin makes a member admin", async ({ page, account, guest: admin }) =>
 // A member deletes their account from Me, with their password, and is signed out. (Wrong passwords are the API
 // tests': here they'd count against the shared IP's sign-in attempts.)
 test("a member deletes their account", async ({ page, account: _ }) => {
-  await tab(page, "Me").click();
+  await tab(page, "Settings").click();
   await page.getByRole("button", { name: "Delete my account" }).click();
   const dialog = page.getByRole("dialog", { name: "Delete your account?" });
   await dialog.getByLabel("Password").fill(PASSWORD);
@@ -121,7 +125,7 @@ test("a member signs out a device they no longer use", async ({ page, account, g
   };
   await signIn();
 
-  await tab(page, "Me").click();
+  await tab(page, "Settings").click();
   const devices = page.getByRole("list", { name: "Signed-in devices" });
   await expect(devices.getByRole("listitem")).toHaveCount(2);
   await expect(devices.getByRole("listitem").filter({ hasText: "This device" })).toContainText(/^(Chrome|Safari) on \w+Last active /);
@@ -145,7 +149,7 @@ test("a member signs out a device they no longer use", async ({ page, account, g
 test("a member adds a passkey and signs in with it alone", async ({ page, context, baseURL, account }) => {
   await withAuthenticator(context, new URL(baseURL!).origin);
   await page.reload();
-  await tab(page, "Me").click();
+  await tab(page, "Settings").click();
   await expect(page.getByText("No passkeys yet.")).toBeVisible();
   await page.getByRole("button", { name: "Add a passkey" }).click();
   const dialog = page.getByRole("dialog", { name: "Add a passkey" });
@@ -160,7 +164,7 @@ test("a member adds a passkey and signs in with it alone", async ({ page, contex
   await page.getByRole("button", { name: "Sign out", exact: true }).click();
   await page.getByRole("button", { name: "Use a passkey" }).click();
   await expect(tab(page, "Workout")).toBeVisible();
-  await tab(page, "Me").click();
+  await tab(page, "Settings").click();
   await expect(page.getByLabel("Name")).toHaveValue(account.name);
   await expect(passkeys).toContainText("Last used");
 
@@ -171,7 +175,7 @@ test("a member adds a passkey and signs in with it alone", async ({ page, contex
 });
 
 test("a member who forgot the password sets a new one from the emailed link", async ({ page, account }) => {
-  await tab(page, "Me").click();
+  await tab(page, "Settings").click();
   await page.getByRole("button", { name: "Sign out", exact: true }).click();
   await page.getByRole("link", { name: "Forgot password?" }).click();
   await expect(page.getByRole("heading", { name: "Reset your password" })).toBeVisible();

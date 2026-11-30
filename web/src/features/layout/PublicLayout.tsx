@@ -9,7 +9,7 @@ export function PublicLayout() {
   return (
     <div className="flex min-h-svh flex-col">
       <header className="border-b pt-[env(safe-area-inset-top)]">
-        <div className="mx-auto flex h-14 w-full max-w-lg items-center justify-between px-4">
+        <div className="mx-auto flex h-14 w-full max-w-3xl items-center justify-between px-4">
           <span className="font-semibold text-primary">kipitfit</span>
           <Button size="sm" variant="outline" asChild>
             <Link to="/" state={{ from: pathname }}>
@@ -18,7 +18,7 @@ export function PublicLayout() {
           </Button>
         </div>
       </header>
-      <main className="mx-auto w-full max-w-lg flex-1 px-4 pt-6 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
+      <main className="mx-auto w-full max-w-3xl flex-1 px-4 pt-6 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
         <Outlet />
       </main>
     </div>

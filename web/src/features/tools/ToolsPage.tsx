@@ -1,7 +1,7 @@
 import { useTranslation } from "react-i18next";
+import { Link } from "react-router";
+import { PageHeader } from "@kipit-labs/kipitidy/page-header";
 
-import { Back } from "@/features/history/History";
-import { PageTitle } from "@/features/layout/Layout";
 import { PlatesSetting } from "@/features/tools/PlatesSetting";
 import { Tools } from "@/features/tools/Calculators";
 
@@ -9,8 +9,16 @@ export function ToolsPage() {
   const { t } = useTranslation();
   return (
     <>
-      <Back to="/workout" label={t("nav.workout")} />
-      <PageTitle>{t("tools.title")}</PageTitle>
+      <PageHeader
+        title={t("tools.title")}
+        // From md the sidebar has the way back.
+        back={
+          <Link to="/workout" className="md:hidden">
+            {t("nav.workout")}
+          </Link>
+        }
+        className="mb-6"
+      />
       <div className="space-y-4">
         <Tools />
         <PlatesSetting />
