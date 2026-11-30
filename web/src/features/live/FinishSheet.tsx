@@ -5,7 +5,7 @@ import { Button } from "@kipit-labs/kipitidy/button";
 import { FloatingInput } from "@kipit-labs/kipitidy/floating-input";
 import { FloatingTextarea } from "@kipit-labs/kipitidy/floating-textarea";
 import { Segmented, SegmentedItem } from "@kipit-labs/kipitidy/segmented";
-import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from "@kipit-labs/kipitidy/sheet";
+import { ResponsiveSheet, ResponsiveSheetContent, ResponsiveSheetDescription, ResponsiveSheetFooter, ResponsiveSheetHeader, ResponsiveSheetTitle } from "@kipit-labs/kipitidy/responsive-sheet";
 import { VisibilityPicker } from "@kipit-labs/social";
 
 import type { Unit, Visibility } from "@/lib/api";
@@ -34,16 +34,23 @@ export function FinishSheet({
 }) {
   const { t } = useTranslation();
   return (
-    <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent side="bottom" className="max-h-[90svh] overflow-y-auto rounded-t-2xl">
-        <SheetHeader>
-          <SheetTitle>{t(live.edit ? "live.editTitle" : "live.finishTitle")}</SheetTitle>
-          <SheetDescription className="sr-only">{t(live.edit ? "live.editTitle" : "live.finishTitle")}</SheetDescription>
-        </SheetHeader>
+    <ResponsiveSheet open={open} onOpenChange={onOpenChange}>
+      <ResponsiveSheetContent
+        // On a phone, focusing the title would raise the keyboard over Save.
+        onOpenAutoFocus={(e) => {
+          if (!matchMedia("(pointer: coarse)").matches) return;
+          e.preventDefault();
+          (e.currentTarget as HTMLElement).focus();
+        }}
+      >
+        <ResponsiveSheetHeader>
+          <ResponsiveSheetTitle>{t(live.edit ? "live.editTitle" : "live.finishTitle")}</ResponsiveSheetTitle>
+          <ResponsiveSheetDescription className="sr-only">{t(live.edit ? "live.editTitle" : "live.finishTitle")}</ResponsiveSheetDescription>
+        </ResponsiveSheetHeader>
         {/* Mounted while open, so the duration is taken when the sheet opens. */}
         {open && <Form live={live} title={title} unit={unit} />}
-      </SheetContent>
-    </Sheet>
+      </ResponsiveSheetContent>
+    </ResponsiveSheet>
   );
 }
 
@@ -120,11 +127,11 @@ function Form({ live, title: initial, unit }: { live: Live; title: string; unit:
       ) : (
         <p className="text-sm text-muted-foreground">{t("live.untickedLeftOut")}</p>
       )}
-      <SheetFooter className="px-0">
+      <ResponsiveSheetFooter className="px-0">
         <Button type="submit" size="lg" disabled={sets === 0}>
           {t(live.edit ? "live.saveEdit" : "live.save")}
         </Button>
-      </SheetFooter>
+      </ResponsiveSheetFooter>
     </form>
   );
 }

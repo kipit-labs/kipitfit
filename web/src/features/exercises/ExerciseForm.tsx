@@ -6,15 +6,15 @@ import { CheckboxField } from "@kipit-labs/kipitidy/checkbox-field";
 import { FloatingInput } from "@kipit-labs/kipitidy/floating-input";
 import { FloatingSelect } from "@kipit-labs/kipitidy/floating-select";
 import {
-  Sheet,
-  SheetClose,
-  SheetContent,
-  SheetDescription,
-  SheetFooter,
-  SheetHeader,
-  SheetTitle,
-  SheetTrigger,
-} from "@kipit-labs/kipitidy/sheet";
+  ResponsiveSheet,
+  ResponsiveSheetClose,
+  ResponsiveSheetContent,
+  ResponsiveSheetDescription,
+  ResponsiveSheetFooter,
+  ResponsiveSheetHeader,
+  ResponsiveSheetTitle,
+  ResponsiveSheetTrigger,
+} from "@kipit-labs/kipitidy/responsive-sheet";
 
 import { api, type Exercise, type ExerciseInput, type ExerciseKind } from "@/lib/api";
 import { errorMessage } from "@/lib/errors";
@@ -29,7 +29,7 @@ const blank: Required<ExerciseInput> = {
   secondaryMuscles: [],
 };
 
-/** Creates a custom exercise, or edits one when `exercise` is given, in a bottom sheet. */
+/** Creates a custom exercise, or edits one when `exercise` is given, in a bottom sheet on phones, a dialog from md. */
 export function ExerciseForm({
   exercise,
   trigger,
@@ -42,13 +42,13 @@ export function ExerciseForm({
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   return (
-    <Sheet open={open} onOpenChange={setOpen}>
-      <SheetTrigger asChild>{trigger}</SheetTrigger>
-      <SheetContent side="bottom" className="max-h-[90svh] overflow-y-auto rounded-t-2xl">
-        <SheetHeader>
-          <SheetTitle>{t(exercise ? "exercises.edit" : "exercises.new")}</SheetTitle>
-          <SheetDescription className="sr-only">{t("workout.libraryDescription")}</SheetDescription>
-        </SheetHeader>
+    <ResponsiveSheet open={open} onOpenChange={setOpen}>
+      <ResponsiveSheetTrigger asChild>{trigger}</ResponsiveSheetTrigger>
+      <ResponsiveSheetContent>
+        <ResponsiveSheetHeader>
+          <ResponsiveSheetTitle>{t(exercise ? "exercises.edit" : "exercises.new")}</ResponsiveSheetTitle>
+          <ResponsiveSheetDescription className="sr-only">{t("workout.libraryDescription")}</ResponsiveSheetDescription>
+        </ResponsiveSheetHeader>
         {/* Mounted only while open, so each opening starts from the saved values. */}
         {open && (
           <Fields
@@ -59,8 +59,8 @@ export function ExerciseForm({
             }}
           />
         )}
-      </SheetContent>
-    </Sheet>
+      </ResponsiveSheetContent>
+    </ResponsiveSheet>
   );
 }
 
@@ -153,16 +153,16 @@ function Fields({ exercise, onSaved }: { exercise?: Exercise; onSaved: (e: Exerc
           {errorMessage(save.error)}
         </p>
       )}
-      <SheetFooter className="px-0">
+      <ResponsiveSheetFooter className="px-0">
         <Button type="submit" size="lg" loading={save.isPending}>
           {t(exercise ? "common.save" : "exercises.create")}
         </Button>
-        <SheetClose asChild>
+        <ResponsiveSheetClose asChild>
           <Button type="button" variant="outline" size="lg">
             {t("common.cancel")}
           </Button>
-        </SheetClose>
-      </SheetFooter>
+        </ResponsiveSheetClose>
+      </ResponsiveSheetFooter>
     </form>
   );
 }

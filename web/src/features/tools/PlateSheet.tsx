@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@kipit-labs/kipitidy/sheet";
+import { ResponsiveSheet, ResponsiveSheetContent, ResponsiveSheetDescription, ResponsiveSheetHeader, ResponsiveSheetTitle } from "@kipit-labs/kipitidy/responsive-sheet";
 
 import { PlateCalculator } from "@/features/tools/Calculators";
 
@@ -17,15 +17,15 @@ export function PlateSheet({
 }) {
   const { t } = useTranslation();
   return (
-    <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent side="bottom" className="max-h-[85svh] overflow-y-auto rounded-t-2xl">
-        <SheetHeader>
-          <SheetTitle>{t("tools.plates")}</SheetTitle>
-          <SheetDescription>{name}</SheetDescription>
-        </SheetHeader>
+    <ResponsiveSheet open={open} onOpenChange={onOpenChange}>
+      <ResponsiveSheetContent>
+        <ResponsiveSheetHeader>
+          <ResponsiveSheetTitle>{t("tools.plates")}</ResponsiveSheetTitle>
+          <ResponsiveSheetDescription>{name}</ResponsiveSheetDescription>
+        </ResponsiveSheetHeader>
         {/* Mounted per opening, so it starts from the set's weight. */}
-        <div className="px-4 pb-[max(1rem,env(safe-area-inset-bottom))]">{open && <PlateCalculator initialG={weightG} />}</div>
-      </SheetContent>
-    </Sheet>
+        <div className="px-4 pb-4">{open && <PlateCalculator initialG={weightG} />}</div>
+      </ResponsiveSheetContent>
+    </ResponsiveSheet>
   );
 }

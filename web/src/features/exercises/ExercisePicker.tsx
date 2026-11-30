@@ -5,16 +5,15 @@ import { useTranslation } from "react-i18next";
 import { cn } from "cn";
 import { Button } from "@kipit-labs/kipitidy/button";
 import { Loading } from "@kipit-labs/kipitidy/loading";
-import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from "@kipit-labs/kipitidy/sheet";
+import { ResponsiveSheet, ResponsiveSheetContent, ResponsiveSheetDescription, ResponsiveSheetFooter, ResponsiveSheetHeader, ResponsiveSheetTitle } from "@kipit-labs/kipitidy/responsive-sheet";
 
 import type { ExerciseSummary } from "@/lib/api";
 import { equipment, exerciseName, exercisesQuery, filterExercises, muscles } from "@/lib/exercises";
 
 import { ExerciseThumb } from "./ExerciseMedia";
 import { Filter, Paged, SearchField } from "./Exercises";
-
 /**
- * Picks exercises from the library in a bottom sheet: several at once, or one
+ * Picks exercises from the library in a bottom sheet on phones, a side panel from md: several at once, or one
  * (a tap picks it) with single.
  */
 export function ExercisePicker({
@@ -30,12 +29,12 @@ export function ExercisePicker({
 }) {
   const { t } = useTranslation();
   return (
-    <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent side="bottom" className="flex gap-0 rounded-t-2xl data-[side=bottom]:h-[92svh]">
-        <SheetHeader>
-          <SheetTitle>{t(single ? "routines.replaceExercise" : "routines.addExercises")}</SheetTitle>
-          <SheetDescription className="sr-only">{t("workout.libraryDescription")}</SheetDescription>
-        </SheetHeader>
+    <ResponsiveSheet open={open} onOpenChange={onOpenChange}>
+      <ResponsiveSheetContent desktop="right" className="max-md:h-[92svh] [&>div]:gap-0">
+        <ResponsiveSheetHeader>
+          <ResponsiveSheetTitle>{t(single ? "routines.replaceExercise" : "routines.addExercises")}</ResponsiveSheetTitle>
+          <ResponsiveSheetDescription className="sr-only">{t("workout.libraryDescription")}</ResponsiveSheetDescription>
+        </ResponsiveSheetHeader>
         {/* Mounted only while open, so each opening starts with nothing picked. */}
         {open && (
           <Picker
@@ -46,8 +45,8 @@ export function ExercisePicker({
             }}
           />
         )}
-      </SheetContent>
-    </Sheet>
+      </ResponsiveSheetContent>
+    </ResponsiveSheet>
   );
 }
 
@@ -123,11 +122,11 @@ function Picker({ single, onPick }: { single?: boolean; onPick: (exercises: Exer
         )}
       </div>
       {!single && (
-        <SheetFooter className="border-t">
+        <ResponsiveSheetFooter className="border-t">
           <Button size="lg" disabled={picked.length === 0} onClick={() => onPick(picked)}>
             {t("routines.addCount", { count: picked.length })}
           </Button>
-        </SheetFooter>
+        </ResponsiveSheetFooter>
       )}
     </>
   );
