@@ -141,7 +141,9 @@ func TestWorkoutsAPI(t *testing.T) {
 	if w := do(a, "PUT", "/api/workouts/"+id, strings.Replace(body, "8.5", "11", 1), me, ""); code(t, w) != "rpe_invalid" {
 		t.Errorf("rpe 11: %d %s", w.Code, w.Body)
 	}
-	if w := do(a, "GET", "/api/previous?exercise="+ex.ID+",nope", "", me, ""); !strings.Contains(w.Body.String(), `"`+ex.ID+`":[[{"type":"normal","weightG":102058`) {
+	// An exercise asked twice, as for a routine that has it twice, answers its one time once.
+	if w := do(a, "GET", "/api/previous?exercise="+ex.ID+","+ex.ID+",nope", "", me, ""); !strings.Contains(w.Body.String(), `"`+ex.ID+`":[[{"type":"normal","weightG":102058`) ||
+		strings.Count(w.Body.String(), "102058") != 1 {
 		t.Errorf("previous: %s", w.Body)
 	}
 	// A heavier second workout answers with the records it beat; the exercise page and the bests see them.

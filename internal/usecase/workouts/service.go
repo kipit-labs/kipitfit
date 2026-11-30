@@ -308,9 +308,12 @@ func (s *Service) DeleteWorkout(ctx context.Context, me domain.User, id string) 
 }
 
 // PreviousSets returns the sets of each exercise in me's latest workout with it, one list per time it appears there.
+// shortcut: no cap on the answer; a workout's limits bound it to MaxExercises ids × MaxExercises times × MaxSets sets,
+// all of me's own workouts; cap the times per exercise if that ever matters.
 func (s *Service) PreviousSets(ctx context.Context, me domain.User, exerciseIDs []string) (map[string][][]domain.WorkoutSet, error) {
 	if len(exerciseIDs) > domain.MaxExercises {
 		return nil, fmt.Errorf("%w: at most %d exercises", domain.ErrInvalid, domain.MaxExercises)
 	}
-	return s.repo.PreviousSets(ctx, me.ID, exerciseIDs)
+	// A routine with an exercise twice asks for it twice; each would add its times again.
+	return s.repo.PreviousSets(ctx, me.ID, slices.Compact(slices.Sorted(slices.Values(exerciseIDs))))
 }
