@@ -3,6 +3,7 @@ package workouts
 import (
 	"cmp"
 	"context"
+	"maps"
 	"slices"
 	"time"
 
@@ -167,14 +168,16 @@ func (f *fakeWorkouts) DeleteWorkout(_ context.Context, userID, id string) error
 	return nil
 }
 
-func (f *fakeWorkouts) PreviousSets(_ context.Context, userID string, exerciseIDs []string) (map[string][]domain.WorkoutSet, error) {
-	out := map[string][]domain.WorkoutSet{}
+func (f *fakeWorkouts) PreviousSets(_ context.Context, userID string, exerciseIDs []string) (map[string][][]domain.WorkoutSet, error) {
+	out := map[string][][]domain.WorkoutSet{}
 	for _, w := range f.mine(userID) { // a later workout overwrites an earlier one
+		times := map[string][][]domain.WorkoutSet{}
 		for _, we := range w.Exercises {
 			if slices.Contains(exerciseIDs, we.ExerciseID) {
-				out[we.ExerciseID] = we.Sets
+				times[we.ExerciseID] = append(times[we.ExerciseID], we.Sets)
 			}
 		}
+		maps.Copy(out, times)
 	}
 	return out, nil
 }

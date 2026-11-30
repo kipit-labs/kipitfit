@@ -379,5 +379,5 @@ export const api = {
   stats: (from: Date) => request<WorkoutStats[]>(`/stats?from=${encodeURIComponent(from.toISOString())}`),
   exerciseProgress: (id: string) => request<ExerciseProgress>(`/exercises/${id}/progress`),
   previous: (exerciseIds: string[]) =>
-    request<Record<string, LoggedSet[]>>(`/previous?exercise=${exerciseIds.map(encodeURIComponent).join(",")}`),
+    request<Record<string, LoggedSet[][]>>(`/previous?exercise=${exerciseIds.map(encodeURIComponent).join(",")}`),
 };

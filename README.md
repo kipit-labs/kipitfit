@@ -255,7 +255,7 @@ summary, `card.png`, URLs from `KIPITFIT_APP_URL`), so chat apps show a preview.
 | DELETE | `/api/push/subscription` | session | `{endpoint}`: that browser of yours stops getting them. A browser its push service says is gone is dropped too. |
 | PUT | `/api/push/rest` | session | `{endsAt, endpoint}`: pushes "rest over" to that browser of yours at `endsAt` (within the hour: `rest_end_invalid`), replacing your last one. The app asks when it goes to the background mid-rest. Kept in memory: a restart drops it. |
 | DELETE | `/api/push/rest` | session | Calls your rest push off; 204 when there was none. |
-| GET | `/api/previous?exercise=a,b,c` | session | `{exerciseId: sets}`: each exercise's sets in your latest workout that has it (at most 50 exercises). |
+| GET | `/api/previous?exercise=a,b,c` | session | `{exerciseId: [sets]}`: each exercise's sets in your latest workout that has it, one list per time it appears there, in order (at most 50 exercises). |
 | GET | `/api/bests?exercise=a,b,c` | session | `{exerciseId: {kind: value}}`: your current bests, for spotting records while logging (at most 50 exercises; never-done ones left out). |
 | GET | `/api/stats?from=<RFC 3339>` | session | each workout since `from` (≤ 400 days back), oldest first: `{id, startedAt, endedAt, volumeG, sets, muscles: {muscle: working sets}}` |
 | GET | `/api/library` | session | `{pack, media}`: the imported pack (`name`, `version`, `credit`, `creditUrl`), `null` for the built-in library; whether a media bucket is set. |

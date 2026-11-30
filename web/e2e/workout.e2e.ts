@@ -99,6 +99,32 @@ test("last time's warm-up never fills a working set", async ({ page, account: _ 
   await expect(sets.getByText(/^PR/)).toHaveCount(0);
 });
 
+test("an exercise done twice gets each time's sets as previous", async ({ page, account: _ }) => {
+  await page.getByRole("button", { name: "Start empty workout" }).click();
+  await addExercise(page, "Barbell Squat", "Quadriceps");
+  await addExercise(page, "Barbell Squat", "Quadriceps");
+  const [heavy, backOff] = [0, 1].map((n) => page.getByRole("table", { name: "Barbell Squat" }).nth(n));
+  for (const [sets, kg, reps] of [[heavy, "100", "5"], [backOff, "80", "8"]] as const) {
+    await sets.getByLabel("Weight, set 1").fill(kg);
+    await sets.getByLabel("Reps, set 1").fill(reps);
+    await sets.getByRole("button", { name: "Set 1 done" }).click();
+  }
+  await page.getByRole("button", { name: "Finish" }).click();
+  await page.getByRole("dialog", { name: "Finish workout" }).getByRole("button", { name: "Save workout" }).click();
+  await expect(page.getByText("Workout saved")).toBeVisible();
+
+  // Next time, the back-off card starts from last time's back-off sets, not the heavy ones.
+  await tab(page, "Workout").click();
+  await page.getByRole("button", { name: "Start empty workout" }).click();
+  await addExercise(page, "Barbell Squat", "Quadriceps");
+  await addExercise(page, "Barbell Squat", "Quadriceps");
+  await expect(heavy.getByLabel("Weight, set 1")).toHaveAttribute("placeholder", "100");
+  await expect(backOff.getByLabel("Weight, set 1")).toHaveAttribute("placeholder", "80");
+  await expect(backOff.getByRole("row").nth(1)).toContainText("80 × 8");
+  await backOff.getByRole("button", { name: "Set 1 done" }).click();
+  await expect(backOff.getByLabel("Reps, set 1")).toHaveValue("8");
+});
+
 test("a discarded workout leaves nothing behind", async ({ page, account: _ }) => {
   await page.getByRole("button", { name: "Start empty workout" }).click();
   await addExercise(page, "Barbell Squat", "Quadriceps");

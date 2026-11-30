@@ -87,7 +87,7 @@ func TestPutWorkout(t *testing.T) {
 	}
 
 	prev, err := c.PreviousSets(ctx, me, []string{lift.ID, plank.ID})
-	if err != nil || len(prev[lift.ID]) != 3 || *prev[plank.ID][0].DurationS != 60 {
+	if err != nil || len(prev[lift.ID]) != 1 || len(prev[lift.ID][0]) != 3 || *prev[plank.ID][0][0].DurationS != 60 {
 		t.Errorf("previous = %+v, %v", prev, err)
 	}
 }

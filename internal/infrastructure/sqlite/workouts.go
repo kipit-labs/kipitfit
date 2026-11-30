@@ -158,28 +158,26 @@ func (s *Store) DeleteWorkout(ctx context.Context, userID, id string) error {
 	return affected(res, err)
 }
 
-func (s *Store) PreviousSets(ctx context.Context, userID string, exerciseIDs []string) (map[string][]domain.WorkoutSet, error) {
-	out := map[string][]domain.WorkoutSet{}
+func (s *Store) PreviousSets(ctx context.Context, userID string, exerciseIDs []string) (map[string][][]domain.WorkoutSet, error) {
+	out := map[string][][]domain.WorkoutSet{}
 	for _, ex := range exerciseIDs {
-		var weID string
-		err := s.db.NewSelect().TableExpr("workout_exercises AS we").TableExpr("workouts AS w").ColumnExpr("we.id").
+		latest := s.db.NewSelect().TableExpr("workout_exercises AS we").TableExpr("workouts AS w").ColumnExpr("w.id").
 			Where("we.workout_id = w.id AND w.user_id = ? AND we.exercise_id = ?", userID, ex).
-			OrderExpr("w.started_at DESC, we.position").Limit(1).Scan(ctx, &weID)
-		if errors.Is(mapErr(err), domain.ErrNotFound) {
-			continue
-		}
+			OrderExpr("w.started_at DESC, w.id DESC").Limit(1)
+		var rows []workoutExerciseRow
+		err := s.db.NewSelect().Model(&rows).Column("we.id").
+			Relation("Sets", func(q *bun.SelectQuery) *bun.SelectQuery { return q.Order("s.position") }).
+			Where("we.workout_id = (?) AND we.exercise_id = ?", latest, ex).Order("we.position").Scan(ctx)
 		if err != nil {
 			return nil, err
 		}
-		var rows []workoutSetRow
-		if err := s.db.NewSelect().Model(&rows).Where("workout_exercise_id = ?", weID).Order("position").Scan(ctx); err != nil {
-			return nil, err
+		for _, we := range rows {
+			sets := make([]domain.WorkoutSet, len(we.Sets))
+			for i, r := range we.Sets {
+				sets[i] = r.domain()
+			}
+			out[ex] = append(out[ex], sets)
 		}
-		sets := make([]domain.WorkoutSet, len(rows))
-		for i, r := range rows {
-			sets[i] = r.domain()
-		}
-		out[ex] = sets
 	}
 	return out, nil
 }

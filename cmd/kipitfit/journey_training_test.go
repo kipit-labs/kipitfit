@@ -92,7 +92,7 @@ func TestJourneyTraining(t *testing.T) {
 	}
 
 	// Starting it: nothing done before.
-	var previous map[string][]map[string]any
+	var previous map[string][][]map[string]any
 	me.do("GET", "/api/previous?exercise="+squat.ID, nil, &previous)
 	if len(previous[squat.ID]) != 0 {
 		t.Fatalf("previous before any workout = %v", previous)
@@ -118,7 +118,7 @@ func TestJourneyTraining(t *testing.T) {
 
 	// Next time, the app shows last time's sets; a heavier session beats the record.
 	me.do("GET", "/api/previous?exercise="+squat.ID, nil, &previous)
-	if len(previous[squat.ID]) != 3 {
+	if len(previous[squat.ID]) != 1 || len(previous[squat.ID][0]) != 3 {
 		t.Fatalf("previous = %v", previous)
 	}
 	second := ids.New()
