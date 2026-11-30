@@ -19,11 +19,10 @@ import { api, type Unit, type WorkoutStats } from "@/lib/api";
 import { useMe } from "@/lib/auth";
 import { errorMessage } from "@/lib/errors";
 import { useLg } from "@/lib/media";
-import { byDay, dayKey, dayOf, muscleSets, statsFrom, weekOf, weeks, type Week } from "@/lib/stats";
-import { formatNumber, formatWeight, weightIn } from "@/lib/units";
+import { byDay, dayKey, dayOf, metricText, muscleSets, statsFrom, weekOf, weeks, type Metric } from "@/lib/stats";
+import { formatNumber, weightIn } from "@/lib/units";
 import { currentLanguage } from "@/i18n";
 
-export type Metric = "workouts" | "durationS" | "volumeG";
 
 /** The Progress tab: this week against the last, twelve weeks in a chart, the calendar, sets per muscle. */
 export function Progress() {
@@ -58,19 +57,6 @@ export function Progress() {
       )}
     </>
   );
-}
-
-/** "45 min", "3 h 05": a week's time at a glance. */
-function durationText(s: number) {
-  const m = Math.round(s / 60);
-  // No-break spaces: "3 h 20" stays on one line.
-  return m < 60 ? `${m}\u00a0min` : `${Math.floor(m / 60)}\u00a0h\u00a0${String(m % 60).padStart(2, "0")}`;
-}
-
-export function metricText(m: Metric, w: Week, unit: Unit) {
-  if (m === "durationS") return durationText(w.durationS);
-  if (m === "volumeG") return `${formatWeight(w.volumeG, unit)} ${unit}`;
-  return String(w.workouts);
 }
 
 function ThisWeek({ stats, now, unit }: { stats: WorkoutStats[]; now: Date; unit: Unit }) {

@@ -16,11 +16,10 @@ import { api, type LoggedWorkout, type Unit } from "@/lib/api";
 import { useMe } from "@/lib/auth";
 import { errorMessage } from "@/lib/errors";
 import { useLg } from "@/lib/media";
-import { dayKey, statsFrom, weeks } from "@/lib/stats";
+import { dayKey, metricText, statsFrom, weeks, type Metric } from "@/lib/stats";
 import { formatWhen } from "@/lib/units";
 
 import { Facts } from "@/features/history/History";
-import { metricText, type Metric } from "@/features/progress/Progress";
 import { exerciseName } from "@/lib/exercises";
 
 // A card lists this many exercises, then how many more.

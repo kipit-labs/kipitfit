@@ -20,13 +20,11 @@ import { PlateSheet } from "@/features/tools/PlateSheet";
 import { hint, nextRow, previousSet, recordsOf, type Live, type LiveExercise, type LiveSet } from "./model";
 import { dispatch, getLive } from "./store";
 import { CellInput } from "./CellInput";
+import { exerciseId, rowId } from "./ids";
 import { SetTypeMenu } from "./SetType";
 
 const rpeChoices = [6, 6.5, 7, 7.5, 8, 8.5, 9, 9.5, 10];
 
-/** The id of an exercise card, for the live rail's links to it. */
-export const exerciseId = (key: number) => `exercise-${key}`;
-const rowId = (key: number, j: number) => `set-${key}-${j}`;
 
 /** Enter on a set's last field ticks it, then the next row's first field takes the focus, as on a spreadsheet. */
 function tickAndNext(i: number, j: number) {
