@@ -119,8 +119,10 @@ and `PATCH /api/me` refuses them (`profile_at_provider`); plates and notificatio
 and a sign-in kipitid made before it (one waiting to link, say) starts none (`sign_in_revoked`); a deletion there
 deletes the user here. On its first sync kipitfit pushes the friendships between accounts already
 linked; linking an account later pushes its friendships (the person the sync had made for it gives way, their
-friendships moving onto the account). A linked account's profile is kipitid's from then on; its workouts that
-followed its visibility keep the one it had, so a wider one at kipitid shows them to no one new. A link kipitid doesn't take holds but signs no one in
+friendships moving onto the account). A linked account's profile is kipitid's from then on. When kipitid's visibility
+is wider than the account's (or not known yet at the link), the workouts that followed the account's keep it, so the
+link shows them to no one new; same or narrower, they keep following the profile. Linking at another provider leaves
+the profile here. A link kipitid doesn't take holds but signs no one in
 (`kipitid_failed`): the next sign-in at kipitid finishes it first.
 Friend requests and accepts push to the browsers from the sync, wherever they were made (another app's too), unless
 older than 15 minutes (a snapshot storing old ones again). Deleting the account only leaves kipitfit: everything of

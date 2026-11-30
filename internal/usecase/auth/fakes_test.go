@@ -23,6 +23,8 @@ type fakeUsers struct {
 	resets   map[string]domain.PasswordReset
 	invites  map[string]domain.Invite
 	n        int
+	// atKipitid is what each link said of the provider, by account.
+	atKipitid map[string]bool
 }
 
 func newFakeUsers() *fakeUsers {
@@ -203,7 +205,7 @@ func (f *fakeUsers) SetAdmin(_ context.Context, id string, admin bool) error {
 	return nil
 }
 
-func (f *fakeUsers) LinkSubject(_ context.Context, id, issuer, subject string) error {
+func (f *fakeUsers) LinkSubject(_ context.Context, id, issuer, subject string, kipitid bool) error {
 	u, ok := f.users[id]
 	if !ok {
 		return domain.ErrNotFound
@@ -221,6 +223,10 @@ func (f *fakeUsers) LinkSubject(_ context.Context, id, issuer, subject string) e
 	}
 	u.Issuer, u.Subject, u.LinkOwed = issuer, subject, true
 	f.users[id] = u
+	if f.atKipitid == nil {
+		f.atKipitid = map[string]bool{}
+	}
+	f.atKipitid[id] = kipitid
 	return nil
 }
 

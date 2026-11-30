@@ -351,3 +351,22 @@ func TestKipitidAdminLeaves(t *testing.T) {
 		t.Errorf("after leaving: %+v", got)
 	}
 }
+
+// A link tells the store whether the provider is kipitid, whose profile becomes the account's: only then may the
+// account's workouts keep its visibility.
+func TestLinkSaysKipitid(t *testing.T) {
+	ctx := context.Background()
+	for _, kipitid := range []bool{true, false} {
+		c, users, _ := newLinkService(t, false)
+		if kipitid {
+			c.oidc.Kipitid = &fakeKipitid{}
+		}
+		me, _ := users.GetUserByEmail(ctx, "bo@example.com")
+		if _, _, err := c.LinkOIDC(ctx, bo, pw); err != nil {
+			t.Fatal(err)
+		}
+		if got, ok := users.atKipitid[me.ID]; !ok || got != kipitid {
+			t.Errorf("kipitid %v: the link said %v", kipitid, got)
+		}
+	}
+}

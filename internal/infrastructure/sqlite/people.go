@@ -2,7 +2,9 @@ package sqlite
 
 import (
 	"context"
+	"database/sql"
 	"encoding/json"
+	"errors"
 	"time"
 
 	"github.com/kipit-labs/kipitid/client"
@@ -40,11 +42,25 @@ func (p People) UpsertUser(ctx context.Context, u client.User) error {
 	if row.Visibility == "" {
 		row.Visibility = social.VisibilityFriends
 	}
-	_, err := p.s.db.NewInsert().Model(&row).On("CONFLICT (issuer, subject) DO UPDATE").
-		Set("name = EXCLUDED.name").Set("language = EXCLUDED.language").Set("unit = EXCLUDED.unit").
-		Set("visibility = EXCLUDED.visibility").Set("banned = EXCLUDED.banned").
-		Set("sessions_revoked_at = " + later("u.sessions_revoked_at", "EXCLUDED.sessions_revoked_at")).Exec(ctx)
-	return mapErr(err)
+	return p.s.db.RunInTx(ctx, nil, func(ctx context.Context, tx bun.Tx) error {
+		// A link kipitid hasn't settled yet, made before kipitfit knew kipitid, gets kipitid's profile here first.
+		var owed string
+		err := tx.NewSelect().Model((*userRow)(nil)).Column("id").Where("issuer = ? AND subject = ? AND kipitid_owed = 1", p.issuer, u.Subject).
+			Scan(ctx, &owed)
+		if err != nil && !errors.Is(err, sql.ErrNoRows) {
+			return mapErr(err)
+		}
+		if owed != "" {
+			if err := keepVisibility(ctx, tx, owed, row.Visibility); err != nil {
+				return err
+			}
+		}
+		_, err = tx.NewInsert().Model(&row).On("CONFLICT (issuer, subject) DO UPDATE").
+			Set("name = EXCLUDED.name").Set("language = EXCLUDED.language").Set("unit = EXCLUDED.unit").
+			Set("visibility = EXCLUDED.visibility").Set("banned = EXCLUDED.banned").
+			Set("sessions_revoked_at = " + later("u.sessions_revoked_at", "EXCLUDED.sessions_revoked_at")).Exec(ctx)
+		return mapErr(err)
+	})
 }
 
 // DeleteUser deletes the user as their own account deletion does: every table with a user column cascades. kipitfit

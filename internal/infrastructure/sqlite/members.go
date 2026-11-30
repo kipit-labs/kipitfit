@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"errors"
 
+	"github.com/kipit-labs/kipitid/social"
 	"github.com/uptrace/bun"
 
 	"github.com/kipit-labs/kipitfit/internal/domain"
@@ -36,17 +37,20 @@ func (s *Store) SetAdmin(ctx context.Context, id string, admin bool) error {
 // LinkSubject takes the place of the person kipitid's sync made for subject, who never signed in here: their
 // friendships move onto the account, in this transaction, so no later sync has to bring them back, and their profile,
 // kipitid's, becomes the account's.
-func (s *Store) LinkSubject(ctx context.Context, id, issuer, subject string) error {
+func (s *Store) LinkSubject(ctx context.Context, id, issuer, subject string, kipitid bool) error {
 	return s.db.RunInTx(ctx, nil, func(ctx context.Context, tx bun.Tx) error {
 		person, err := takePerson(ctx, tx, id, issuer, subject)
 		if err != nil {
 			return err
 		}
-		// kipitid's profile, the account's from now on, may be wider: the workouts that followed the account's
-		// visibility keep it, so the link shows them to no one new.
-		if _, err := tx.NewUpdate().Model((*workoutRow)(nil)).Set("visibility = (SELECT visibility FROM users WHERE id = ?)", id).
-			Where("user_id = ? AND visibility IS NULL", id).Exec(ctx); err != nil {
-			return mapErr(err)
+		if kipitid {
+			var theirs social.Visibility // not known yet without the person
+			if person != nil {
+				theirs = person.Visibility
+			}
+			if err := keepVisibility(ctx, tx, id, theirs); err != nil {
+				return err
+			}
 		}
 		q := tx.NewUpdate().Model((*userRow)(nil)).Set("issuer = ?", issuer).Set("subject = ?", subject).Set("kipitid_owed = 1")
 		if person != nil {
@@ -70,6 +74,24 @@ func (s *Store) LinkSubject(ctx context.Context, id, issuer, subject string) err
 		}
 		return nil
 	})
+}
+
+// keepVisibility pins the workouts of account id that follow its visibility to it when kipitid's, about to become
+// the account's, is wider, or not known yet ("" theirs): the link shows them to no one new. Otherwise they keep
+// following it, stricter ones included.
+func keepVisibility(ctx context.Context, db bun.IDB, id string, theirs social.Visibility) error {
+	q := db.NewUpdate().Model((*workoutRow)(nil)).Set("visibility = (SELECT visibility FROM users WHERE id = ?)", id).
+		Where("user_id = ? AND visibility IS NULL", id)
+	if theirs != "" {
+		q = q.Where(rank("?")+" > "+rank("(SELECT visibility FROM users WHERE id = ?)"), theirs, id)
+	}
+	_, err := q.Exec(ctx)
+	return mapErr(err)
+}
+
+// rank is the SQL of how widely visibility v shows a workout: private, then friends, then public.
+func rank(v string) string {
+	return "CASE " + v + " WHEN 'private' THEN 0 WHEN 'friends' THEN 1 ELSE 2 END"
 }
 
 // takePerson moves the friendships of subject's person, if the sync made one, onto account id, deletes the person,

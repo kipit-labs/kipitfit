@@ -225,7 +225,7 @@ func TestLinkSubjectOverPerson(t *testing.T) {
 	p := s.People(idp)
 	_ = p.UpsertUser(ctx, client.User{Subject: "sub-ana", Name: "Ana"})
 	ana, _ := s.CreateUser(ctx, domain.User{Email: "ana@b.c", PasswordHash: "h"})
-	if err := s.LinkSubject(ctx, ana.ID, idp, "sub-ana"); err != nil {
+	if err := s.LinkSubject(ctx, ana.ID, idp, "sub-ana", true); err != nil {
 		t.Fatal(err)
 	}
 	if id, _ := p.UserID(ctx, "sub-ana"); id != ana.ID {
@@ -286,7 +286,7 @@ func TestLinkSubjectMovesFriendships(t *testing.T) {
 	befriend(ana.ID, cy, false) //
 	befriend(person, di, false) // pending at kipitid, accepted here: accepted stays
 	befriend(di, ana.ID, true)  //
-	if err := s.LinkSubject(ctx, ana.ID, idp, "sub-ana"); err != nil {
+	if err := s.LinkSubject(ctx, ana.ID, idp, "sub-ana", true); err != nil {
 		t.Fatal(err)
 	}
 	for other, want := range map[string]social.Friendship{
@@ -317,7 +317,7 @@ func TestLinkTakesKipitidProfile(t *testing.T) {
 		Visibility: social.VisibilityPrivate})
 	bo, _ := s.CreateUser(ctx, domain.User{Email: "bo@b.c", Name: "Bo", PasswordHash: "h", Visibility: social.VisibilityPrivate})
 	for id, subject := range map[string]string{ana.ID: "sub-ana", bo.ID: "sub-bo"} {
-		if err := s.LinkSubject(ctx, id, idp, subject); err != nil {
+		if err := s.LinkSubject(ctx, id, idp, subject, true); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -386,7 +386,7 @@ func TestPeopleKeepsSignOuts(t *testing.T) {
 		t.Fatal(err)
 	}
 	bo, _ := s.CreateUser(ctx, domain.User{Email: "bo@b.c", PasswordHash: "h"})
-	if err := s.LinkSubject(ctx, bo.ID, idp, "sub-bo"); err != nil {
+	if err := s.LinkSubject(ctx, bo.ID, idp, "sub-bo", true); err != nil {
 		t.Fatal(err)
 	}
 	if got, _ := s.GetUser(ctx, bo.ID); !got.Banned || !got.SessionsRevokedAt.Equal(later) {
@@ -394,20 +394,76 @@ func TestPeopleKeepsSignOuts(t *testing.T) {
 	}
 }
 
-// kipitid's profile becomes the account's once linked, its visibility maybe wider: the workouts that followed the
-// account's keep it, so the link shows them to no one new. Its own on a workout stays.
+// kipitid's visibility becomes the account's once linked: the workouts that followed the account's keep it only
+// when kipitid's is wider, or not known yet, so the link shows them to no one new; same or narrower, they keep
+// following it. Another provider leaves the profile here: they follow it. Their own on a workout stays.
 func TestLinkKeepsWorkoutVisibility(t *testing.T) {
 	ctx := context.Background()
+	friends, private, public := social.VisibilityFriends, social.VisibilityPrivate, social.VisibilityPublic
+	for _, tc := range []struct {
+		name    string
+		kipitid bool
+		theirs  social.Visibility // "": no person yet
+		want    social.Visibility // the followed workout's after the link
+	}{
+		{"wider at kipitid", true, public, friends},
+		{"same at kipitid", true, friends, ""},
+		{"narrower at kipitid", true, private, ""},
+		{"not known yet", true, "", friends},
+		{"another provider", false, "", ""},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			s := newStore(t)
+			workout := workoutOf(t, s)
+			if tc.theirs != "" {
+				if err := s.People(idp).UpsertUser(ctx, client.User{Subject: "sub-ana", Name: "Ana K", Visibility: tc.theirs}); err != nil {
+					t.Fatal(err)
+				}
+			}
+			ana, _ := s.CreateUser(ctx, domain.User{Email: "ana@b.c", Name: "Ana", PasswordHash: "h", Visibility: friends})
+			followed, own := workout(ana.ID, ""), workout(ana.ID, public)
+			if err := s.LinkSubject(ctx, ana.ID, idp, "sub-ana", tc.kipitid); err != nil {
+				t.Fatal(err)
+			}
+			for id, want := range map[string]social.Visibility{followed: tc.want, own: public} {
+				if w, err := s.GetWorkout(ctx, ana.ID, id); err != nil || w.Visibility != want {
+					t.Errorf("%s: %q, %v; want %q", id, w.Visibility, err, want)
+				}
+			}
+		})
+	}
+}
+
+// A link made before kipitfit knew kipitid gets kipitid's profile from the sync: the workouts that followed the
+// account's visibility keep it when kipitid's is wider, and only while the link is owed.
+func TestSyncKeepsOwedWorkoutVisibility(t *testing.T) {
+	ctx := context.Background()
 	s := newStore(t)
+	p := s.People(idp)
 	workout := workoutOf(t, s)
-	ana, _ := s.CreateUser(ctx, domain.User{Email: "ana@b.c", Name: "Ana", PasswordHash: "h", Visibility: social.VisibilityPrivate})
-	followed, own := workout(ana.ID, ""), workout(ana.ID, social.VisibilityPublic)
-	if err := s.LinkSubject(ctx, ana.ID, idp, "sub-ana"); err != nil {
+	user := func(name string, v social.Visibility) string {
+		u, _ := s.CreateUser(ctx, domain.User{Email: name + "@b.c", Name: name, PasswordHash: "h", Visibility: v})
+		if err := s.LinkSubject(ctx, u.ID, idp, "sub-"+name, false); err != nil {
+			t.Fatal(err)
+		}
+		return u.ID
+	}
+	ana, bo, cy := user("ana", social.VisibilityPrivate), user("bo", social.VisibilityPublic), user("cy", social.VisibilityPrivate)
+	if err := s.SettleLink(ctx, cy); err != nil {
 		t.Fatal(err)
 	}
-	for id, want := range map[string]social.Visibility{followed: social.VisibilityPrivate, own: social.VisibilityPublic} {
-		if w, err := s.GetWorkout(ctx, ana.ID, id); err != nil || w.Visibility != want {
+	ws := map[string]string{ana: workout(ana, ""), bo: workout(bo, ""), cy: workout(cy, "")}
+	for _, sub := range []string{"sub-ana", "sub-bo", "sub-cy"} {
+		if err := p.UpsertUser(ctx, client.User{Subject: sub, Name: sub, Visibility: social.VisibilityFriends}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for id, want := range map[string]social.Visibility{ana: social.VisibilityPrivate, bo: "", cy: ""} {
+		if w, err := s.GetWorkout(ctx, id, ws[id]); err != nil || w.Visibility != want {
 			t.Errorf("%s: %q, %v; want %q", id, w.Visibility, err, want)
 		}
+	}
+	if u, _ := s.GetUser(ctx, ana); u.Visibility != social.VisibilityFriends {
+		t.Errorf("ana = %+v", u)
 	}
 }

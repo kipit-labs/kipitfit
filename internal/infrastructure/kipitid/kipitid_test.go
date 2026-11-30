@@ -105,7 +105,7 @@ func TestLinkDuringSyncKeepsFriendships(t *testing.T) {
 	synced := make(chan error, 1)
 	go func() { synced <- w.puller.Sync(context.WithoutCancel(ctx)) }()
 	<-w.hold.entered
-	if err := w.st.LinkSubject(ctx, ana.ID, w.k.URL, "sub-ana"); err != nil {
+	if err := w.st.LinkSubject(ctx, ana.ID, w.k.URL, "sub-ana", true); err != nil {
 		t.Fatal(err)
 	}
 	linked := make(chan error, 1)
@@ -145,7 +145,7 @@ func TestOwedLinkDoesNotBringBackRemovals(t *testing.T) {
 	}
 	bo := w.user(t, "sub-bo")
 	ana, _ := w.st.CreateUser(ctx, domain.User{Email: "ana@b.c", Name: "Ana", PasswordHash: "h"})
-	if err := w.st.LinkSubject(ctx, ana.ID, w.k.URL, "sub-ana"); err != nil {
+	if err := w.st.LinkSubject(ctx, ana.ID, w.k.URL, "sub-ana", true); err != nil {
 		t.Fatal(err)
 	}
 	k := Kipitid{Puller: w.puller}

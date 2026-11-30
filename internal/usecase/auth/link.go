@@ -68,7 +68,7 @@ func (s *Service) link(ctx context.Context, u domain.User, id Identity, by strin
 	if p, err := s.users.GetUserBySubject(ctx, s.oidc.Provider, id.Subject); err == nil && revoked(p, s.authAt(id)) {
 		return domain.User{}, "", ErrSignInRevoked
 	}
-	err := s.users.LinkSubject(ctx, u.ID, s.oidc.Provider, id.Subject)
+	err := s.users.LinkSubject(ctx, u.ID, s.oidc.Provider, id.Subject, s.oidc.Kipitid != nil)
 	if errors.Is(err, domain.ErrConflict) || errors.Is(err, domain.ErrNotFound) { // linked or gone meanwhile
 		return domain.User{}, "", ErrLinkExpired
 	}

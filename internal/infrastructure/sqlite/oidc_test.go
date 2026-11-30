@@ -83,7 +83,7 @@ func TestLinkSubject(t *testing.T) {
 		}
 	}
 	taken, _ := s.CreateUser(ctx, domain.User{Email: "eve@b.c", Issuer: idp, Subject: "sub-eve"})
-	if err := s.LinkSubject(ctx, ana.ID, idp, "sub-ana"); err != nil {
+	if err := s.LinkSubject(ctx, ana.ID, idp, "sub-ana", false); err != nil {
 		t.Fatal(err)
 	}
 	if err := s.DropCredentials(ctx, ana.ID); err != nil {
@@ -103,7 +103,7 @@ func TestLinkSubject(t *testing.T) {
 		"a subject with an account": {bo.ID, taken.Subject, domain.ErrConflict},
 		"an account gone":           {"nobody", "sub-x", domain.ErrNotFound},
 	} {
-		if err := s.LinkSubject(ctx, tc.id, idp, tc.subject); !errors.Is(err, tc.want) {
+		if err := s.LinkSubject(ctx, tc.id, idp, tc.subject, false); !errors.Is(err, tc.want) {
 			t.Errorf("%s: %v, want %v", name, err, tc.want)
 		}
 	}
