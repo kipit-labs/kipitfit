@@ -1,4 +1,4 @@
-import { ADMIN, expect, inviteLink, navTo, PASSWORD, tab, test } from "./fixtures";
+import { ADMIN, expect, inviteLink, navTo, openMore, PASSWORD, tab, test } from "./fixtures";
 import { linkIn, mailTo } from "./mail";
 import { withAuthenticator } from "./passkey";
 
@@ -69,10 +69,13 @@ test("the profile keeps its weight unit", async ({ page, account: _ }) => {
 });
 
 // The admin makes a member admin on the Admin page; the member then has it too.
-test("an admin makes a member admin", async ({ page, account, guest: admin }) => {
+test("an admin makes a member admin", async ({ page, account, guest: admin, phone }) => {
   await tab(page, "Settings").click();
   await expect(page.getByRole("heading", { name: "Settings", level: 1 })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Admin", exact: true })).toHaveCount(0);
+  // No Admin for a member: not in the nav (on phones, under More), not on Settings.
+  if (phone) await openMore(page);
+  await expect(page.getByRole("link", { name: /^Admin/ })).toHaveCount(0);
+  if (phone) await page.keyboard.press("Escape");
   // The address leads a member back to Settings.
   await page.goto("/admin");
   await expect(page.getByRole("heading", { name: "Settings", level: 1 })).toBeVisible();

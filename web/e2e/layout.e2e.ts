@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 
-import { addExercise, expect, test } from "./fixtures";
+import { addExercise, expect, tabBar, test } from "./fixtures";
 
 // Nothing pushes a page wider than the screen: no sideways scrolling.
 test("pages fit the screen", async ({ page, account: _ }) => {
@@ -32,11 +32,11 @@ test("toasts leave the tab bar uncovered", async ({ page, account: _, phone }) =
   await expect(toast).toBeVisible();
   const t = (await toast.boundingBox())!;
   if (!phone) {
-    await expect(page.getByRole("navigation")).toHaveCount(0);
+    await expect(tabBar(page)).toBeHidden();
     expect(t.y + t.height, `toast ${JSON.stringify(t)} in the top half`).toBeLessThan(page.viewportSize()!.height / 2);
     return;
   }
-  const nav = (await page.getByRole("navigation").boundingBox())!;
+  const nav = (await tabBar(page).boundingBox())!;
   expect(t.y + t.height <= nav.y || t.y >= nav.y + nav.height, `toast ${JSON.stringify(t)} over the tabs ${JSON.stringify(nav)}`).toBe(true);
 });
 
@@ -53,7 +53,7 @@ test("the running workout sits over the tabs on phones, in the sidebar from md",
   if (phone) {
     // One bar: the way back is in the rest timer's.
     await expect(timer.getByRole("link", { name: /Resume$/ })).toBeVisible();
-    const nav = (await page.getByRole("navigation").boundingBox())!;
+    const nav = (await tabBar(page).boundingBox())!;
     expect(Math.abs(bar.y + bar.height - nav.y), `bar ${JSON.stringify(bar)} right over the tabs ${JSON.stringify(nav)}`).toBeLessThanOrEqual(1);
   } else {
     const main = (await page.getByRole("main").boundingBox())!;
