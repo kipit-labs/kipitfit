@@ -46,8 +46,11 @@ export type Live = {
   routine?: Routine;
   startedAt: number;
   exercises: LiveExercise[];
-  /** Each exercise's sets from last time, by exercise id. */
-  previous: Record<string, LoggedSet[]>;
+  /**
+   * Each exercise's sets from last time, by exercise id, one list per time it was done then. Missing until loaded,
+   * and on a workout stored before it was kept per time (its flat `previous` is ignored).
+   */
+  lastTime?: Record<string, LoggedSet[][]>;
   /** Each exercise's bests before this workout, by exercise id; missing when never done or not loaded yet. */
   bests?: Record<string, Partial<Record<RecordKind, number>>>;
   rest?: { endsAt: number; totalS: number };
@@ -66,7 +69,7 @@ const blankSet = (type: SetType = "normal"): LiveSet => ({
 });
 
 export function start(id: string, userId: string, now: number, routine?: Routine): Live {
-  const live: Live = { id, userId, routine, startedAt: now, exercises: [], previous: {}, nextKey: 0 };
+  const live: Live = { id, userId, routine, startedAt: now, exercises: [], nextKey: 0 };
   if (!routine) return live;
   return {
     ...live,
@@ -91,7 +94,6 @@ export function editing(w: LoggedWorkout, userId: string): Live {
     userId,
     startedAt: Date.parse(w.startedAt),
     edit: { endedAt: Date.parse(w.endedAt), title: w.title, notes: w.notes, routineId: w.routineId, visibility: w.visibility },
-    previous: {},
     nextKey: w.exercises.length,
     exercises: w.exercises.map((e, key) => ({
       key,
@@ -108,7 +110,7 @@ export function editing(w: LoggedWorkout, userId: string): Live {
 export const elapsedS = (live: Live, now: number) => Math.max(0, Math.floor(((live.edit?.endedAt ?? now) - live.startedAt) / 1000));
 
 export type Action =
-  | { type: "previous"; previous: Record<string, LoggedSet[]>; bests: NonNullable<Live["bests"]> }
+  | { type: "previous"; previous: NonNullable<Live["lastTime"]>; bests: NonNullable<Live["bests"]> }
   | { type: "addExercises"; exercises: ExerciseSummary[] }
   | { type: "removeExercise"; i: number }
   | { type: "moveExercise"; i: number; by: -1 | 1 }
@@ -127,7 +129,7 @@ export function reduce(live: Live, a: Action): Live {
   const at = (i: number, f: (e: LiveExercise) => LiveExercise) => exs.map((e, k) => (k === i ? f(e) : e));
   switch (a.type) {
     case "previous":
-      return { ...live, previous: { ...live.previous, ...a.previous }, bests: { ...live.bests, ...a.bests } };
+      return { ...live, lastTime: { ...live.lastTime, ...a.previous }, bests: { ...live.bests, ...a.bests } };
     case "addExercises":
       return {
         ...live,
@@ -191,10 +193,12 @@ function sameRank<T extends { type: SetType }>(sets: { type: SetType }[], j: num
   return from?.filter((s) => s.type === type)[n];
 }
 
-/** Last time's set matching set j of exercise i. */
+/** Last time's set matching set j of exercise i: from the same time it was done, the n-th card the n-th, else the first. */
 export function previousSet(live: Live, i: number, j: number): LoggedSet | undefined {
   const e = live.exercises[i];
-  return sameRank(e.sets, j, live.previous[e.exercise.id]);
+  const times = live.lastTime?.[e.exercise.id];
+  const n = live.exercises.slice(0, i).filter((x) => x.exercise.id === e.exercise.id).length;
+  return sameRank(e.sets, j, times?.[n] ?? times?.[0]);
 }
 
 /** What the fields of set j show greyed: last time's matching set, else the routine's target. */

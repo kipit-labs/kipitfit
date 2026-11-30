@@ -85,7 +85,7 @@ func TestWorkouts(t *testing.T) {
 	}
 
 	prev, err := s.PreviousSets(ctx, a.ID, []string{bench, row})
-	if err != nil || len(prev) != 1 || *prev[bench][1].WeightG != 85000 {
+	if err != nil || len(prev) != 1 || len(prev[bench]) != 1 || *prev[bench][0][1].WeightG != 85000 {
 		t.Fatalf("previous = %+v, %v", prev, err)
 	}
 	if prev, _ := s.PreviousSets(ctx, b.ID, []string{bench}); len(prev) != 0 {
@@ -124,5 +124,38 @@ func TestWorkouts(t *testing.T) {
 	}
 	if w, err := s.GetWorkout(ctx, a.ID, second); err != nil || w.RoutineID != "" {
 		t.Errorf("workout after its routine is deleted = %+v, %v", w, err)
+	}
+}
+
+// An exercise done twice in a workout gives one list of sets per time, in order, from its latest workout only.
+func TestPreviousSetsOfARepeatedExercise(t *testing.T) {
+	ctx := context.Background()
+	s := newStore(t)
+	a, _ := s.CreateUser(ctx, domain.User{Email: "a@b.c", PasswordHash: "h"})
+	if _, err := s.SyncLibrary(ctx, "v1", []domain.Exercise{libraryRow("bench", "Bench Press"), libraryRow("row", "Row")}); err != nil {
+		t.Fatal(err)
+	}
+	lib, _ := s.ListExercises(ctx, a.ID)
+	bench, row := lib[0].ID, lib[1].ID
+	start := time.Date(2026, 11, 20, 18, 0, 0, 0, time.UTC)
+	at := func(ex string, kg ...int) domain.WorkoutExercise {
+		we := domain.WorkoutExercise{ExerciseID: ex}
+		for _, g := range kg {
+			we.Sets = append(we.Sets, domain.WorkoutSet{Type: domain.SetNormal, WeightG: ptr(g), Reps: ptr(5)})
+		}
+		return we
+	}
+	for i, exs := range [][]domain.WorkoutExercise{
+		{at(bench, 60000), at(bench, 50000), at(bench, 40000)},
+		{at(bench, 100000, 100000), at(row, 70000), at(bench, 80000)},
+	} {
+		day := start.AddDate(0, 0, i)
+		if _, err := s.PutWorkout(ctx, domain.Workout{ID: ids.New(), UserID: a.ID, Title: "Push", StartedAt: day, EndedAt: day.Add(time.Hour), Exercises: exs}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	prev, err := s.PreviousSets(ctx, a.ID, []string{bench})
+	if err != nil || len(prev[bench]) != 2 || len(prev[bench][0]) != 2 || *prev[bench][0][0].WeightG != 100000 || *prev[bench][1][0].WeightG != 80000 {
+		t.Fatalf("previous = %+v, %v", prev, err)
 	}
 }

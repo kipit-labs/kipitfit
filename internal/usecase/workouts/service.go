@@ -307,8 +307,8 @@ func (s *Service) DeleteWorkout(ctx context.Context, me domain.User, id string) 
 	return s.repo.DeleteWorkout(ctx, me.ID, id)
 }
 
-// PreviousSets returns the sets of each exercise in me's latest workout with it.
-func (s *Service) PreviousSets(ctx context.Context, me domain.User, exerciseIDs []string) (map[string][]domain.WorkoutSet, error) {
+// PreviousSets returns the sets of each exercise in me's latest workout with it, one list per time it appears there.
+func (s *Service) PreviousSets(ctx context.Context, me domain.User, exerciseIDs []string) (map[string][][]domain.WorkoutSet, error) {
 	if len(exerciseIDs) > domain.MaxExercises {
 		return nil, fmt.Errorf("%w: at most %d exercises", domain.ErrInvalid, domain.MaxExercises)
 	}

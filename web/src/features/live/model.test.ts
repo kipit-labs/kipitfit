@@ -76,7 +76,7 @@ describe("live workout", () => {
     expect(l.exercises[0].sets[0]).toMatchObject({ done: true, weightG: 40000, reps: 10 });
     expect(l.rest).toEqual({ endsAt: t0 + 1000 + 90_000, totalS: 90 });
     // Last time's set wins over the target.
-    l = run(l, { type: "previous", previous: { bench: [{ type: "warmup", weightG: 40000, reps: 10, rpe: null, durationS: null, distanceM: null }, { type: "normal", weightG: 85000, reps: 6, rpe: 80, durationS: null, distanceM: null }] }, bests: {} });
+    l = run(l, { type: "previous", previous: { bench: [[{ type: "warmup", weightG: 40000, reps: 10, rpe: null, durationS: null, distanceM: null }, { type: "normal", weightG: 85000, reps: 6, rpe: 80, durationS: null, distanceM: null }]] }, bests: {} });
     l = run(l, { type: "updateSet", i: 0, j: 1, patch: { reps: 7 } }, { type: "toggleSet", i: 0, j: 1, now: t0 });
     expect(l.exercises[0].sets[1]).toMatchObject({ done: true, weightG: 85000, reps: 7 });
     // Unticking keeps the values.
@@ -90,7 +90,7 @@ describe("live workout", () => {
     const set = (type: "warmup" | "normal", weightG: number, reps: number) => ({ type, weightG, reps, rpe: null, durationS: null, distanceM: null });
     let l = run(start("id", "u", t0, r), {
       type: "previous",
-      previous: { bench: [set("warmup", 41250, 8), set("normal", 82500, 5)] },
+      previous: { bench: [[set("warmup", 41250, 8), set("normal", 82500, 5)]] },
       bests: { bench: { e1rm: 96250, weight: 82500, set_volume: 412500, session_volume: 412500, reps: 5 } },
     });
     // Working set 1 is last time's working set 1; working set 2 had none, so the routine's target.
@@ -103,6 +103,28 @@ describe("live workout", () => {
     // Set 2 turned into a warm-up takes last time's warm-up.
     l = run(l, { type: "updateSet", i: 0, j: 1, patch: { type: "warmup" } });
     expect(previousSet(l, 0, 1)).toEqual(set("warmup", 41250, 8));
+  });
+
+  it("matches an exercise's n-th card to its n-th time last time, else its first", () => {
+    const set = (weightG: number) => ({ type: "normal" as const, weightG, reps: 5, rpe: null, durationS: null, distanceM: null });
+    let l = run(
+      start("id", "u", t0),
+      { type: "addExercises", exercises: [bench, fly, bench, bench] },
+      { type: "previous", previous: { bench: [[set(100000)], [set(80000)]] }, bests: {} },
+    );
+    expect([0, 2, 3].map((i) => previousSet(l, i, 0)?.weightG)).toEqual([100000, 80000, 100000]);
+    // The order counts, not the card: moved first, the second card takes last time's first sets.
+    l = run(l, { type: "moveExercise", i: 2, by: -1 }, { type: "moveExercise", i: 1, by: -1 });
+    expect(l.exercises.map((e) => e.key)).toEqual([2, 0, 1, 3]);
+    expect(previousSet(l, 0, 0)?.weightG).toBe(100000);
+    l = run(l, { type: "toggleSet", i: 1, j: 0, now: t0 });
+    expect(l.exercises[1].sets[0]).toMatchObject({ done: true, weightG: 80000 });
+  });
+
+  it("shows no previous for a live workout stored before it was kept per time", () => {
+    const old = { ...start("id", "u", t0, routine), previous: { bench: [{ type: "normal", weightG: 85000, reps: 6 }] } } as Live;
+    expect(previousSet(old, 0, 1)).toBeUndefined();
+    expect(hint(old, 0, 1)).toMatchObject({ weightG: 80000 });
   });
 
   it("matches the routine's targets by type, not position, once a set is removed or retyped", () => {

@@ -126,8 +126,9 @@ type WorkoutRepository interface {
 	GetWorkout(ctx context.Context, userID, id string) (Workout, error)
 	DeleteWorkout(ctx context.Context, userID, id string) error
 	// PreviousSets returns, per exercise, its sets in the user's latest workout
-	// that has it; exercises never done are left out.
-	PreviousSets(ctx context.Context, userID string, exerciseIDs []string) (map[string][]WorkoutSet, error)
+	// that has it, one list per time it appears there, in order; exercises
+	// never done are left out.
+	PreviousSets(ctx context.Context, userID string, exerciseIDs []string) (map[string][][]WorkoutSet, error)
 	// ExerciseSets returns every set the user logged of the exercises, warm-ups
 	// too, oldest workout first and in workout order: what records and
 	// exercise history are worked out from.
