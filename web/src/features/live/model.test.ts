@@ -51,6 +51,19 @@ describe("live workout", () => {
     expect(nextRow(l, 2, 0)).toBeNull();
   });
 
+  it("goes round a superset, set by set, and skips the sets done", () => {
+    // Fly and plank are superset A: fly 1, plank 1, fly 2, plank 2.
+    let l = run(start("id", "u", t0, routine), { type: "addSet", i: 1 }, { type: "addSet", i: 2 });
+    expect(nextRow(l, 0, 1)).toEqual([1, 0]);
+    expect(nextRow(l, 1, 0)).toEqual([2, 0]);
+    expect(nextRow(l, 2, 0)).toEqual([1, 1]);
+    expect(nextRow(l, 1, 1)).toEqual([2, 1]);
+    expect(nextRow(l, 2, 1)).toBeNull();
+    // Plank 1 done already: from fly 1 on to fly 2.
+    l = run(l, { type: "toggleSet", i: 2, j: 0, now: t0 });
+    expect(nextRow(l, 1, 0)).toEqual([1, 1]);
+  });
+
   it("starts from a routine with its targets as hints", () => {
     const l = start("id", "u", t0, routine);
     expect(l.exercises.map((e) => e.sets.map((s) => s.type))).toEqual([["warmup", "normal"], ["normal"], ["normal"]]);

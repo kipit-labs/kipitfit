@@ -85,7 +85,7 @@
     "moreExercises_many": "+{{count}} autres exercices",
     "moreExercises_other": "+{{count}} autres exercices",
     "aside": "Votre semaine et vos amis",
-    "allFriends": "Tous"
+    "allFriends": "Tous les amis"
   },
   "workout": {
     "library": "Bibliothèque d'exercices",
@@ -557,7 +557,10 @@
     "routineSaved": "Enregistrée comme la routine « {{name}} »",
     "saveAsRoutineFailed": "Impossible de l'enregistrer comme routine.",
     "menu": "Options de {{title}}",
-    "workout": "Séance"
+    "workout": "Séance",
+    "sortedAmong_one": "Triée parmi {{count}} séance, la plus récente",
+    "sortedAmong_many": "Triée parmi les {{count}} séances les plus récentes",
+    "sortedAmong_other": "Triée parmi les {{count}} séances les plus récentes"
   },
   "friends": {
     "title": "Amis",

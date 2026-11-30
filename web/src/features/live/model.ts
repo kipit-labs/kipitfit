@@ -257,11 +257,24 @@ export const recordsOf = (live: Live, i: number, bodyweightG?: number) => {
   return beaten(e.exercise.kind, e.sets, live.bests?.[e.exercise.id], bodyweightG);
 };
 
-/** The set row after set j of exercise i, on into the next exercise; null after the last. */
+/** Every set row in the order they are done: down an exercise, but a superset round by round (A1, B1, A2, B2). */
+function rowOrder(exs: LiveExercise[]): [number, number][] {
+  const out: [number, number][] = [];
+  for (let a = 0; a < exs.length; ) {
+    let b = a;
+    while (exs[a].superset && exs[b + 1]?.superset === exs[a].superset) b++;
+    const rounds = Math.max(...exs.slice(a, b + 1).map((e) => e.sets.length));
+    for (let r = 0; r < rounds; r++) for (let k = a; k <= b; k++) if (r < exs[k].sets.length) out.push([k, r]);
+    a = b + 1;
+  }
+  return out;
+}
+
+/** The next set row to do after set j of exercise i, in the order they are done; null when none is left. */
 export function nextRow(live: Live, i: number, j: number): [number, number] | null {
-  if (j + 1 < live.exercises[i].sets.length) return [i, j + 1];
-  const k = live.exercises.findIndex((e, n) => n > i && e.sets.length > 0);
-  return k < 0 ? null : [k, 0];
+  const order = rowOrder(live.exercises);
+  const at = order.findIndex(([k, r]) => k === i && r === j);
+  return order.slice(at + 1).find(([k, r]) => !live.exercises[k].sets[r].done) ?? null;
 }
 
 export const doneSets = (live: Live) => live.exercises.reduce((n, e) => n + e.sets.filter((s) => s.done).length, 0);

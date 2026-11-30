@@ -7,7 +7,7 @@ import { Button } from "@kipit-labs/kipitidy/button";
 import { EmptyState } from "@kipit-labs/kipitidy/empty-state";
 import { Loading } from "@kipit-labs/kipitidy/loading";
 import { PageHeader } from "@kipit-labs/kipitidy/page-header";
-import { Table, TableBody, TableCell, TableHeader, TableRow } from "@kipit-labs/kipitidy/table";
+import { Table, TableBody, TableCaption, TableCell, TableHeader, TableRow } from "@kipit-labs/kipitidy/table";
 
 import { api, type LoggedWorkout, type Unit } from "@/lib/api";
 import { useMe } from "@/lib/auth";
@@ -65,7 +65,7 @@ export function History() {
       ) : workouts.length === 0 ? (
         <EmptyState icon={HistoryIcon} title={t("history.emptyTitle")} description={t("history.emptyDescription")} />
       ) : lg ? (
-        <WorkoutTable workouts={workouts} unit={unit} />
+        <WorkoutTable workouts={workouts} unit={unit} more={list.hasNextPage} />
       ) : (
         <ul className="space-y-2">
           {workouts.map((w) => (
@@ -143,9 +143,9 @@ const columnValue: Record<Column, (w: LoggedWorkout) => number | string> = {
 
 /**
  * The workouts as a table, sorted by the column picked.
- * shortcut: sorts the pages loaded so far, not the whole history; sort on the server once someone misses it.
+ * shortcut: sorts the pages loaded so far, and says so; sort on the server once someone misses it.
  */
-function WorkoutTable({ workouts, unit }: { workouts: LoggedWorkout[]; unit: Unit }) {
+function WorkoutTable({ workouts, unit, more }: { workouts: LoggedWorkout[]; unit: Unit; more: boolean }) {
   const { t } = useTranslation();
   const [sort, setSort] = useState<Sort<Column>>({ key: "date", dir: "desc" });
   const rows = sortBy(workouts, columnValue[sort.key], sort.dir);
@@ -162,6 +162,7 @@ function WorkoutTable({ workouts, unit }: { workouts: LoggedWorkout[]; unit: Uni
   );
   return (
     <Table aria-label={t("history.title")}>
+      {more && sort.key !== "date" && <TableCaption>{t("history.sortedAmong", { count: workouts.length })}</TableCaption>}
       <TableHeader>
         <TableRow>
           {head("date", t("records.date"))}
