@@ -267,7 +267,7 @@ func TestJourneyKipitidImport(t *testing.T) {
 	k := clienttest.NewKipitid(t, "kipitfit", oidcSecret)
 	ctx := context.Background()
 	for id, subject := range map[string]string{anaID: "sub-ana", boID: "sub-bo"} {
-		if err := alone.st.LinkSubject(ctx, id, k.URL, subject); err != nil {
+		if err := alone.st.LinkSubject(ctx, id, k.URL, subject, false); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -373,7 +373,7 @@ func TestJourneyKipitidRemoveLocalFriend(t *testing.T) {
 	anaID, loID := me(t, ana).ID, me(t, lo).ID
 	want(t, "lo asks ana", lo.do("PUT", "/api/social/friends/"+anaID, nil, nil), http.StatusOK)
 	k := clienttest.NewKipitid(t, "kipitfit", oidcSecret)
-	if err := alone.st.LinkSubject(context.Background(), anaID, k.URL, "sub-ana"); err != nil {
+	if err := alone.st.LinkSubject(context.Background(), anaID, k.URL, "sub-ana", false); err != nil {
 		t.Fatal(err)
 	}
 	k.SetUser(kipitid.User{Subject: "sub-ana", Name: "Ana", Unit: "kg", Visibility: social.VisibilityFriends})
@@ -418,7 +418,7 @@ func TestJourneyKipitidImportKeepsRequester(t *testing.T) {
 	want(t, "ana accepts", ana.do("PUT", "/api/social/friends/"+boID, nil, nil), http.StatusOK)
 	k := clienttest.NewKipitid(t, "kipitfit", oidcSecret)
 	for id, subject := range map[string]string{anaID: "sub-ana", boID: "sub-bo"} {
-		if err := alone.st.LinkSubject(context.Background(), id, k.URL, subject); err != nil {
+		if err := alone.st.LinkSubject(context.Background(), id, k.URL, subject, false); err != nil {
 			t.Fatal(err)
 		}
 		k.SetUser(kipitid.User{Subject: subject, Name: subject, Unit: "kg", Visibility: social.VisibilityFriends})

@@ -134,10 +134,11 @@ type UserRepository interface {
 	ListUsers(ctx context.Context) ([]User, error)
 	SetAdmin(ctx context.Context, id string, admin bool) error
 	// LinkSubject links an account made here to subject at issuer, in place of the person kipitid's sync made for
-	// subject if they never signed in here: their friendships and profile move onto the account, whose workouts that
-	// followed its visibility keep it. The account owes kipitid its friendships (LinkOwed). ErrConflict if it is
+	// subject if they never signed in here: their friendships and profile move onto the account. kipitid says the
+	// provider is kipitid, whose visibility becomes the account's: when it is wider, or not known yet, the workouts
+	// that followed the account's keep it. The account owes kipitid its friendships (LinkOwed). ErrConflict if it is
 	// linked already or subject has an account.
-	LinkSubject(ctx context.Context, id, issuer, subject string) error
+	LinkSubject(ctx context.Context, id, issuer, subject string, kipitid bool) error
 	// OwedLinks are the accounts linked to issuer that owe kipitid their friendships.
 	OwedLinks(ctx context.Context, issuer string) ([]User, error)
 	// SettleLink records that kipitid took the account's friendships.

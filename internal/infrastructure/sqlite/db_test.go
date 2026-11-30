@@ -2,6 +2,7 @@ package sqlite
 
 import (
 	"context"
+	"database/sql"
 	"fmt"
 	"io/fs"
 	"os"
@@ -27,22 +28,29 @@ func TestPrunePreMigrate(t *testing.T) {
 	}
 }
 
-// Making users.email NULL-able rebuilds the table: the rows pointing at users stay.
-func TestMigratePeopleKeepsRows(t *testing.T) {
-	ctx := context.Background()
-	path := filepath.Join(t.TempDir(), "k.db")
+// openBefore opens a database at path migrated up to the migration named first, not included.
+func openBefore(t *testing.T, path, first string) *sql.DB {
+	t.Helper()
 	before := fstest.MapFS{}
 	entries, _ := fs.ReadDir(migrations, "migrations")
 	for _, e := range entries {
-		if e.Name() < "00017" {
+		if e.Name() < first {
 			b, _ := fs.ReadFile(migrations, "migrations/"+e.Name())
 			before[e.Name()] = &fstest.MapFile{Data: b}
 		}
 	}
-	db, err := openDB(ctx, path, before)
+	db, err := openDB(context.Background(), path, before)
 	if err != nil {
 		t.Fatal(err)
 	}
+	return db
+}
+
+// Making users.email NULL-able rebuilds the table: the rows pointing at users stay.
+func TestMigratePeopleKeepsRows(t *testing.T) {
+	ctx := context.Background()
+	path := filepath.Join(t.TempDir(), "k.db")
+	db := openBefore(t, path, "00017")
 	for _, q := range []string{
 		"INSERT INTO users (id, email, password_hash, created_at) VALUES ('a', 'a@b.c', 'h', '2026-11-01'), ('b', 'b@b.c', 'h', '2026-11-01')",
 		"INSERT INTO users (id, email, password_hash, created_at, issuer, subject) VALUES ('l', 'l@b.c', '', '2026-11-01', 'https://id.example.com', 'sub-l')",
@@ -81,5 +89,49 @@ func TestMigratePeopleKeepsRows(t *testing.T) {
 	}
 	if _, err := s.GetFriendship(ctx, "a", "b"); err == nil {
 		t.Error("deleting a user still cascades")
+	}
+}
+
+// The links kipitid hasn't settled when the upgrade lands would have sent it their profile: connected to kipitid,
+// their workouts that follow the account's visibility keep it. Settled links, and a database kipitid's sync never
+// wrote (its first snapshot keeps them), stay as they were.
+func TestMigrateOwedWorkouts(t *testing.T) {
+	ctx := context.Background()
+	for _, connected := range []bool{true, false} {
+		path := filepath.Join(t.TempDir(), "k.db")
+		db := openBefore(t, path, "00020")
+		qs := []string{
+			"INSERT INTO users (id, email, password_hash, created_at, visibility, issuer, subject, kipitid_owed) VALUES " +
+				"('owed', 'o@b.c', '', '2026-11-01', 'private', 'https://id.example.com', 'sub-o', 1), " +
+				"('settled', 's@b.c', '', '2026-11-01', 'private', 'https://id.example.com', 'sub-s', 0)",
+			"INSERT INTO workouts (id, user_id, title, started_at, ended_at, volume_g, created_at, updated_at, visibility) VALUES " +
+				"('w1', 'owed', 'W', '2026-11-01', '2026-11-01', 0, '2026-11-01', '2026-11-01', NULL), " +
+				"('w2', 'owed', 'W', '2026-11-01', '2026-11-01', 0, '2026-11-01', '2026-11-01', 'public'), " +
+				"('w3', 'settled', 'W', '2026-11-01', '2026-11-01', 0, '2026-11-01', '2026-11-01', NULL)",
+		}
+		if connected {
+			qs = append(qs, "INSERT INTO settings (key, value) VALUES ('kipitid_cursor', '{}')")
+		}
+		for _, q := range qs {
+			if _, err := db.ExecContext(ctx, q); err != nil {
+				t.Fatal(err)
+			}
+		}
+		_ = db.Close()
+		s, err := Open(ctx, path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		want := map[string]string{"w1": "", "w2": "public", "w3": ""}
+		if connected {
+			want["w1"] = "private"
+		}
+		for id, v := range want {
+			var got sql.NullString
+			if err := s.db.QueryRowContext(ctx, "SELECT visibility FROM workouts WHERE id = ?", id).Scan(&got); err != nil || got.String != v {
+				t.Errorf("connected %v, %s: %q, %v; want %q", connected, id, got.String, err, v)
+			}
+		}
+		_ = s.Close()
 	}
 }

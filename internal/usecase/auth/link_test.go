@@ -100,7 +100,7 @@ func TestLinkOIDC(t *testing.T) {
 			setup: func(_ *Service, users *fakeUsers, u domain.User) { delete(users.users, u.ID) }},
 		{name: "the account was linked since", id: bo, link: byPassword(pw), want: ErrLinkExpired,
 			setup: func(_ *Service, users *fakeUsers, u domain.User) {
-				_ = users.LinkSubject(context.Background(), u.ID, "https://id.example.com", "sub-eve")
+				_ = users.LinkSubject(context.Background(), u.ID, "https://id.example.com", "sub-eve", false)
 			}},
 		{name: "the subject got an account since", id: bo, link: byPassword(pw), want: ErrLinkExpired,
 			setup: func(c *Service, _ *fakeUsers, _ domain.User) {
@@ -210,9 +210,9 @@ func TestLinkOIDCRace(t *testing.T) {
 // linkRace links the account to another sign-in just before the link does, as a link running alongside would.
 type linkRace struct{ *fakeUsers }
 
-func (r *linkRace) LinkSubject(ctx context.Context, id, issuer, _ string) error {
-	_ = r.fakeUsers.LinkSubject(ctx, id, issuer, "sub-other")
-	return r.fakeUsers.LinkSubject(ctx, id, issuer, bo.Subject)
+func (r *linkRace) LinkSubject(ctx context.Context, id, issuer, _ string, kipitid bool) error {
+	_ = r.fakeUsers.LinkSubject(ctx, id, issuer, "sub-other", kipitid)
+	return r.fakeUsers.LinkSubject(ctx, id, issuer, bo.Subject, kipitid)
 }
 
 // Only a sign-in at the provider (a session with its ID token) holds for an account the provider signs in, or for
