@@ -202,7 +202,7 @@ seconds. No floats in the database, so 92.5 kg is always 92 500 and conversion t
 | Table | Key columns | Notes |
 |---|---|---|
 | `users` | email, password_hash, name, unit (kg\|lb), visibility, language, is_admin, plates (JSON `{barG, platesG}`, NULL for the unit's standard set) | kipitiny's users + settings for units and plates |
-| `sessions`, `invites` | token_hash, user_id / email, expires_at; a session's user_agent, last_seen_at | in the skeleton; the sessions list on Me |
+| `sessions`, `invites` | token_hash, user_id / email, expires_at; a session's user_agent, last_seen_at | in the skeleton; the sessions list on Settings |
 | `passkeys` | user_id, name, credential_id (unique), credential (JSON), last_used_at | passkeys |
 | `password_resets` | token_hash, user_id, expires_at | mail |
 | `passkeys`, `email_tokens` | as in kipitiny | later |

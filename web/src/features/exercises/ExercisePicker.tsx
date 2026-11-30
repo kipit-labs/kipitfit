@@ -30,7 +30,7 @@ export function ExercisePicker({
   const { t } = useTranslation();
   return (
     <ResponsiveSheet open={open} onOpenChange={onOpenChange}>
-      <ResponsiveSheetContent desktop="right" className="max-md:h-[92svh] [&>div]:gap-0">
+      <ResponsiveSheetContent desktop="right" className="max-md:h-[90svh] [&>div]:gap-0">
         <ResponsiveSheetHeader>
           <ResponsiveSheetTitle>{t(single ? "routines.replaceExercise" : "routines.addExercises")}</ResponsiveSheetTitle>
           <ResponsiveSheetDescription className="sr-only">{t("workout.libraryDescription")}</ResponsiveSheetDescription>
