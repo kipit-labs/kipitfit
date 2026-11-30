@@ -73,7 +73,8 @@ export type PushKind = "rest" | "kudos" | "comment" | "friend";
 export type PushDevice = { name: string; endpoint: string; createdAt: string };
 
 /** registrationOpen: anyone may sign up (else only invites let people in). oidc names the provider to sign in at,
- * when there is one; localLogin is whether passwords sign in too. */
+ * when there is one; localLogin is whether passwords sign in too. account is kipitid's account page, when the
+ * provider is kipitid: the accounts it made edit their profile there. */
 export type AuthState = {
   setupRequired: boolean;
   registrationOpen: boolean;
@@ -81,6 +82,7 @@ export type AuthState = {
   mail?: boolean;
   oidc?: string;
   localLogin?: boolean;
+  account?: string;
   user?: User;
 };
 

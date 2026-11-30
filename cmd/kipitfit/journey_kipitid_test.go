@@ -1,6 +1,6 @@
 package main
 
-// Connected to kipitid: its people and friendships come from its sync, friend actions and profile changes go to it.
+// Connected to kipitid: its people, profiles and friendships come from its sync, friend actions go to it.
 // clienttest's fake kipitid stands in for it; the client module's own journey runs against kipitid itself.
 
 import (
@@ -16,6 +16,7 @@ import (
 	"github.com/kipit-labs/kipitid/social"
 
 	"github.com/kipit-labs/kipitfit/internal/config"
+	"github.com/kipit-labs/kipitfit/internal/ids"
 )
 
 type world struct {
@@ -156,32 +157,32 @@ func TestJourneyKipitidFriends(t *testing.T) {
 	}
 }
 
-// Profile settings kipitid holds go there and come back by the sync, as its changes from elsewhere do; the plates
-// stay kipitfit's.
+// The profile kipitid holds is edited on its account page and comes only from the sync, as its changes from
+// elsewhere do: kipitfit refuses it. The plates stay kipitfit's.
 func TestJourneyKipitidProfile(t *testing.T) {
 	w := connected(t)
 	ana := w.signIn("sub-ana", "Ana")
-	var u user
-	want(t, "settings", ana.do("PATCH", "/api/me", map[string]any{"name": "Ana B", "unit": "lb", "language": "fr",
-		"plates": map[string]any{"barG": 15000, "platesG": []int{5000}}}, &u), http.StatusOK)
-	if u.Name != "Ana B" || u.Unit != "lb" || u.Language != "fr" {
-		t.Errorf("read back %+v", u)
+	var st struct{ Account string }
+	want(t, "state", ana.do("GET", "/api/auth/state", nil, &st), http.StatusOK)
+	if st.Account != w.k.URL+"/account" {
+		t.Errorf("account page = %q", st.Account)
 	}
-	if k, _ := w.k.User("sub-ana"); k.Name != "Ana B" || k.Unit != "lb" || k.Language != "fr" {
-		t.Errorf("kipitid's = %+v", k)
+	for _, field := range []map[string]any{{"name": "Ana B"}, {"unit": "lb"}, {"language": "fr"}, {"visibility": "public"}} {
+		want(t, "profile here", ana.do("PATCH", "/api/me", field, nil), http.StatusForbidden, "profile_at_provider")
 	}
-	w.k.SetUser(kipitid.User{Subject: "sub-ana", Name: "Ana C", Language: "en", Unit: "kg", Visibility: social.VisibilityPublic})
+	want(t, "plates", ana.do("PATCH", "/api/me", map[string]any{"plates": map[string]any{"barG": 15000, "platesG": []int{5000}}}, nil),
+		http.StatusOK)
+	w.k.SetUser(kipitid.User{Subject: "sub-ana", Name: "Ana C", Language: "en", Unit: "lb", Visibility: social.VisibilityPublic})
 	w.pull()
 	var full struct {
 		user
-		Visibility string
-		Plates     *struct{ BarG int }
+		Unit, Visibility string
+		Plates           *struct{ BarG int }
 	}
 	want(t, "me", ana.do("GET", "/api/me", nil, &full), http.StatusOK)
-	if full.Name != "Ana C" || full.Unit != "kg" || full.Visibility != "public" || full.Plates == nil || full.Plates.BarG != 15000 {
+	if full.Name != "Ana C" || full.Unit != "lb" || full.Visibility != "public" || full.Plates == nil || full.Plates.BarG != 15000 {
 		t.Errorf("after kipitid's change: %+v", full)
 	}
-	want(t, "a bad unit", ana.do("PATCH", "/api/me", map[string]any{"unit": "st"}, nil), http.StatusBadRequest, "invalid_unit")
 }
 
 // A sign-out everywhere ends the sessions made before it, a ban all of them; deleting someone at kipitid deletes them
@@ -242,7 +243,8 @@ func TestJourneyKipitidLeave(t *testing.T) {
 }
 
 // An app already linking people to the provider before it was kipitid pushes their friendships on its first sync;
-// one linking later pushes theirs as they link, in the place of the person kipitid's sync had made for them.
+// one linking later pushes theirs as they link, in the place of the person kipitid's sync had made for them. Their
+// profile is kipitid's from then on, and the workouts that followed their visibility keep it.
 func TestJourneyKipitidImport(t *testing.T) {
 	alone := newTestApp(t, nil)
 	admin := alone.setUp(t)
@@ -258,6 +260,8 @@ func TestJourneyKipitidImport(t *testing.T) {
 	for _, c := range []*client{ana, cy} {
 		want(t, "private", c.do("PATCH", "/api/me", map[string]any{"visibility": "private"}, nil), http.StatusOK)
 	}
+	hers := ids.New()
+	finish(t, ana, hers, "", libraryExercise(t, ana, "Barbell Squat").ID, time.Date(2026, 11, 20, 18, 0, 0, 0, time.UTC), set(100000, 5))
 
 	// Ana and Bo linked to the provider before it was kipitid.
 	k := clienttest.NewKipitid(t, "kipitfit", oidcSecret)
@@ -272,13 +276,11 @@ func TestJourneyKipitidImport(t *testing.T) {
 	}
 	w := connectTo(t, k, alone.restarted(t, withOIDC(k.Provider, false)))
 	w.pull()
-	// Linked before: kipitid takes the account's profile, and no sync made Ana public here.
-	if u, _ := k.User("sub-ana"); u.Name != "Ana" || u.Visibility != social.VisibilityPrivate {
-		t.Errorf("kipitid's ana = %+v", u)
-	}
-	if u, _ := w.app.st.GetUser(ctx, anaID); u.Name != "Ana" || u.Visibility != social.VisibilityPrivate || u.LinkOwed {
+	// Linked before: kipitid's profile is Ana's now, public, but her private workout doesn't show to her friend Bo.
+	if u, _ := w.app.st.GetUser(ctx, anaID); u.Name != "Ana K" || u.Visibility != social.VisibilityPublic || u.LinkOwed {
 		t.Errorf("ana = %+v", u)
 	}
+	want(t, "ana's workout", w.signInAgain("sub-bo").do("GET", "/api/workouts/"+hers, nil, nil), http.StatusNotFound)
 	if fs := k.Friendships(); len(fs) != 1 || fs[0].Requester != "sub-ana" || fs[0].Addressee != "sub-bo" || !fs[0].Accepted {
 		t.Fatalf("imported = %+v", fs)
 	}
@@ -299,17 +301,14 @@ func TestJourneyKipitidImport(t *testing.T) {
 	if linked.ID != cyID {
 		t.Fatalf("linked as %+v", linked)
 	}
-	if u, _ := k.User("sub-cy"); u.Visibility != social.VisibilityPrivate {
+	if u, _ := k.User("sub-cy"); u.Visibility != social.VisibilityPublic {
 		t.Errorf("kipitid's cy = %+v", u)
-	}
-	if u, _ := w.app.st.GetUser(ctx, cyID); u.Visibility != social.VisibilityPrivate {
-		t.Errorf("cy = %+v", u)
 	}
 	if !slices.ContainsFunc(k.Friendships(), func(f kipitid.Friendship) bool { return f.Requester == "sub-cy" && f.Addressee == "sub-ana" }) {
 		t.Errorf("cy's request didn't reach kipitid: %+v", k.Friendships())
 	}
 	cs := connectionsOf(t, b)
-	if !slices.Equal(names(cs.Outgoing), []string{"Ana"}) || !slices.Equal(names(cs.Incoming), []string{"Di"}) {
+	if !slices.Equal(names(cs.Outgoing), []string{"Ana K"}) || !slices.Equal(names(cs.Incoming), []string{"Di"}) {
 		t.Errorf("cy's = %+v", cs)
 	}
 	// The link moved Di's request onto Cy's account: no one was asked anything new.

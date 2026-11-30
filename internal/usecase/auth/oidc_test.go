@@ -116,7 +116,8 @@ func TestLocalLoginOff(t *testing.T) {
 	ctx := context.Background()
 	c, _ := newOIDCService(t, false)
 	st, err := c.AuthState(ctx, "")
-	if err != nil || st.SetupRequired || st.LocalLogin || st.RegistrationOpen || st.Passkeys || st.OIDC != "https://id.example.com" {
+	if err != nil || st.SetupRequired || st.LocalLogin || st.RegistrationOpen || st.Passkeys || st.OIDC != "https://id.example.com" ||
+		st.Account != "" { // not kipitid: no account page to link to
 		t.Fatalf("state = %+v, %v", st, err)
 	}
 	admin, _, err := c.SignInOIDC(ctx, Identity{Subject: "s", Email: "admin@example.com", Admin: true})

@@ -15,16 +15,6 @@ type Kipitid struct {
 
 var _ domain.Kipitid = Kipitid{}
 
-func (k Kipitid) UpdateProfile(ctx context.Context, userID string, p domain.ProfileChange) error {
-	req := client.ProfileRequest{Name: p.Name, Language: p.Language, Visibility: p.Visibility}
-	if p.Unit != nil {
-		unit := string(*p.Unit)
-		req.Unit = &unit
-	}
-	_, err := k.Puller.UpdateProfile(ctx, userID, req)
-	return err
-}
-
 // Linked pushes the account's friendships to kipitid. The store's link already moved those of the person the sync
 // had made onto the account.
 func (k Kipitid) Linked(ctx context.Context, userID string) error {

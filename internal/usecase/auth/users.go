@@ -29,6 +29,10 @@ type Profile struct {
 }
 
 func (s *Service) UpdateMe(ctx context.Context, me domain.User, p Profile) (domain.User, error) {
+	atKipitid := s.oidc.Kipitid != nil && me.Subject != ""
+	if atKipitid && (p.Name != nil || p.Language != nil || p.Unit != nil || p.Visibility != nil) {
+		return domain.User{}, ErrProfileAtProvider
+	}
 	if p.Name != nil {
 		me.Name = strings.TrimSpace(*p.Name)
 		if utf8.RuneCountInString(me.Name) > maxNameLength {
@@ -70,38 +74,18 @@ func (s *Service) UpdateMe(ctx context.Context, me domain.User, p Profile) (doma
 		slices.Sort(muted)
 		me.PushMuted = slices.Compact(muted)
 	}
-	if s.oidc.Kipitid != nil && me.Subject != "" {
-		return s.updateAtKipitid(ctx, me, p)
+	if atKipitid {
+		return s.updateSettings(ctx, me)
 	}
 	return me, s.users.UpdateUser(ctx, me)
 }
 
-// updateAtKipitid sends the profile's fields kipitid holds to it, which pulls them into the copy, then saves
-// kipitfit's own on that copy: the sync stays the only writer of kipitid's.
-func (s *Service) updateAtKipitid(ctx context.Context, me domain.User, p Profile) (domain.User, error) {
-	if p.Name != nil || p.Language != nil || p.Unit != nil || p.Visibility != nil {
-		// The fields asked for only, checked and tidied: another app may have changed the others.
-		change := domain.ProfileChange{}
-		if p.Name != nil {
-			change.Name = &me.Name
-		}
-		if p.Language != nil {
-			change.Language = &me.Language
-		}
-		if p.Unit != nil {
-			change.Unit = &me.Unit
-		}
-		if p.Visibility != nil {
-			change.Visibility = &me.Visibility
-		}
-		if err := s.oidc.Kipitid.UpdateProfile(ctx, me.ID, change); err != nil {
-			s.log.Warn("kipitid didn't take a profile change", "user", me.ID, "err", err)
-			return domain.User{}, domain.ErrKipitid
-		}
-	}
+// updateSettings saves kipitfit's own settings on a fresh copy of the user: the sync stays the only writer of
+// kipitid's fields.
+func (s *Service) updateSettings(ctx context.Context, me domain.User) (domain.User, error) {
 	fresh, err := s.users.GetUser(ctx, me.ID)
-	if err != nil || p.Plates == nil && p.PushMuted == nil {
-		return fresh, err
+	if err != nil {
+		return domain.User{}, err
 	}
 	fresh.Plates, fresh.PushMuted = me.Plates, me.PushMuted
 	return fresh, s.users.UpdateSettings(ctx, fresh)

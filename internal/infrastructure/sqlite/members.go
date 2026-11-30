@@ -34,16 +34,24 @@ func (s *Store) SetAdmin(ctx context.Context, id string, admin bool) error {
 }
 
 // LinkSubject takes the place of the person kipitid's sync made for subject, who never signed in here: their
-// friendships move onto the account, in this transaction, so no later sync has to bring them back.
+// friendships move onto the account, in this transaction, so no later sync has to bring them back, and their profile,
+// kipitid's, becomes the account's.
 func (s *Store) LinkSubject(ctx context.Context, id, issuer, subject string) error {
 	return s.db.RunInTx(ctx, nil, func(ctx context.Context, tx bun.Tx) error {
 		person, err := takePerson(ctx, tx, id, issuer, subject)
 		if err != nil {
 			return err
 		}
+		// kipitid's profile, the account's from now on, may be wider: the workouts that followed the account's
+		// visibility keep it, so the link shows them to no one new.
+		if _, err := tx.NewUpdate().Model((*workoutRow)(nil)).Set("visibility = (SELECT visibility FROM users WHERE id = ?)", id).
+			Where("user_id = ? AND visibility IS NULL", id).Exec(ctx); err != nil {
+			return mapErr(err)
+		}
 		q := tx.NewUpdate().Model((*userRow)(nil)).Set("issuer = ?", issuer).Set("subject = ?", subject).Set("kipitid_owed = 1")
 		if person != nil {
-			q = q.Set("visibility = "+stricter("visibility", "?"), person.Visibility, person.Visibility).Set("banned = ?", person.Banned)
+			q = q.Set("name = ?", person.Name).Set("language = ?", person.Language).Set("unit = ?", person.Unit).
+				Set("visibility = ?", person.Visibility).Set("banned = ?", person.Banned)
 			if !person.SessionsRevokedAt.IsZero() {
 				q = q.Set("sessions_revoked_at = ?", person.SessionsRevokedAt)
 			}
@@ -106,14 +114,6 @@ func takePerson(ctx context.Context, tx bun.Tx, id, issuer, subject string) (*us
 	}
 	_, err = tx.NewDelete().Model((*userRow)(nil)).Where("id = ?", person.ID).Exec(ctx)
 	return &person, mapErr(err)
-}
-
-// stricter is the SQL of the stricter of visibilities a and b (private, then friends, then public).
-func stricter(a, b string) string {
-	rank := func(v string) string {
-		return "CASE " + v + " WHEN 'private' THEN 0 WHEN 'friends' THEN 1 ELSE 2 END"
-	}
-	return "CASE WHEN " + rank(b) + " < " + rank(a) + " THEN " + b + " ELSE " + a + " END"
 }
 
 func (s *Store) OwedLinks(ctx context.Context, issuer string) ([]domain.User, error) {

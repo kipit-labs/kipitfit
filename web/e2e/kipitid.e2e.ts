@@ -48,10 +48,14 @@ test("friends made through kipitid, with someone not on kipitfit yet", async ({ 
   await bo.reload();
   await expect(bo.getByRole("list", { name: "1 friend" })).toContainText("Ana");
 
-  // Her settings are kipitid's: they come back from it.
+  // Her profile is kipitid's: Settings link to its account page instead of a form, and keep kipitfit's own.
   await tab(page, "Settings").click();
-  await page.getByRole("radio", { name: "lb" }).click();
-  await expect(page.getByRole("radio", { name: "lb" })).toBeChecked();
+  await expect(page.getByRole("link", { name: /^Profile and account/ })).toHaveAttribute("href", `${kipitid}/account`);
+  await expect(page.getByLabel("Name")).toHaveCount(0);
+  await expect(page.getByRole("radio", { name: "lb" })).toHaveCount(0);
+  const kudos = page.getByRole("switch", { name: "Kudos on my workouts" });
+  await kudos.click();
+  await expect(kudos).not.toBeChecked();
   await page.reload();
-  await expect(page.getByRole("radio", { name: "lb" })).toBeChecked();
+  await expect(kudos).not.toBeChecked();
 });

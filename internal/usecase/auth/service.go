@@ -72,9 +72,12 @@ type AuthState struct {
 	Passkeys bool `json:"passkeys"`
 	Mail     bool `json:"mail"`
 	// OIDC names the provider to sign in at, "" when there is none; LocalLogin is whether passwords sign in too.
-	OIDC       string       `json:"oidc,omitempty"`
-	LocalLogin bool         `json:"localLogin"`
-	User       *domain.User `json:"user,omitempty"`
+	OIDC       string `json:"oidc,omitempty"`
+	LocalLogin bool   `json:"localLogin"`
+	// Account is kipitid's account page, when the provider is kipitid: the accounts it signs in edit their profile
+	// there.
+	Account string       `json:"account,omitempty"`
+	User    *domain.User `json:"user,omitempty"`
 }
 
 // InitAuth creates the one-time token required to create the first admin,
@@ -110,6 +113,9 @@ func (s *Service) AuthState(ctx context.Context, sessionToken string) (AuthState
 	}
 	st := AuthState{RegistrationOpen: s.registration && local, Passkeys: s.verifier != nil && local, Mail: s.mailer != nil,
 		OIDC: s.oidc.Provider, LocalLogin: local}
+	if s.oidc.Kipitid != nil {
+		st.Account = strings.TrimSuffix(s.oidc.Provider, "/") + "/account"
+	}
 	u, err := s.Authenticate(ctx, sessionToken, "")
 	if errors.Is(err, domain.ErrUnauthorized) {
 		return st, nil

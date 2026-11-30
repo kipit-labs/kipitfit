@@ -89,19 +89,10 @@ func (s *Service) link(ctx context.Context, u domain.User, id Identity, by strin
 	return s.startOIDCSession(ctx, u, id)
 }
 
-// finishLink sends kipitid the profile of the account id linked, then its friendships, and settles the link. Until
-// then the link holds (undone, the friendships it moved onto the account would go stale), and no session starts.
-// The profile goes first: kipitid's sync writes kipitid's back here, and the account's own visibility (stricter of
-// the two since the link) must not widen.
+// finishLink sends kipitid the friendships of the account id linked and settles the link. Until then the link holds
+// (undone, the friendships it moved onto the account would go stale), and no session starts. The profile is
+// kipitid's: the sync writes it here.
 func (s *Service) finishLink(ctx context.Context, id string) error {
-	u, err := s.users.GetUser(ctx, id)
-	if err != nil {
-		return err
-	}
-	change := domain.ProfileChange{Name: &u.Name, Language: &u.Language, Unit: &u.Unit, Visibility: &u.Visibility}
-	if err := s.oidc.Kipitid.UpdateProfile(ctx, id, change); err != nil {
-		return err
-	}
 	if err := s.oidc.Kipitid.Linked(ctx, id); err != nil {
 		return err
 	}
@@ -109,7 +100,7 @@ func (s *Service) finishLink(ctx context.Context, id string) error {
 }
 
 // FinishLinks finishes the links kipitid didn't take yet, such as those made before kipitfit knew kipitid, after
-// a first sync brought kipitid's profiles: an account's visibility is the stricter of the two by then.
+// a first sync brought kipitid's people.
 func (s *Service) FinishLinks(ctx context.Context) error {
 	owed, err := s.users.OwedLinks(ctx, s.oidc.Provider)
 	if err != nil {

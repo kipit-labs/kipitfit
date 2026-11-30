@@ -31,6 +31,8 @@ var (
 	ErrSignInRevoked = domain.Coded(domain.ErrUnauthorized, "sign_in_revoked", "this sign-in was ended at the provider: sign in again")
 	// The provider holds the passkeys of the accounts it made: they sign in there, not here.
 	ErrPasskeysAtProvider = domain.Coded(domain.ErrForbidden, "passkeys_at_provider", "manage passkeys at the sign-in provider")
+	// kipitid holds the name, language, unit and visibility of the accounts it signs in: they are edited there.
+	ErrProfileAtProvider = domain.Coded(domain.ErrForbidden, "profile_at_provider", "edit your profile at the sign-in provider")
 )
 
 // Identity is someone the provider vouched for, from its ID token.
@@ -69,7 +71,7 @@ func (s *Service) startOIDCSession(ctx context.Context, u domain.User, id Identi
 	}
 	if s.oidc.Kipitid != nil && u.LinkOwed {
 		if err := s.finishLink(ctx, u.ID); err != nil {
-			s.log.Warn("kipitid didn't take the profile and friendships of a linked account: no session", "user", u.ID, "err", err)
+			s.log.Warn("kipitid didn't take the friendships of a linked account: no session", "user", u.ID, "err", err)
 			return domain.User{}, "", domain.ErrKipitid
 		}
 		u.LinkOwed = false

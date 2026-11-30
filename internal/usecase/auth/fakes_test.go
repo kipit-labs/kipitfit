@@ -283,42 +283,15 @@ func (f *fakeUsers) LeaveUser(_ context.Context, id string) error {
 // NotJoinedConnections: the fake keeps no friendships.
 func (f *fakeUsers) NotJoinedConnections(context.Context, string) ([]string, error) { return nil, nil }
 
-// fakeKipitid is kipitid as the auth service sees it: what it was sent, and a sync that applies the profile at once.
+// fakeKipitid is kipitid as the auth service sees it: the links it took.
 type fakeKipitid struct {
-	users    *fakeUsers
-	profiles []domain.ProfileChange
-	linked   []string
-	calls    []string // "profile <user id>", "linked <user id>", in order
-	err      error    // what the calls answer
-}
-
-func (k *fakeKipitid) UpdateProfile(_ context.Context, userID string, p domain.ProfileChange) error {
-	if k.err != nil {
-		return k.err
-	}
-	k.profiles = append(k.profiles, p)
-	k.calls = append(k.calls, "profile "+userID)
-	u := k.users.users[userID]
-	if p.Name != nil {
-		u.Name = *p.Name
-	}
-	if p.Language != nil {
-		u.Language = *p.Language
-	}
-	if p.Unit != nil {
-		u.Unit = *p.Unit
-	}
-	if p.Visibility != nil {
-		u.Visibility = *p.Visibility
-	}
-	k.users.users[userID] = u
-	return nil
+	linked []string
+	err    error // what the calls answer
 }
 
 func (k *fakeKipitid) Linked(_ context.Context, userID string) error {
-	k.linked = append(k.linked, userID)
 	if k.err == nil {
-		k.calls = append(k.calls, "linked "+userID)
+		k.linked = append(k.linked, userID)
 	}
 	return k.err
 }

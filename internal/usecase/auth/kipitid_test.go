@@ -16,7 +16,7 @@ import (
 func newKipitidService(t *testing.T) (*Service, *fakeUsers, *fakeKipitid) {
 	t.Helper()
 	c, users := newOIDCService(t, true)
-	k := &fakeKipitid{users: users}
+	k := &fakeKipitid{}
 	c.oidc.Kipitid = k
 	return c, users, k
 }
@@ -31,48 +31,37 @@ func person(t *testing.T, users *fakeUsers, subject, name string) domain.User {
 	return u
 }
 
-// Connected, kipitid holds the name, language, unit and visibility: they go there, and come back by the sync; the
-// plates and notifications stay kipitfit's.
+// Connected, kipitid holds the name, language, unit and visibility: they are edited there and come only from the
+// sync, so they are refused here; the plates and notifications stay kipitfit's. Its account page is where to go.
 func TestUpdateMeAtKipitid(t *testing.T) {
 	ctx := context.Background()
-	c, users, k := newKipitidService(t)
-	me, _, err := c.SignInOIDC(ctx, ana)
+	c, users, _ := newKipitidService(t)
+	me, token, err := c.SignInOIDC(ctx, ana)
 	if err != nil {
 		t.Fatal(err)
 	}
-	name, unit, vis := " Ana B ", domain.UnitLb, social.VisibilityPublic
+	if st, err := c.AuthState(ctx, token); err != nil || st.Account != "https://id.example.com/account" {
+		t.Errorf("state = %+v, %v", st, err)
+	}
+	name, lang, unit, vis := "Ana B", "fr", domain.UnitLb, social.VisibilityPublic
 	plates := domain.Plates{BarG: 20000, PlatesG: []int{10000, 20000}}
-	got, err := c.UpdateMe(ctx, me, Profile{Name: &name, Unit: &unit, Visibility: &vis, Plates: &plates})
-	if err != nil {
-		t.Fatal(err)
+	for field, p := range map[string]Profile{
+		"name": {Name: &name, Plates: &plates}, "language": {Language: &lang}, "unit": {Unit: &unit}, "visibility": {Visibility: &vis},
+	} {
+		if _, err := c.UpdateMe(ctx, me, p); !errors.Is(err, ErrProfileAtProvider) {
+			t.Errorf("%s = %v", field, err)
+		}
 	}
-	if len(k.profiles) != 1 || *k.profiles[0].Name != "Ana B" || *k.profiles[0].Unit != unit || *k.profiles[0].Visibility != vis ||
-		k.profiles[0].Language != nil {
-		t.Errorf("sent %+v", k.profiles)
-	}
-	if got.Name != "Ana B" || got.Unit != unit || got.Plates == nil || got.Plates.PlatesG[0] != 20000 {
-		t.Errorf("read back %+v", got)
-	}
-	if saved := users.users[me.ID]; saved.Plates == nil || saved.Name != "Ana B" {
+	if saved := users.users[me.ID]; saved.Name != "Ana" || saved.Plates != nil {
 		t.Errorf("saved %+v", saved)
 	}
-
-	// Only kipitfit's own settings: kipitid isn't asked.
-	if _, err := c.UpdateMe(ctx, got, Profile{Plates: &plates}); err != nil || len(k.profiles) != 1 {
-		t.Errorf("plates only: %v, sent %d", err, len(k.profiles))
-	}
-	// kipitid down: nothing changes here either.
-	k.err = errors.New("down")
-	again := "Ana C"
-	if _, err := c.UpdateMe(ctx, got, Profile{Name: &again, Plates: &domain.Plates{BarG: 15000, PlatesG: []int{5000}}}); !errors.Is(err, domain.ErrKipitid) {
-		t.Errorf("kipitid down = %v", err)
-	}
-	if saved := users.users[me.ID]; saved.Name != "Ana B" || saved.Plates.BarG != 20000 {
-		t.Errorf("saved %+v", saved)
+	got, err := c.UpdateMe(ctx, me, Profile{Plates: &plates})
+	if err != nil || got.Plates == nil || got.Plates.PlatesG[0] != 20000 || users.users[me.ID].Plates == nil {
+		t.Errorf("plates = %+v, %v", got, err)
 	}
 	// An account made here, not linked, keeps its profile here.
 	local, _, _ := c.Register(ctx, "lo@example.com", "Lo", pw)
-	if _, err := c.UpdateMe(ctx, local, Profile{Name: &again}); err != nil || users.users[local.ID].Name != "Ana C" {
+	if _, err := c.UpdateMe(ctx, local, Profile{Name: &name}); err != nil || users.users[local.ID].Name != "Ana B" {
 		t.Errorf("local = %v, %+v", err, users.users[local.ID])
 	}
 }
@@ -122,12 +111,12 @@ func TestSignInOIDCAsPerson(t *testing.T) {
 // newLinkKipitid is newLinkService connected to kipitid.
 func newLinkKipitid(t *testing.T) (*Service, *fakeUsers, *fakeKipitid) {
 	c, users, _ := newLinkService(t, false)
-	k := &fakeKipitid{users: users}
+	k := &fakeKipitid{}
 	c.oidc.Kipitid = k
 	return c, users, k
 }
 
-// kipitid not taking the account's profile or friendships keeps the link but starts no session: the sync keeps the
+// kipitid not taking the account's friendships keeps the link but starts no session: the sync keeps the
 // account current meanwhile, and the next sign-in at the provider finishes the link before any session starts.
 func TestLinkFailsAtKipitid(t *testing.T) {
 	ctx := context.Background()
@@ -160,8 +149,8 @@ func TestLinkFailsAtKipitid(t *testing.T) {
 	if err != nil || token == "" || u.ID != me.ID || users.users[me.ID].LinkOwed {
 		t.Errorf("sign-in = %+v, %v; %+v", u, err, users.users[me.ID])
 	}
-	if !slices.Equal(k.calls, []string{"profile " + me.ID, "linked " + me.ID}) {
-		t.Errorf("calls = %v", k.calls)
+	if !slices.Equal(k.linked, []string{me.ID}) {
+		t.Errorf("linked = %v", k.linked)
 	}
 }
 
@@ -264,31 +253,8 @@ func TestMakeAdminRefusesPerson(t *testing.T) {
 	}
 }
 
-// A link sends kipitid the account's profile, then its friendships: the sync, which writes kipitid's profile here,
-// writes the account's own back, and kipitid holds the visibility the account had here.
-func TestLinkSendsProfile(t *testing.T) {
-	ctx := context.Background()
-	c, users, k := newLinkKipitid(t)
-	me, _ := users.GetUserByEmail(ctx, "bo@example.com")
-	me.Language, me.Unit, me.Visibility = "fr", domain.UnitLb, social.VisibilityPrivate
-	users.users[me.ID] = me
-	u, _, err := c.LinkOIDC(ctx, bo, pw)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if !slices.Equal(k.calls, []string{"profile " + me.ID, "linked " + me.ID}) {
-		t.Errorf("calls = %v", k.calls)
-	}
-	if p := k.profiles[0]; *p.Name != "Bo" || *p.Language != "fr" || *p.Unit != domain.UnitLb || *p.Visibility != social.VisibilityPrivate {
-		t.Errorf("sent %+v", p)
-	}
-	if u.LinkOwed || users.users[me.ID].LinkOwed {
-		t.Errorf("still owed: %+v", users.users[me.ID])
-	}
-}
-
-// The accounts linked before kipitfit knew kipitid send kipitid their profile and friendships once connected; one
-// kipitid doesn't take stays owed.
+// The accounts linked before kipitfit knew kipitid send kipitid their friendships once connected; one kipitid
+// doesn't take stays owed.
 func TestFinishLinks(t *testing.T) {
 	ctx := context.Background()
 	c, users, k := newKipitidService(t)
@@ -298,8 +264,8 @@ func TestFinishLinks(t *testing.T) {
 	if err := c.FinishLinks(ctx); err != nil {
 		t.Fatal(err)
 	}
-	if !slices.Equal(k.calls, []string{"profile " + ana.ID, "linked " + ana.ID}) || *k.profiles[0].Visibility != social.VisibilityPrivate {
-		t.Errorf("calls = %v, %+v", k.calls, k.profiles)
+	if !slices.Equal(k.linked, []string{ana.ID}) {
+		t.Errorf("linked = %v", k.linked)
 	}
 	if users.users[ana.ID].LinkOwed || users.users[bo.ID].LinkOwed {
 		t.Errorf("owed: %+v", users.users)
@@ -354,8 +320,8 @@ func TestLinkHeldPastSignOut(t *testing.T) {
 	if _, _, err := c.LinkOIDC(ctx, held, pw); !errors.Is(err, ErrSignInRevoked) {
 		t.Fatalf("link = %v", err)
 	}
-	if got := users.users[me.ID]; got.Subject != "" || got.PasswordHash == "" || len(k.calls) != 0 {
-		t.Errorf("after: %+v, calls %v", got, k.calls)
+	if got := users.users[me.ID]; got.Subject != "" || got.PasswordHash == "" || len(k.linked) != 0 {
+		t.Errorf("after: %+v, linked %v", got, k.linked)
 	}
 	fresh := bo
 	fresh.AuthTime = time.Now().Add(-time.Second)
