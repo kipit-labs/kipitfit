@@ -18,7 +18,8 @@ import { dispatch, loadPrevious, setLive, useLive } from "@/features/live/store"
 import { useNow } from "@/features/live/useNow";
 import { ExercisePicker } from "@/features/exercises/ExercisePicker";
 
-import { ExerciseCard, exerciseId } from "./ExerciseCard";
+import { ExerciseCard } from "./ExerciseCard";
+import { exerciseId } from "./ids";
 import { FinishSheet } from "./FinishSheet";
 import { RestPanel } from "./RestBar";
 

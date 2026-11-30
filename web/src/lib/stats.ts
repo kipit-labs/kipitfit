@@ -1,4 +1,5 @@
-import type { WorkoutStats } from "./api";
+import type { Unit, WorkoutStats } from "./api";
+import { formatWeight } from "./units";
 
 // The server sends workouts with UTC times; weeks and days are the phone's own, so a late workout lands on its local day.
 
@@ -62,4 +63,19 @@ export function muscleSets(stats: WorkoutStats[], now: Date, days: number): { mu
   return Object.entries(sums)
     .map(([muscle, sets]) => ({ muscle, sets }))
     .sort((a, b) => b.sets - a.sets || a.muscle.localeCompare(b.muscle));
+}
+
+export type Metric = "workouts" | "durationS" | "volumeG";
+
+/** "45 min", "3 h 05": a week's time at a glance. */
+export function durationText(s: number) {
+  const m = Math.round(s / 60);
+  // No-break spaces: "3 h 20" stays on one line.
+  return m < 60 ? `${m}\u00a0min` : `${Math.floor(m / 60)}\u00a0h\u00a0${String(m % 60).padStart(2, "0")}`;
+}
+
+export function metricText(m: Metric, w: Week, unit: Unit) {
+  if (m === "durationS") return durationText(w.durationS);
+  if (m === "volumeG") return `${formatWeight(w.volumeG, unit)} ${unit}`;
+  return String(w.workouts);
 }

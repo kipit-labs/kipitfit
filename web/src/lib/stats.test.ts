@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { WorkoutStats } from "./api";
-import { byDay, dayKey, muscleSets, statsFrom, weekOf, weeks } from "./stats";
+import { byDay, dayKey, durationText, muscleSets, statsFrom, weekOf, weeks } from "./stats";
 
 // Local times, so the test holds in any time zone.
 const at = (y: number, m: number, d: number, h = 18) => new Date(y, m - 1, d, h);
@@ -52,5 +52,12 @@ describe("stats", () => {
       { muscle: "chest", sets: 2 },
     ]);
     expect(muscleSets(stats, now, 30)[0]).toEqual({ muscle: "chest", sets: 9 });
+  });
+});
+
+describe("durationText", () => {
+  it("shows minutes under an hour, then hours and two-digit minutes", () => {
+    expect(durationText(45 * 60)).toBe("45 min");
+    expect(durationText(3 * 3600 + 5 * 60)).toBe("3 h 05");
   });
 });
