@@ -1,40 +1,89 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { Dumbbell, ChartLine, ChevronRight, Rss, User } from "lucide-react";
+import {
+  Calculator,
+  ChartLine,
+  ClipboardList,
+  Dumbbell,
+  History,
+  Library,
+  Ruler,
+  Rss,
+  Settings,
+  ShieldCheck,
+  Users,
+} from "lucide-react";
 import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
-import { Link, NavLink, Outlet, useLocation } from "react-router";
+import { Link, Outlet, useLocation, useMatches } from "react-router";
 import { toast } from "sonner";
 import { cn } from "cn";
+import { AppShell, type AppShellGroup } from "@kipit-labs/kipitidy/app-shell";
+import { useIsMobile } from "@kipit-labs/kipitidy/use-mobile";
+import { useConnections } from "@kipit-labs/social";
 
 import { useMe } from "@/lib/auth";
 import { routinesQuery } from "@/lib/routines";
-import { formatDuration } from "@/lib/units";
-import { elapsedS, type Live } from "@/features/live/model";
 import { flush, onFinishSaved, useLive } from "@/features/live/store";
-import { useNow } from "@/features/live/useNow";
 import { useWakeLock } from "@/features/live/useWakeLock";
+import { LiveBar, LivePanel, RestClock } from "@/features/live/RestBar";
 
-import { RestBar } from "@/features/live/RestBar";
+/** A route's `handle`: how wide its page may grow from md (a Tailwind max-width class), else `max-w-6xl`. */
+export type PageHandle = { width?: string };
 
-const tabs = [
-  { to: "/feed", icon: Rss, label: "nav.feed" },
-  { to: "/workout", icon: Dumbbell, label: "nav.workout" },
-  { to: "/progress", icon: ChartLine, label: "nav.progress" },
-  { to: "/me", icon: User, label: "nav.me" },
-] as const;
+/** Each nav entry with the paths that are its pages; a path matches itself and what is under it. */
+const groups = [
+  {
+    label: "nav.train",
+    items: [
+      { href: "/workout", icon: Dumbbell, label: "nav.workout", paths: ["/workout", "/live"] },
+      { href: "/routines", icon: ClipboardList, label: "nav.routines", paths: ["/routines"], tab: false },
+      { href: "/history", icon: History, label: "nav.history", paths: ["/history", "/workouts"], tab: false },
+      { href: "/exercises", icon: Library, label: "nav.exercises", paths: ["/exercises"], tab: false },
+      { href: "/tools", icon: Calculator, label: "nav.tools", paths: ["/tools"], tab: false },
+    ],
+  },
+  {
+    label: "nav.progress",
+    items: [
+      { href: "/progress", icon: ChartLine, label: "nav.stats", paths: ["/progress"] },
+      { href: "/measurements", icon: Ruler, label: "nav.body", paths: ["/measurements"], tab: false },
+    ],
+  },
+  {
+    label: "nav.social",
+    items: [
+      { href: "/feed", icon: Rss, label: "nav.feed", paths: ["/feed"] },
+      { href: "/friends", icon: Users, label: "nav.friends", paths: ["/friends", "/users"], tab: false },
+    ],
+  },
+  {
+    label: "nav.account",
+    items: [
+      { href: "/settings", icon: Settings, label: "nav.settings", paths: ["/settings", "/import"] },
+      { href: "/admin", icon: ShieldCheck, label: "nav.admin", paths: ["/admin"], tab: false },
+    ],
+  },
+];
 
-/** The signed-in app: one screen at a time over a bottom tab bar. */
+const under = (path: string, paths: string[]) => paths.some((p) => path === p || path.startsWith(p + "/"));
+
+/**
+ * The signed-in app: a sidebar from md, a bottom tab bar on phones (Workout, Stats, Feed, Settings, the rest under
+ * More). The running workout sits in the sidebar's footer, or in one bar over the tabs.
+ */
 export function Layout() {
   const { t } = useTranslation();
-  // The exercise library, the routine editor and the history are reached from the Workout tab.
   const path = useLocation().pathname;
-  const inLibrary = ["/exercises", "/routines", "/live", "/history", "/workouts", "/tools"].some((p) => path.startsWith(p));
-  const inMe = path.startsWith("/friends");
-  const inProgress = path.startsWith("/measurements");
   const me = useMe();
   const live = useLive(me.id);
   useWakeLock(!!live && !live.edit); // the phone sits on a bench between sets
   const qc = useQueryClient();
+  const phone = useIsMobile();
+  const requests = useConnections().data?.incoming.length ?? 0;
+  const width = useMatches()
+    .map((m) => (m.handle as PageHandle | undefined)?.width)
+    .filter(Boolean)
+    .at(-1);
   // Finishes saved offline go out when the app opens and when the signal comes back.
   useEffect(() => {
     onFinishSaved(() => {
@@ -48,60 +97,40 @@ export function Layout() {
     addEventListener("online", send);
     return () => removeEventListener("online", send);
   }, [me.id, qc, t]);
-  const resume = live && path !== "/live";
-  return (
-    <div className="flex min-h-svh flex-col">
-      <main
-        className={cn(
-          "mx-auto w-full max-w-lg flex-1 px-4 pt-[max(1.5rem,env(safe-area-inset-top))]",
-          live?.rest || resume ? "pb-44" : "pb-24",
-        )}
-      >
-        <Outlet />
-      </main>
-      <div className="fixed inset-x-0 bottom-0">
-        {resume && <InProgress live={live} />}
-        {live?.rest && <RestBar rest={live.rest} />}
-        <nav className="border-t bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur">
-          <ul className="mx-auto flex max-w-lg">
-            {tabs.map(({ to, icon: Icon, label }) => (
-              <li key={to} className="flex-1">
-                <NavLink
-                  to={to}
-                  className={({ isActive }) =>
-                    cn(
-                      "flex h-16 flex-col items-center justify-center gap-1 text-xs text-muted-foreground transition-colors",
-                      (isActive || (inLibrary && to === "/workout") || (inMe && to === "/me") || (inProgress && to === "/progress")) && "font-medium text-primary",
-                    )
-                  }
-                >
-                  <Icon className="size-5" aria-hidden />
-                  {t(label)}
-                </NavLink>
-              </li>
-            ))}
-          </ul>
-        </nav>
-      </div>
-    </div>
-  );
-}
 
-/** Shown over the tabs while a workout runs and its screen isn't open. */
-function InProgress({ live }: { live: Live }) {
-  const { t } = useTranslation();
-  const now = useNow();
+  const nav: AppShellGroup[] = groups.map((g) => ({
+    label: t(g.label),
+    items: g.items
+      .filter((i) => i.href !== "/admin" || me.isAdmin)
+      .map(({ paths, label, ...i }) => ({
+        ...i,
+        label: t(label),
+        // On phones a tab stands for its whole group, as the Workout tab did for the history and the library.
+        active: under(path, i.tab === false || !phone ? paths : g.items.flatMap((x) => x.paths)),
+        badge: i.href === "/friends" && requests > 0 ? requests : undefined,
+      })),
+  }));
+  const resume = !!live && path !== "/live";
+  const bar = phone && !!live && (resume || !!live.rest);
   return (
-    <Link to="/live" className="block border-t bg-primary px-4 py-2 text-primary-foreground">
-      <span className="mx-auto flex max-w-lg items-center gap-2 text-sm">
-        <span className="min-w-0 flex-1 truncate font-medium">
-          {live.edit ? t("live.editing", { title: live.edit.title }) : (live.routine?.name ?? t("live.defaultTitle"))}
-        </span>
-        <span className="tabular-nums">{formatDuration(elapsedS(live, now))}</span>
-        <span className="font-medium">{t("live.resume")}</span>
-        <ChevronRight className="size-4" aria-hidden />
-      </span>
-    </Link>
+    <AppShell
+      nav={nav}
+      moreLabel={t("nav.more")}
+      renderLink={(item, children) => <Link to={item.href}>{children}</Link>}
+      header={<span className="px-2 pt-1 font-heading text-lg font-semibold text-primary">kipitfit</span>}
+      // From md only: on phones the footer would land in More, and the bar over the tabs shows it.
+      footer={live && !phone ? <LivePanel live={live} resume={resume} /> : undefined}
+    >
+      {live?.rest && <RestClock rest={live.rest} />}
+      <div className={cn("mx-auto w-full flex-1 px-4 pt-[max(1.5rem,env(safe-area-inset-top))] pb-8", width ?? "max-w-6xl", bar && "pb-24")}>
+        <Outlet />
+      </div>
+      {bar && (
+        <div className="fixed inset-x-0 bottom-(--tab-bar-height) z-30">
+          <LiveBar live={live} resume={resume} />
+        </div>
+      )}
+    </AppShell>
   );
 }
 

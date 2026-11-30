@@ -109,9 +109,24 @@ async function join(page: Page, baseURL: string | undefined, name: string): Prom
   return { email, name };
 }
 
-/** The bottom tab bar. */
-export function tab(page: Page, name: "Feed" | "Workout" | "Progress" | "Me") {
-  return page.getByRole("navigation").getByRole("link", { name, exact: true });
+const phoneSize = (page: Page) => page.viewportSize()!.width < 768;
+
+/** A tab: on phones the bottom tab bar's, from md the sidebar's entry of that name. */
+export function tab(page: Page, name: "Feed" | "Workout" | "Stats" | "Settings") {
+  // The sidebar comes before the page: its link first when the page has one of the same name (a back link).
+  return (phoneSize(page) ? page.getByRole("navigation") : page).getByRole("link", { name, exact: true }).first();
+}
+
+/** Goes to any entry of the app's nav: from md in the sidebar, on phones under the tab bar's More. */
+export async function navTo(page: Page, name: string, moreLabel = "More") {
+  if (phoneSize(page)) {
+    await page.getByRole("navigation").getByRole("button", { name: moreLabel }).click();
+    const sheet = page.getByRole("dialog", { name: moreLabel });
+    await sheet.getByRole("link", { name, exact: true }).click();
+    await expect(sheet).toBeHidden();
+  } else {
+    await page.getByRole("link", { name, exact: true }).first().click();
+  }
 }
 
 /** Adds one exercise through the picker, the routine editor's or the live workout's. */

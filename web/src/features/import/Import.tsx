@@ -2,11 +2,12 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Download, FileUp, Plus, Search } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useNavigate } from "react-router";
+import { Link, useNavigate } from "react-router";
 import { toast } from "sonner";
 import { Button } from "@kipit-labs/kipitidy/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@kipit-labs/kipitidy/dropdown-menu";
 import { Loading } from "@kipit-labs/kipitidy/loading";
+import { PageHeader } from "@kipit-labs/kipitidy/page-header";
 import { Section } from "@kipit-labs/kipitidy/section";
 import { Segmented, SegmentedItem } from "@kipit-labs/kipitidy/segmented";
 
@@ -15,8 +16,6 @@ import { useMe } from "@/lib/auth";
 import { errorMessage } from "@/lib/errors";
 
 import { ExercisePicker } from "@/features/exercises/ExercisePicker";
-import { Back } from "@/features/history/History";
-import { PageTitle } from "@/features/layout/Layout";
 import { exerciseName } from "@/lib/exercises";
 
 /** A name's pick: an exercise, or null for a new one. */
@@ -41,8 +40,7 @@ export function Import() {
   };
   return (
     <>
-      <Back to="/me" label={t("nav.me")} />
-      <PageTitle>{t("import.title")}</PageTitle>
+      <PageHeader title={t("import.title")} back={<Link to="/settings">{t("nav.settings")}</Link>} className="mb-6" />
       <div className="space-y-4">
         <Section title={t("import.importTitle")} description={t("import.intro")}>
           <label className="flex cursor-pointer items-center gap-3 rounded-xl border border-dashed p-4 transition-colors hover:bg-muted">

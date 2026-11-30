@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 
 import { CONNECTED_APP, KIPITID_PORT } from "../playwright.config";
-import { expect, tab, test } from "./fixtures";
+import { expect, navTo, tab, test } from "./fixtures";
 
 // The app connected to kipitid (e2e/oidc.mjs with its sync): people sign in there, friends and profiles are its.
 test.use({ baseURL: CONNECTED_APP, serviceWorkers: "block" });
@@ -21,8 +21,7 @@ async function signIn(page: Page, name: string): Promise<string> {
 }
 
 async function friends(page: Page) {
-  await tab(page, "Me").click();
-  await page.getByRole("link", { name: /^Friends/ }).click();
+  await navTo(page, "Friends");
 }
 
 test("friends made through kipitid, with someone not on kipitfit yet", async ({ page, guest: bo, request }) => {
@@ -50,7 +49,7 @@ test("friends made through kipitid, with someone not on kipitfit yet", async ({ 
   await expect(bo.getByRole("list", { name: "1 friend" })).toContainText("Ana");
 
   // Her settings are kipitid's: they come back from it.
-  await tab(page, "Me").click();
+  await tab(page, "Settings").click();
   await page.getByRole("radio", { name: "lb" }).click();
   await expect(page.getByRole("radio", { name: "lb" })).toBeChecked();
   await page.reload();

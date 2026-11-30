@@ -8,7 +8,30 @@
     "feed": "Fil",
     "workout": "Séance",
     "progress": "Progrès",
-    "me": "Moi"
+    "train": "Entraînement",
+    "routines": "Routines",
+    "history": "Historique",
+    "exercises": "Exercices",
+    "tools": "Outils",
+    "stats": "Stats",
+    "body": "Corps",
+    "social": "Social",
+    "friends": "Amis",
+    "account": "Compte",
+    "settings": "Réglages",
+    "admin": "Admin",
+    "more": "Plus"
+  },
+  "settings": {
+    "sections": "Sections",
+    "profile": "Profil",
+    "notifications": "Notifications",
+    "security": "Sécurité",
+    "data": "Données",
+    "danger": "Zone sensible"
+  },
+  "admin": {
+    "description": "Qui peut rejoindre, et qui gère ce kipitfit."
   },
   "auth": {
     "email": "E-mail",

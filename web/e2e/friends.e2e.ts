@@ -1,4 +1,4 @@
-import { addExercise, expect, PASSWORD, tab, test } from "./fixtures";
+import { addExercise, expect, navTo, PASSWORD, tab, test } from "./fixtures";
 
 test("friends see each other's workouts once a request is accepted", async ({ page, account: _, friend: bo }) => {
   // Ana logs a workout; by default her friends see it.
@@ -15,13 +15,11 @@ test("friends see each other's workouts once a request is accepted", async ({ pa
   await expect(page.getByText("Workout saved")).toBeVisible();
 
   // She sends Bo her profile link.
-  await tab(page, "Me").click();
-  await page.getByRole("link", { name: /^Friends/ }).click();
+  await navTo(page, "Friends");
   const link = await page.getByRole("main").getByText(/\/users\/[0-9A-Z]{26}$/).innerText();
 
   // Bo pastes it and asks.
-  await tab(bo, "Me").click();
-  await bo.getByRole("link", { name: /^Friends/ }).click();
+  await navTo(bo, "Friends");
   await bo.getByLabel("Profile link or ID").fill(link);
   await bo.getByRole("button", { name: "Add friend" }).click();
   await expect(bo.getByRole("list", { name: "Sent" })).toContainText("Ana");
@@ -79,7 +77,7 @@ test("friends see each other's workouts once a request is accepted", async ({ pa
 });
 
 test("a workout can be kept private, and the profile's choice is remembered", async ({ page, account: _ }) => {
-  await tab(page, "Me").click();
+  await tab(page, "Settings").click();
   await page.getByRole("radio", { name: "Everyone" }).click();
   await expect(page.getByText("Anyone with a link to your profile or a workout sees it.")).toBeVisible();
   await page.reload();
@@ -102,7 +100,7 @@ test("a workout can be kept private, and the profile's choice is remembered", as
 });
 
 test("anyone with the link sees a public workout, signed out", async ({ page, account, guest }) => {
-  await tab(page, "Me").click();
+  await tab(page, "Settings").click();
   await page.getByRole("radio", { name: "Everyone" }).click();
   await expect(page.getByText("Anyone with a link to your profile or a workout sees it.")).toBeVisible();
   await tab(page, "Workout").click();

@@ -34,7 +34,9 @@ import {
 } from "@kipit-labs/kipitidy/dropdown-menu";
 import { EmptyState } from "@kipit-labs/kipitidy/empty-state";
 import { IconTile } from "@kipit-labs/kipitidy/icon-tile";
+import { LinkCard } from "@kipit-labs/kipitidy/link-card";
 import { Loading } from "@kipit-labs/kipitidy/loading";
+import { PageHeader } from "@kipit-labs/kipitidy/page-header";
 import { Spinner } from "@kipit-labs/kipitidy/spinner";
 
 import { api, ApiError, type Folder, type Routine } from "@/lib/api";
@@ -43,7 +45,6 @@ import { errorMessage } from "@/lib/errors";
 import { move, routinesQuery } from "@/lib/routines";
 import { discardFinish, retryFinish, useOutbox } from "@/features/live/store";
 
-import { PageTitle } from "@/features/layout/Layout";
 import { NameDialog } from "./NameDialog";
 import { useStartWorkout } from "./StartWorkout";
 import { exerciseName } from "@/lib/exercises";
@@ -51,26 +52,13 @@ import { exerciseName } from "@/lib/exercises";
 type Data = { folders: Folder[]; routines: Routine[] };
 type Start = (routine?: Routine) => void;
 
-/** The Workout tab: start a workout, the routines in their folders, the library. */
+/** The Workout tab: start a workout, the routines in their folders, the history, the library, the tools. */
 export function Workout() {
   const { t } = useTranslation();
-  const list = useQuery(routinesQuery);
-  const [naming, setNaming] = useState(false);
-  const order = useOrder();
   const [begin, startDialog] = useStartWorkout();
-  const createFolder = useMutation({
-    meta: { error: t("routines.folderSaveFailed") },
-    mutationFn: api.createFolder,
-    onSuccess: () => {
-      setNaming(false);
-      void order.qc.invalidateQueries({ queryKey: routinesQuery.queryKey });
-    },
-  });
-  const data = list.data;
-  const loose = data?.routines.filter((r) => !r.folderId) ?? [];
   return (
     <>
-      <PageTitle>{t("nav.workout")}</PageTitle>
+      <PageHeader title={t("nav.workout")} className="mb-6" />
       <Outbox />
       <Button size="lg" className="w-full" onClick={() => begin()}>
         <Play data-icon="inline-start" />
@@ -80,18 +68,72 @@ export function Workout() {
 
       <div className="mt-8 mb-3 flex items-center justify-between gap-2">
         <h2 className="font-heading text-lg font-semibold">{t("routines.title")}</h2>
-        <div className="flex gap-1">
-          <Button variant="ghost" size="icon-sm" aria-label={t("routines.newFolder")} onClick={() => setNaming(true)}>
-            <FolderPlus />
-          </Button>
-          <Button size="sm" variant="outline" asChild>
-            <Link to="/routines/new">
-              <Plus data-icon="inline-start" />
-              {t("routines.new")}
-            </Link>
-          </Button>
-        </div>
+        <RoutineActions />
       </div>
+      <RoutineList begin={begin} />
+
+      {/* From md the sidebar has them. */}
+      <div className="mt-8 space-y-3 md:hidden">
+        <Card to="/history" icon={History} title={t("workout.history")} description={t("workout.historyDescription")} />
+        <Card to="/exercises" icon={Library} title={t("workout.library")} description={t("workout.libraryDescription")} />
+        <Card to="/tools" icon={Calculator} title={t("tools.title")} description={t("tools.description")} />
+      </div>
+    </>
+  );
+}
+
+/** The routines on their own, the sidebar's Routines. */
+export function Routines() {
+  const { t } = useTranslation();
+  const [begin, startDialog] = useStartWorkout();
+  return (
+    <>
+      <PageHeader title={t("routines.title")} actions={<RoutineActions />} className="mb-6 flex-row items-end justify-between" />
+      {startDialog}
+      <RoutineList begin={begin} />
+    </>
+  );
+}
+
+function Card({ to, icon, title, description }: { to: string; icon: typeof History; title: string; description: string }) {
+  return (
+    <LinkCard asChild>
+      <Link to={to}>
+        <IconTile icon={icon} />
+        <div className="min-w-0 flex-1">
+          <p className="text-base font-medium">{title}</p>
+          <p className="text-muted-foreground">{description}</p>
+        </div>
+        <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+      </Link>
+    </LinkCard>
+  );
+}
+
+/** A new folder, a new routine. */
+function RoutineActions() {
+  const { t } = useTranslation();
+  const qc = useQueryClient();
+  const [naming, setNaming] = useState(false);
+  const createFolder = useMutation({
+    meta: { error: t("routines.folderSaveFailed") },
+    mutationFn: api.createFolder,
+    onSuccess: () => {
+      setNaming(false);
+      void qc.invalidateQueries({ queryKey: routinesQuery.queryKey });
+    },
+  });
+  return (
+    <div className="flex gap-1">
+      <Button variant="ghost" size="icon-sm" aria-label={t("routines.newFolder")} onClick={() => setNaming(true)}>
+        <FolderPlus />
+      </Button>
+      <Button size="sm" variant="outline" asChild>
+        <Link to="/routines/new">
+          <Plus data-icon="inline-start" />
+          {t("routines.new")}
+        </Link>
+      </Button>
       <NameDialog
         open={naming}
         onOpenChange={setNaming}
@@ -100,53 +142,31 @@ export function Workout() {
         saving={createFolder.isPending}
         onSave={(name) => createFolder.mutate(name)}
       />
+    </div>
+  );
+}
 
-      {list.isPending ? (
-        <Loading className="py-12" />
-      ) : list.isError ? (
-        <EmptyState
-          icon={SearchX}
-          title={errorMessage(list.error)}
-          action={<Button onClick={() => list.refetch()}>{t("common.retry")}</Button>}
-        />
-      ) : data!.routines.length === 0 && data!.folders.length === 0 ? (
-        <EmptyState icon={ClipboardList} title={t("routines.emptyTitle")} description={t("routines.emptyDescription")} />
-      ) : (
-        <div className="space-y-3">
-          {loose.map((r) => (
-            <RoutineCard key={r.id} routine={r} data={data!} order={order} begin={begin} />
-          ))}
-          {data!.folders.map((f, i) => (
-            <FolderGroup key={f.id} folder={f} index={i} data={data!} order={order} begin={begin} />
-          ))}
-        </div>
-      )}
-
-      <Link to="/history" className="mt-8 flex items-center gap-3 rounded-xl border bg-card p-4 transition-colors hover:bg-muted">
-        <IconTile icon={History} />
-        <div className="min-w-0 flex-1">
-          <p className="font-medium">{t("workout.history")}</p>
-          <p className="text-sm text-muted-foreground">{t("workout.historyDescription")}</p>
-        </div>
-        <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden />
-      </Link>
-      <Link to="/exercises" className="mt-3 flex items-center gap-3 rounded-xl border bg-card p-4 transition-colors hover:bg-muted">
-        <IconTile icon={Library} />
-        <div className="min-w-0 flex-1">
-          <p className="font-medium">{t("workout.library")}</p>
-          <p className="text-sm text-muted-foreground">{t("workout.libraryDescription")}</p>
-        </div>
-        <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden />
-      </Link>
-      <Link to="/tools" className="mt-3 flex items-center gap-3 rounded-xl border bg-card p-4 transition-colors hover:bg-muted">
-        <IconTile icon={Calculator} />
-        <div className="min-w-0 flex-1">
-          <p className="font-medium">{t("tools.title")}</p>
-          <p className="text-sm text-muted-foreground">{t("tools.description")}</p>
-        </div>
-        <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden />
-      </Link>
-    </>
+/** The routines, loose ones first, then each folder's. */
+function RoutineList({ begin }: { begin: Start }) {
+  const { t } = useTranslation();
+  const list = useQuery(routinesQuery);
+  const order = useOrder();
+  const data = list.data;
+  const loose = data?.routines.filter((r) => !r.folderId) ?? [];
+  if (list.isPending) return <Loading className="py-12" />;
+  if (list.isError)
+    return <EmptyState icon={SearchX} title={errorMessage(list.error)} action={<Button onClick={() => list.refetch()}>{t("common.retry")}</Button>} />;
+  if (data!.routines.length === 0 && data!.folders.length === 0)
+    return <EmptyState icon={ClipboardList} title={t("routines.emptyTitle")} description={t("routines.emptyDescription")} />;
+  return (
+    <div className="space-y-3">
+      {loose.map((r) => (
+        <RoutineCard key={r.id} routine={r} data={data!} order={order} begin={begin} />
+      ))}
+      {data!.folders.map((f, i) => (
+        <FolderGroup key={f.id} folder={f} index={i} data={data!} order={order} begin={begin} />
+      ))}
+    </div>
   );
 }
 

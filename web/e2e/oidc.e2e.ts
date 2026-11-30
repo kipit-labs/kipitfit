@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 
-import { expect, PASSWORD, tab, test } from "./fixtures";
+import { expect, navTo, PASSWORD, tab, test } from "./fixtures";
 import { withAuthenticator } from "./passkey";
 
 // Signing in at the provider (e2e/oidc.mjs, a fake kipitid), next to passwords.
@@ -19,10 +19,12 @@ test("a member signs in with kipitid, is admin by its groups, and signing out si
   await page.getByRole("button", { name: "Sign in" }).click();
 
   await expect(tab(page, "Workout")).toBeVisible();
-  await tab(page, "Me").click();
+  await tab(page, "Settings").click();
   await expect(page.getByLabel("Name")).toHaveValue("Ana");
+  await navTo(page, "Admin");
   await expect(page.getByText("Members", { exact: true })).toBeVisible();
 
+  await tab(page, "Settings").click();
   await page.getByRole("button", { name: "Sign out" }).click();
   await expect(page.getByRole("heading", { name: "Sign in", exact: true })).toBeVisible();
   // Signed out of kipitid too: it asks who signs in again.
@@ -30,9 +32,11 @@ test("a member signs in with kipitid, is admin by its groups, and signing out si
   await expect(page.getByRole("heading", { name: "Sign in to fake kipitid" })).toBeVisible();
   await page.getByLabel("Email").fill(email);
   await page.getByRole("button", { name: "Sign in" }).click();
-  await tab(page, "Me").click();
+  await tab(page, "Settings").click();
   // The same account, no longer admin: kipitid's groups decide at each sign-in.
   await expect(page.getByLabel("Name")).toHaveValue("Ana");
+  await page.goto("/admin");
+  await expect(page.getByRole("heading", { name: "Settings", level: 1 })).toBeVisible();
   await expect(page.getByText("Members", { exact: true })).toHaveCount(0);
 });
 
@@ -45,7 +49,7 @@ async function signInAtProvider(page: Page, email: string) {
 }
 
 test("an account made before kipitid links to it with its password, once", async ({ page, account }) => {
-  await tab(page, "Me").click();
+  await tab(page, "Settings").click();
   await page.getByRole("button", { name: "Sign out", exact: true }).click();
   await signInAtProvider(page, account.email);
   await expect(page.getByRole("heading", { name: "Link your existing account" })).toBeVisible();
@@ -57,7 +61,7 @@ test("an account made before kipitid links to it with its password, once", async
   await page.getByRole("button", { name: "Link account" }).click();
 
   // The same account, now kipitid's: its passkeys are there.
-  await tab(page, "Me").click();
+  await tab(page, "Settings").click();
   await expect(page.getByLabel("Name")).toHaveValue(account.name);
   await expect(page.getByRole("link", { name: /^Manage your passkeys at localhost:\d+$/ })).toBeVisible();
   expect((await page.request.post("/api/auth/login", { data: { email: account.email, password: PASSWORD } })).status()).toBe(401);
@@ -65,14 +69,14 @@ test("an account made before kipitid links to it with its password, once", async
   // Signed out of kipitid too, it signs in there as the same account at once.
   await page.getByRole("button", { name: "Sign out", exact: true }).click();
   await signInAtProvider(page, account.email);
-  await tab(page, "Me").click();
+  await tab(page, "Settings").click();
   await expect(page.getByLabel("Name")).toHaveValue(account.name);
 });
 
 test("an account made before kipitid links with its passkey", async ({ page, context, baseURL, account }) => {
   await withAuthenticator(context, new URL(baseURL!).origin);
   await page.reload();
-  await tab(page, "Me").click();
+  await tab(page, "Settings").click();
   await page.getByRole("button", { name: "Add a passkey" }).click();
   const dialog = page.getByRole("dialog", { name: "Add a passkey" });
   await dialog.getByLabel("Name").fill("Ana's phone");
@@ -88,13 +92,13 @@ test("an account made before kipitid links with its passkey", async ({ page, con
   });
   await signInAtProvider(page, account.email);
   await page.getByRole("button", { name: "Link with a passkey" }).click();
-  await tab(page, "Me").click();
+  await tab(page, "Settings").click();
   await expect(page.getByLabel("Name")).toHaveValue(account.name);
   await expect(page.getByRole("link", { name: /^Manage your passkeys at localhost:\d+$/ })).toBeVisible();
 });
 
 test("not linking leaves the account as it was", async ({ page, account }) => {
-  await tab(page, "Me").click();
+  await tab(page, "Settings").click();
   await page.getByRole("button", { name: "Sign out", exact: true }).click();
   await signInAtProvider(page, account.email);
   await page.getByRole("button", { name: "Don't link, cancel" }).click();
@@ -112,7 +116,7 @@ test("an account kipitid made keeps its passkeys there and deletes itself after 
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Signed in an hour ago").check();
   await page.getByRole("button", { name: "Sign in" }).click();
-  await tab(page, "Me").click();
+  await tab(page, "Settings").click();
   await expect(page.getByRole("link", { name: /^Manage your passkeys at localhost:\d+$/ })).toBeVisible();
   await expect(page.getByRole("button", { name: "Add a passkey" })).toHaveCount(0);
 
@@ -124,7 +128,7 @@ test("an account kipitid made keeps its passkeys there and deletes itself after 
   await expect(page.getByRole("heading", { name: "Sign in to fake kipitid" })).toBeVisible();
   await page.getByLabel("Email").fill(email);
   await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page).toHaveURL(/\/me$/);
+  await expect(page).toHaveURL(/\/settings$/);
   await page.getByRole("button", { name: "Delete my account" }).click();
   await page.getByRole("button", { name: "Delete forever" }).click();
   await expect(page.getByRole("heading", { name: "Sign in", exact: true })).toBeVisible();

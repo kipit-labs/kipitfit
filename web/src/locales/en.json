@@ -8,7 +8,30 @@
     "feed": "Feed",
     "workout": "Workout",
     "progress": "Progress",
-    "me": "Me"
+    "train": "Train",
+    "routines": "Routines",
+    "history": "History",
+    "exercises": "Exercises",
+    "tools": "Tools",
+    "stats": "Stats",
+    "body": "Body",
+    "social": "Social",
+    "friends": "Friends",
+    "account": "Account",
+    "settings": "Settings",
+    "admin": "Admin",
+    "more": "More"
+  },
+  "settings": {
+    "sections": "Sections",
+    "profile": "Profile",
+    "notifications": "Notifications",
+    "security": "Security",
+    "data": "Data",
+    "danger": "Danger"
+  },
+  "admin": {
+    "description": "Who may join, and who runs this kipitfit."
   },
   "auth": {
     "email": "Email",

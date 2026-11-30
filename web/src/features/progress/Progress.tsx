@@ -8,7 +8,9 @@ import { cn } from "cn";
 import { Button } from "@kipit-labs/kipitidy/button";
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from "@kipit-labs/kipitidy/chart";
 import { EmptyState } from "@kipit-labs/kipitidy/empty-state";
+import { LinkCard } from "@kipit-labs/kipitidy/link-card";
 import { Loading } from "@kipit-labs/kipitidy/loading";
+import { PageHeader } from "@kipit-labs/kipitidy/page-header";
 import { Section } from "@kipit-labs/kipitidy/section";
 import { Segmented, SegmentedItem } from "@kipit-labs/kipitidy/segmented";
 
@@ -19,7 +21,6 @@ import { byDay, dayKey, dayOf, muscleSets, statsFrom, weekOf, weeks, type Week }
 import { formatNumber, formatWeight, weightIn } from "@/lib/units";
 import { currentLanguage } from "@/i18n";
 
-import { PageTitle } from "@/features/layout/Layout";
 
 type Metric = "workouts" | "durationS" | "volumeG";
 
@@ -32,15 +33,18 @@ export function Progress() {
   const stats = useQuery({ queryKey: ["progress", "stats", dayKey(now)], queryFn: () => api.stats(statsFrom(now)) });
   return (
     <>
-      <PageTitle>{t("nav.progress")}</PageTitle>
-      <Link to="/measurements" className="mb-4 flex items-center gap-3 rounded-xl border bg-card p-4 transition-colors hover:bg-muted">
-        <Ruler className="size-5 text-muted-foreground" aria-hidden />
-        <span className="min-w-0 flex-1">
-          <span className="block font-medium">{t("body.title")}</span>
-          <span className="block text-sm text-muted-foreground">{t("body.description")}</span>
-        </span>
-        <ChevronRight className="size-4 text-muted-foreground" aria-hidden />
-      </Link>
+      <PageHeader title={t("nav.stats")} className="mb-6" />
+      {/* From md the sidebar has it. */}
+      <LinkCard asChild className="mb-4 md:hidden">
+        <Link to="/measurements">
+          <Ruler className="size-5 shrink-0 text-muted-foreground" aria-hidden />
+          <span className="min-w-0 flex-1">
+            <span className="block font-medium">{t("body.title")}</span>
+            <span className="block text-muted-foreground">{t("body.description")}</span>
+          </span>
+          <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+        </Link>
+      </LinkCard>
       {stats.isPending ? (
         <Loading className="py-12" />
       ) : stats.isError ? (
