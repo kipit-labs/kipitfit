@@ -13,6 +13,8 @@ import (
 type OIDC struct {
 	// Provider is its issuer URL: the sign-in page names its host, the account page links there. "" when there is none.
 	Provider string
+	// ClientID is kipitfit's client at the provider: kipitid's account page, opened from here, links back to it.
+	ClientID string
 	// LocalOff turns password and passkey sign-in off: the provider is the only way in, so its bans and sign-outs
 	// hold here too.
 	LocalOff bool
@@ -41,6 +43,8 @@ type Identity struct {
 	// Admin is what the provider's groups say: it replaces the user's admin rights at every sign-in.
 	Admin   bool
 	IDToken string
+	// SID is the provider's session the person signed in from: a sign-out of that one ends the session it starts.
+	SID string
 	// AuthTime is when the provider last checked who signs in: zero when it doesn't say.
 	AuthTime time.Time
 }
@@ -83,7 +87,8 @@ func (s *Service) startOIDCSession(ctx context.Context, u domain.User, id Identi
 		u.IsAdmin = id.Admin
 	}
 	_ = s.users.DeleteExpiredSessions(ctx)
-	token, err := s.startSession(ctx, domain.Session{UserID: u.ID, IDToken: id.IDToken, AuthAt: authAt, Admin: id.Admin})
+	token, err := s.startSession(ctx, domain.Session{UserID: u.ID, IDToken: id.IDToken, SID: id.SID, AuthAt: authAt,
+		Admin: id.Admin})
 	return u, token, err
 }
 
@@ -98,6 +103,8 @@ func (s *Service) authAt(id Identity) time.Time {
 
 // revoked tells whether kipitid bans u, or signed them out everywhere after a sign-in at authAt. Both are compared to
 // the second, the ID token's auth_time precision: a sign-in right after the sign-out isn't older than it.
+// shortcut: a sign-out of one kipitid session leaves no mark on u, so a sign-in held from that session (waiting to
+// link) still starts one; keep the ended sids if that window matters.
 func revoked(u domain.User, authAt time.Time) bool {
 	return u.Banned || authAt.Before(u.SessionsRevokedAt.Truncate(time.Second))
 }

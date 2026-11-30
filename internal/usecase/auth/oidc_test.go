@@ -27,7 +27,8 @@ func newOIDCService(t *testing.T, local bool) (*Service, *fakeUsers) {
 var ana = Identity{Subject: "sub-ana", Email: " Ana@Example.com", Name: "Ana", IDToken: "id-token-1"}
 
 // The first sign-in makes the user, keyed by subject; the next ones find them, whatever the email says now. The
-// provider's groups set admin each time, and the session keeps the ID token for signing out.
+// provider's groups set admin each time, and the session keeps the ID token for signing out and the provider's session
+// it came from, for signing out of that one.
 func TestSignInOIDC(t *testing.T) {
 	ctx := context.Background()
 	c, users := newOIDCService(t, true)
@@ -36,10 +37,13 @@ func TestSignInOIDC(t *testing.T) {
 		t.Fatalf("first sign-in = %+v, %v", u, err)
 	}
 	again := ana
-	again.Email, again.Admin, again.IDToken = "other@example.com", true, "id-token-2"
+	again.Email, again.Admin, again.IDToken, again.SID = "other@example.com", true, "id-token-2", "sid-2"
 	u2, token2, err := c.SignInOIDC(ctx, again)
 	if err != nil || u2.ID != u.ID || !u2.IsAdmin || len(users.users) != 1 {
 		t.Fatalf("second sign-in = %+v, %v (%d users)", u2, err, len(users.users))
+	}
+	if sid := users.sessions[hashToken(token2)].SID; sid != "sid-2" {
+		t.Errorf("session's sid = %q", sid)
 	}
 	if !users.users[u.ID].IsAdmin {
 		t.Error("admin not stored")

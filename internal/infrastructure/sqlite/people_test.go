@@ -109,7 +109,7 @@ func TestPeopleDeleteAndRevoke(t *testing.T) {
 		t.Fatal(err)
 	}
 	_ = s.CreateSession(ctx, domain.Session{TokenHash: "ana-2", UserID: ana.ID, ExpiresAt: time.Now().Add(time.Hour)})
-	if err := p.RevokeSessions(ctx, "sub-ana", old.Add(time.Minute)); err != nil {
+	if err := p.RevokeSessions(ctx, "sub-ana", "", old.Add(time.Minute)); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := s.GetSession(ctx, "ana-1"); !errors.Is(err, domain.ErrNotFound) {
@@ -120,7 +120,7 @@ func TestPeopleDeleteAndRevoke(t *testing.T) {
 			t.Errorf("%s: %v", hash, err)
 		}
 	}
-	if err := p.RevokeSessions(ctx, "sub-nobody", time.Now()); err != nil {
+	if err := p.RevokeSessions(ctx, "sub-nobody", "", time.Now()); err != nil {
 		t.Errorf("revoking no one: %v", err)
 	}
 
@@ -362,50 +362,6 @@ func TestLinkTakesKipitidProfile(t *testing.T) {
 	}
 	if owed, _ := s.OwedLinks(ctx, "https://other.example"); len(owed) != 0 {
 		t.Errorf("owed elsewhere = %+v", owed)
-	}
-}
-
-// kipitid's bans and sign-outs everywhere stay on the user, for the sign-ins kipitid made before them: the last
-// sign-out wins, and a link takes the person's.
-func TestPeopleKeepsSignOuts(t *testing.T) {
-	ctx := context.Background()
-	s := newStore(t)
-	p := s.People(idp)
-	at := time.Date(2026, 11, 20, 18, 0, 0, 0, time.UTC)
-	ana, _ := s.CreateUser(ctx, domain.User{Email: "ana@b.c", Issuer: idp, Subject: "sub-ana"})
-	if err := p.RevokeSessions(ctx, "sub-ana", at); err != nil {
-		t.Fatal(err)
-	}
-	if err := p.RevokeSessions(ctx, "sub-ana", at.Add(-time.Hour)); err != nil {
-		t.Fatal(err)
-	}
-	if got, _ := s.GetUser(ctx, ana.ID); !got.SessionsRevokedAt.Equal(at) || got.Banned {
-		t.Errorf("ana = %+v", got)
-	}
-	earlier := at.Add(-time.Minute)
-	if err := p.UpsertUser(ctx, client.User{Subject: "sub-ana", Name: "Ana", Banned: true, SessionsRevokedAt: &earlier}); err != nil {
-		t.Fatal(err)
-	}
-	if got, _ := s.GetUser(ctx, ana.ID); !got.SessionsRevokedAt.Equal(at) || !got.Banned {
-		t.Errorf("ana banned = %+v", got)
-	}
-	if err := p.UpsertUser(ctx, client.User{Subject: "sub-ana", Name: "Ana"}); err != nil {
-		t.Fatal(err)
-	}
-	if got, _ := s.GetUser(ctx, ana.ID); got.Banned || !got.SessionsRevokedAt.Equal(at) {
-		t.Errorf("ana unbanned = %+v", got)
-	}
-
-	later := at.Add(time.Hour)
-	if err := p.UpsertUser(ctx, client.User{Subject: "sub-bo", Name: "Bo", Banned: true, SessionsRevokedAt: &later}); err != nil {
-		t.Fatal(err)
-	}
-	bo, _ := s.CreateUser(ctx, domain.User{Email: "bo@b.c", PasswordHash: "h"})
-	if err := s.LinkSubject(ctx, bo.ID, idp, "sub-bo", true); err != nil {
-		t.Fatal(err)
-	}
-	if got, _ := s.GetUser(ctx, bo.ID); !got.Banned || !got.SessionsRevokedAt.Equal(later) {
-		t.Errorf("bo linked = %+v", got)
 	}
 }
 

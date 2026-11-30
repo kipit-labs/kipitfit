@@ -10,6 +10,7 @@ import (
 	"errors"
 	"log/slog"
 	"net/mail"
+	"net/url"
 	"strings"
 	"sync"
 	"time"
@@ -75,7 +76,7 @@ type AuthState struct {
 	OIDC       string `json:"oidc,omitempty"`
 	LocalLogin bool   `json:"localLogin"`
 	// Account is kipitid's account page, when the provider is kipitid: the accounts it signs in edit their profile
-	// there.
+	// there. It names kipitfit's client, so the page links back here.
 	Account string       `json:"account,omitempty"`
 	User    *domain.User `json:"user,omitempty"`
 }
@@ -114,7 +115,7 @@ func (s *Service) AuthState(ctx context.Context, sessionToken string) (AuthState
 	st := AuthState{RegistrationOpen: s.registration && local, Passkeys: s.verifier != nil && local, Mail: s.mailer != nil,
 		OIDC: s.oidc.Provider, LocalLogin: local}
 	if s.oidc.Kipitid != nil {
-		st.Account = strings.TrimSuffix(s.oidc.Provider, "/") + "/account"
+		st.Account = strings.TrimSuffix(s.oidc.Provider, "/") + "/account?" + url.Values{"from": {s.oidc.ClientID}}.Encode()
 	}
 	u, err := s.Authenticate(ctx, sessionToken, "")
 	if errors.Is(err, domain.ErrUnauthorized) {
@@ -247,6 +248,9 @@ func (s *Service) Authenticate(ctx context.Context, sessionToken, userAgent stri
 	// A password's session holds only while passwords sign the account in: not once the provider does, nor with local
 	// login off. Linking ends them too; this covers sessions from before a restart and a link racing a sign-in.
 	if err == nil && sess.IDToken == "" && (s.oidc.LocalOff || u.Subject != "") {
+		return domain.User{}, ErrSignedOut
+	}
+	if u.Banned { // kipitid's ban, kept by its sync: its revoke misses a session that raced it, and one lifted holds again
 		return domain.User{}, ErrSignedOut
 	}
 	if u.Subject != "" { // the provider's admin holds for the sign-in it said so at, not every session of the account
