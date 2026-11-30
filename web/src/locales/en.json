@@ -116,6 +116,8 @@
     "noSets": "No sets in this period."
   },
   "me": {
+    "account": "Profile and account",
+    "accountDescription": "Name, language, unit and visibility, password and passkeys, at {{provider}}",
     "profile": "Profile",
     "language": "Language",
     "unit": "Weight unit",
@@ -490,6 +492,7 @@
     "mail_off": "This server sends no email: ask an admin to reset your password.",
     "invalid_reset": "This reset link is invalid, used or expired. Ask for a new one.",
     "reauth_required": "For your safety, sign in again before deleting your account.",
+    "profile_at_provider": "Your name, language, unit and visibility are managed by your sign-in provider.",
     "passkeys_at_provider": "Your passkeys are managed by your sign-in provider.",
     "link_required": "An account here has this email: link it first.",
     "link_expired": "This sign-in can no longer be linked: sign in again.",

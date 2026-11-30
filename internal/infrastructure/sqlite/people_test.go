@@ -304,17 +304,17 @@ func TestLinkSubjectMovesFriendships(t *testing.T) {
 	}
 }
 
-// A link owes kipitid the account's profile: until it's settled, the sync keeps the account's name, language and
-// unit, and never widens its visibility; the person's stricter visibility wins at the link too.
-func TestLinkOwesProfile(t *testing.T) {
+// A link takes kipitid's profile, the person's the sync made, and owes kipitid the account's friendships until it's
+// settled; the sync writes kipitid's profile meanwhile too.
+func TestLinkTakesKipitidProfile(t *testing.T) {
 	ctx := context.Background()
 	s := newStore(t)
 	p := s.People(idp)
-	if err := p.UpsertUser(ctx, client.User{Subject: "sub-ana", Name: "Ana K", Unit: "lb", Visibility: social.VisibilityFriends}); err != nil {
+	if err := p.UpsertUser(ctx, client.User{Subject: "sub-ana", Name: "Ana K", Language: "en", Unit: "lb", Visibility: social.VisibilityPublic}); err != nil {
 		t.Fatal(err)
 	}
 	ana, _ := s.CreateUser(ctx, domain.User{Email: "ana@b.c", Name: "Ana", Language: "fr", PasswordHash: "h",
-		Visibility: social.VisibilityPublic})
+		Visibility: social.VisibilityPrivate})
 	bo, _ := s.CreateUser(ctx, domain.User{Email: "bo@b.c", Name: "Bo", PasswordHash: "h", Visibility: social.VisibilityPrivate})
 	for id, subject := range map[string]string{ana.ID: "sub-ana", bo.ID: "sub-bo"} {
 		if err := s.LinkSubject(ctx, id, idp, subject); err != nil {
@@ -322,27 +322,24 @@ func TestLinkOwesProfile(t *testing.T) {
 		}
 	}
 	got, _ := s.GetUser(ctx, ana.ID)
-	if !got.LinkOwed || got.Visibility != social.VisibilityFriends || got.Name != "Ana" {
+	if !got.LinkOwed || got.Name != "Ana K" || got.Language != "en" || got.Unit != domain.UnitLb || got.Visibility != social.VisibilityPublic {
 		t.Errorf("ana linked = %+v", got)
 	}
 	if owed, err := s.OwedLinks(ctx, idp); err != nil || len(owed) != 2 {
 		t.Errorf("owed = %+v, %v", owed, err)
 	}
 
-	// kipitid's public Bo doesn't widen the private account, nor rename it.
-	if err := p.UpsertUser(ctx, client.User{Subject: "sub-bo", Name: "Bo K", Language: "en", Unit: "lb", Visibility: social.VisibilityPublic}); err != nil {
+	// Bo, linked before the sync knew him, takes kipitid's profile from it, owed or not.
+	if err := p.UpsertUser(ctx, client.User{Subject: "sub-bo", Name: "Bo K", Unit: "lb", Visibility: social.VisibilityPublic}); err != nil {
 		t.Fatal(err)
 	}
-	if got, _ := s.GetUser(ctx, bo.ID); got.Name != "Bo" || got.Language != "" || got.Unit != domain.UnitKg || got.Visibility != social.VisibilityPrivate {
+	if got, _ := s.GetUser(ctx, bo.ID); !got.LinkOwed || got.Name != "Bo K" || got.Unit != domain.UnitLb || got.Visibility != social.VisibilityPublic {
 		t.Errorf("bo owed = %+v", got)
 	}
 	if err := s.SettleLink(ctx, bo.ID); err != nil {
 		t.Fatal(err)
 	}
-	if err := p.UpsertUser(ctx, client.User{Subject: "sub-bo", Name: "Bo K", Unit: "lb", Visibility: social.VisibilityPublic}); err != nil {
-		t.Fatal(err)
-	}
-	if got, _ := s.GetUser(ctx, bo.ID); got.LinkOwed || got.Name != "Bo K" || got.Visibility != social.VisibilityPublic {
+	if got, _ := s.GetUser(ctx, bo.ID); got.LinkOwed {
 		t.Errorf("bo settled = %+v", got)
 	}
 	if owed, _ := s.OwedLinks(ctx, idp); len(owed) != 1 || owed[0].ID != ana.ID {
@@ -394,5 +391,23 @@ func TestPeopleKeepsSignOuts(t *testing.T) {
 	}
 	if got, _ := s.GetUser(ctx, bo.ID); !got.Banned || !got.SessionsRevokedAt.Equal(later) {
 		t.Errorf("bo linked = %+v", got)
+	}
+}
+
+// kipitid's profile becomes the account's once linked, its visibility maybe wider: the workouts that followed the
+// account's keep it, so the link shows them to no one new. Its own on a workout stays.
+func TestLinkKeepsWorkoutVisibility(t *testing.T) {
+	ctx := context.Background()
+	s := newStore(t)
+	workout := workoutOf(t, s)
+	ana, _ := s.CreateUser(ctx, domain.User{Email: "ana@b.c", Name: "Ana", PasswordHash: "h", Visibility: social.VisibilityPrivate})
+	followed, own := workout(ana.ID, ""), workout(ana.ID, social.VisibilityPublic)
+	if err := s.LinkSubject(ctx, ana.ID, idp, "sub-ana"); err != nil {
+		t.Fatal(err)
+	}
+	for id, want := range map[string]social.Visibility{followed: social.VisibilityPrivate, own: social.VisibilityPublic} {
+		if w, err := s.GetWorkout(ctx, ana.ID, id); err != nil || w.Visibility != want {
+			t.Errorf("%s: %q, %v; want %q", id, w.Visibility, err, want)
+		}
 	}
 }

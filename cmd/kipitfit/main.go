@@ -141,7 +141,7 @@ type wired struct {
 }
 
 // connect is kipitid's sync, when cfg's provider is kipitid: its friends' service in place of the app's, and the
-// Kipitid the auth service sends profiles and links to. Nothing when the provider isn't kipitid, or there is none; an
+// Kipitid the auth service sends links to. Nothing when the provider isn't kipitid, or there is none; an
 // error when it can't be told (waiting for the issuer first), or when kipitid's sync wrote the database, so the app doesn't run on the wrong copy of
 // its friends.
 func connect(ctx context.Context, cfg config.Config, st *sqlite.Store, friendships social.Repo, log *slog.Logger) (*kipitidclient.Puller, domain.Kipitid, error) {
@@ -242,7 +242,7 @@ func wire(ctx context.Context, cfg config.Config, st *sqlite.Store, m domain.Med
 		authSvc.Wait()
 	}}
 	if puller != nil {
-		// A sync, then the links kipitid didn't take yet: they need kipitid's profiles here first.
+		// A sync, then the links kipitid didn't take yet: they need kipitid's people here first.
 		app.sync = func(ctx context.Context) error {
 			if err := puller.Sync(ctx); err != nil {
 				return err

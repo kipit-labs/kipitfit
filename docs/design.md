@@ -39,8 +39,8 @@ History is a table sorted by any column; the feed has your week and your friends
 across; the routine editor keeps name, folder and notes in a sticky column beside the exercises; Body has its chart
 and a history table beside the form; Tools are a grid. On a keyboard, Enter on a set's last field ticks it and moves
 to the next row. Sheets are bottom sheets on phones, dialogs
-(or a side panel for the exercise picker) from `md`. Settings (once "Me") has Profile, Notifications, Security, Data
-and Danger; Admin (invites, members) is its own page, for admins.
+(or a side panel for the exercise picker) from `md`. Settings (once "Me") has Profile (connected to kipitid, a
+link to its account page instead of the form), Notifications, Security, Data and Danger; Admin (invites, members) is its own page, for admins.
 
 - **Feed** — friends' finished workouts, newest first, paged like kipitrek's feed: title, time, volume, records, the
   first exercises with their set count, kudos and comments under each.

@@ -197,15 +197,6 @@ async function sync(req, res, url) {
     event("friendship.deleted", b.from, b.to);
     return send(res, 204, "text/plain", "");
   }
-  const user = /^PATCH \/users\/(.+)$/.exec(path)?.[1];
-  if (user && people.has(decodeURIComponent(user))) {
-    const subject = decodeURIComponent(user);
-    const u = { ...people.get(subject) };
-    for (const k of ["name", "language", "unit", "visibility"]) if (b[k] !== undefined) u[k] = b[k];
-    people.set(subject, u);
-    event("user.upserted", subject);
-    return json(200, u);
-  }
   // The app's import: its people here sign in at kipitid first, so it has nothing to merge.
   if (path === "POST /import/friendships") return json(200, { merged: 0 });
   return json(404, { error: "not found", code: "not_found" });

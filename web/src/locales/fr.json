@@ -120,6 +120,8 @@
     "noSets": "Aucune série sur cette période."
   },
   "me": {
+    "account": "Profil et compte",
+    "accountDescription": "Nom, langue, unité et visibilité, mot de passe et clés d'accès, sur {{provider}}",
     "profile": "Profil",
     "language": "Langue",
     "unit": "Unité de poids",
@@ -498,6 +500,7 @@
     "mail_off": "Ce serveur n'envoie pas d'e-mail : demandez à un admin de réinitialiser votre mot de passe.",
     "invalid_reset": "Ce lien de réinitialisation est invalide, utilisé ou expiré. Demandez-en un nouveau.",
     "reauth_required": "Par sécurité, reconnectez-vous avant de supprimer votre compte.",
+    "profile_at_provider": "Votre nom, votre langue, votre unité et votre visibilité sont gérés par votre fournisseur de connexion.",
     "passkeys_at_provider": "Vos clés d'accès sont gérées par votre fournisseur de connexion.",
     "link_required": "Un compte d'ici a cet e-mail : liez-le d'abord.",
     "link_expired": "Cette connexion ne peut plus être liée : reconnectez-vous.",

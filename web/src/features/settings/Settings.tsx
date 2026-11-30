@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { FileUp, LogOut, ShieldCheck, Smartphone } from "lucide-react";
+import { FileUp, LogOut, ShieldCheck, Smartphone, UserRound } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
@@ -37,6 +37,8 @@ export function Settings() {
   const passkeys = auth?.passkeys;
   // An account the provider made keeps its passkeys there, and confirms its deletion by signing in there again.
   const provider = me.subject ? auth?.oidc : undefined;
+  // kipitid holds the profile of the accounts it made: it is edited on its account page.
+  const account = me.subject ? auth?.account : undefined;
   return (
     <>
       <PageHeader title={t("nav.settings")} className="mb-6" />
@@ -57,7 +59,16 @@ export function Settings() {
         </nav>
         <div className="max-w-2xl min-w-0 space-y-4 md:space-y-8">
           <Group id="profile">
-            <Profile me={me} />
+            {account ? (
+              <LinkCard
+                href={account}
+                icon={UserRound}
+                heading={t("me.account")}
+                description={t("me.accountDescription", { provider: new URL(account).host })}
+              />
+            ) : (
+              <Profile me={me} />
+            )}
             <InstallCard />
           </Group>
           <Group id="notifications">

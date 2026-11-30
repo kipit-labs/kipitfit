@@ -112,14 +112,15 @@ kipitid in the last 10 minutes, going by the ID token's `auth_time`, else `reaut
 kipitfit keeps a copy of its world: it pulls kipitid's changes at start, every 5 minutes and when kipitid pokes
 `POST /api/kipitid/poke` (public, it carries nothing: set it as the client's `poke` URL), and the sync is the only
 writer of the friendships. Every person of the world is a user here, with no email until they sign in ("not on
-kipitfit yet" in friends lists and the admin's members). Friend requests, accepts and removals go to kipitid, as do
-name, language, unit and visibility (`PATCH /api/me`; plates and notifications stay here); both answer
-`kipitid_failed` (503) when kipitid doesn't take them. A ban or a sign-out everywhere at kipitid ends the sessions here,
+kipitfit yet" in friends lists and the admin's members). Friend requests, accepts and removals go to kipitid, and
+answer `kipitid_failed` (503) when kipitid doesn't take them. The name, language, unit and visibility of an account
+kipitid made are kipitid's: Settings link to its account page ("Profile and account") instead of the profile form,
+and `PATCH /api/me` refuses them (`profile_at_provider`); plates and notifications stay here. A ban or a sign-out everywhere at kipitid ends the sessions here,
 and a sign-in kipitid made before it (one waiting to link, say) starts none (`sign_in_revoked`); a deletion there
 deletes the user here. On its first sync kipitfit pushes the friendships between accounts already
-linked, then each one's profile; linking an account later pushes its profile, then its friendships (the person the
-sync had made for it gives way, their friendships moving onto the account). Until kipitid took them the sync keeps
-the account's profile and never makes its visibility wider. A link kipitid doesn't take holds but signs no one in
+linked; linking an account later pushes its friendships (the person the sync had made for it gives way, their
+friendships moving onto the account). A linked account's profile is kipitid's from then on; its workouts that
+followed its visibility keep the one it had, so a wider one at kipitid shows them to no one new. A link kipitid doesn't take holds but signs no one in
 (`kipitid_failed`): the next sign-in at kipitid finishes it first.
 Friend requests and accepts push to the browsers from the sync, wherever they were made (another app's too), unless
 older than 15 minutes (a snapshot storing old ones again). Deleting the account only leaves kipitfit: everything of
@@ -180,7 +181,7 @@ summary, `card.png`, URLs from `KIPITFIT_APP_URL`), so chat apps show a preview.
 | Method | Path | Auth | Does |
 |---|---|---|---|
 | GET | `/api/health` | none | 204 when up. |
-| GET | `/api/auth/state` | none | `{setupRequired, registrationOpen, passkeys, mail, oidc?, localLogin, user?}`; `oidc` is the provider's issuer URL. |
+| GET | `/api/auth/state` | none | `{setupRequired, registrationOpen, passkeys, mail, oidc?, localLogin, account?, user?}`; `oidc` is the provider's issuer URL, `account` its account page (`<issuer>/account`) when it is kipitid. |
 | POST | `/api/auth/setup` | setup token | `{setupToken, email, name, password}`: creates the first admin and signs in. |
 | POST | `/api/auth/login` | none | `{email, password}`: signs in. 10 failures per IP per 15 minutes, then 429; signing in doesn't clear them. |
 | POST | `/api/auth/passkey/begin` | none | Starts a passkey sign-in: `{ceremony, options}`, options for `navigator.credentials.get`. `400` `passkeys_off` at an IP address. |
@@ -198,7 +199,7 @@ summary, `card.png`, URLs from `KIPITFIT_APP_URL`), so chat apps show a preview.
 | POST | `/api/auth/reset` | none | `{token, password}`: sets the new password, signs out every session and signs in; `400` `invalid_reset`. Same limiter as sign-in. |
 | POST | `/api/invites/accept` | invite token | `{token, name, password}`: creates the invited account and signs in. |
 | GET | `/api/me` | session | The signed-in user. |
-| PATCH | `/api/me` | session | `{name?, language?, unit?, visibility?, plates?, pushMuted?}` (`plates` `{barG, platesG}`: the bar and plate sizes you own, `plates_invalid` outside a 0–100 kg bar and 1–20 sizes; `null` on the user is the standard set of their unit): visibility (who sees your workouts) `private`, `friends` (the default) or `public`; language `""`, `en` or `fr`; unit `kg` or `lb`; `pushMuted` the notification kinds turned off (`rest`, `kudos`, `comment`, `friend`; `push_kind_invalid`). |
+| PATCH | `/api/me` | session | `{name?, language?, unit?, visibility?, plates?, pushMuted?}` (`plates` `{barG, platesG}`: the bar and plate sizes you own, `plates_invalid` outside a 0–100 kg bar and 1–20 sizes; `null` on the user is the standard set of their unit): visibility (who sees your workouts) `private`, `friends` (the default) or `public`; language `""`, `en` or `fr`; unit `kg` or `lb`; `pushMuted` the notification kinds turned off (`rest`, `kudos`, `comment`, `friend`; `push_kind_invalid`). Connected to kipitid, an account it made edits its name, language, unit and visibility there: `403` `profile_at_provider`. |
 | DELETE | `/api/me` | session | `{password}` (`""` for an account kipitid made, which needs a fresh sign-in there instead: `reauth_required`): deletes your account and everything of yours (workouts, routines, exercises, measurements, friendships, kudos, comments, devices) and signs you out; connected to kipitid, you stay a person of its world, with your friendships, not on kipitfit anymore. `wrong_password` (counts against the IP like a failed sign-in); `last_admin` while you're the only admin and others remain (not for an account kipitid made admin: its groups name the next). |
 | GET | `/api/sessions` | session | Your signed-in browsers, last used first: `[{id, userAgent, createdAt, lastSeenAt?, current}]`. |
 | DELETE | `/api/sessions/{id}` | session | Signs that browser out; this one's clears the cookie. |
