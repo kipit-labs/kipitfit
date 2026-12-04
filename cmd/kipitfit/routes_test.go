@@ -133,7 +133,7 @@ func TestSocialRoutesListed(t *testing.T) {
 }
 
 func path(pattern string) string {
-	return strings.NewReplacer("{id}", "01JDZ0000000000000000000ZZ", "{commentId}", "01JDZ0000000000000000000ZY", "{key...}", "packs/test/1/x.webp").Replace(pattern)
+	return strings.NewReplacer("{id}", "01JDZ0000000000000000000ZZ", "{commentId}", "01JDZ0000000000000000000ZY", "{sid}", "01JDZ0000000000000000000ZX", "{key...}", "packs/test/1/x.webp").Replace(pattern)
 }
 
 // Signed out, only public and optional routes answer; members are refused admin routes. Connected to kipitid and
