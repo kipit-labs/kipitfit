@@ -97,7 +97,7 @@ test("an admin makes a member admin", async ({ page, account, admin, phone }) =>
   // Her first invite goes out by email; the link shows too.
   await page.getByRole("link", { name: "Invite someone" }).click();
   const cy = `e2e-${crypto.randomUUID()}@e2e.test`;
-  await page.getByLabel("Email").fill(cy);
+  await page.getByLabel("Email", { exact: true }).fill(cy);
   await page.getByRole("button", { name: "Invite", exact: true }).click();
   await expect(page.getByRole("status")).toHaveText(`Emailed to ${cy}. You can copy it too: it is shown only once.`);
   expect(linkIn(await mailTo(cy)).pathname).toBe("/invite");
@@ -116,7 +116,8 @@ test("a member deletes their account", async ({ page, account: _ }) => {
 });
 
 test("a member signs out a device they no longer use", async ({ page, account, guest: other }) => {
-  // Ana also signs in on another browser.
+  // Ana also signs in on another device: the list groups a browser's sessions by device and address.
+  await other.context().setExtraHTTPHeaders({ "X-Real-IP": "10.255.0.1" });
   const signIn = async () => {
     await other.goto("/");
     await other.getByLabel("Email").fill(account.email);
@@ -167,7 +168,7 @@ test("a member adds a passkey and signs in with it alone", async ({ page, contex
   await page.getByRole("button", { name: "Sign out", exact: true }).click();
   await page.getByRole("button", { name: "Sign in with a passkey" }).click();
   await expect(page.getByRole("heading", { name: "Settings" })).toBeVisible();
-  await expect(page.getByLabel("Name")).toHaveValue(account.name);
+  await expect(page.getByLabel("Name", { exact: true })).toHaveValue(account.name);
   await expect(passkeys).not.toContainText("never used");
 
   await passkeys.getByRole("button", { name: "Remove Ana's phone" }).click();
