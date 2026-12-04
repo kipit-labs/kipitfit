@@ -62,6 +62,8 @@ func (noHome) Claim(*http.Request) (accounts.Identity, func(bool), bool) {
 }
 func (noHome) Drop(http.ResponseWriter, *http.Request) {}
 
+func (noHome) SignOutURL(context.Context, string) (string, error) { return "", nil }
+
 // ownRoutes are kipitfit's own API routes and who may call them.
 var ownRoutes = map[string]access{
 	"GET /api/health":                                public,

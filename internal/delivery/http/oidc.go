@@ -1,6 +1,7 @@
 package http
 
 import (
+	"context"
 	"errors"
 	"net/http"
 	"net/url"
@@ -69,6 +70,10 @@ func (h home) Claim(r *http.Request) (accounts.Identity, func(bool), bool) {
 }
 
 func (h home) Drop(w http.ResponseWriter, r *http.Request) { h.a.oidc.DropLink(w, r) }
+
+func (h home) SignOutURL(ctx context.Context, idToken string) (string, error) {
+	return h.a.oidc.SignOutURL(ctx, idToken)
+}
 
 // oidcCallback is the client's callback under the per-network failure limiter: each redeemed code counts at the
 // provider against the app's own address, so forged callbacks (a sign-in cookie of their own and a bogus code) are

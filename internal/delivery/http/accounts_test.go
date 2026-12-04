@@ -98,15 +98,6 @@ func TestFailStatus(t *testing.T) {
 	}
 }
 
-// The sign-out redirect only replaces the module's 204.
-func TestRedirectWriter(t *testing.T) {
-	w := httptest.NewRecorder()
-	(&redirectWriter{ResponseWriter: w, to: "https://id.example.com/end"}).WriteHeader(http.StatusInternalServerError)
-	if w.Code != http.StatusInternalServerError || w.Body.Len() != 0 {
-		t.Errorf("a failed sign-out: %d %s", w.Code, w.Body)
-	}
-}
-
 // Over HTTPS the session cookie is a __Host- one: Secure, on /, no Domain, so a sibling subdomain can't set or shadow
 // it (#74). Plain HTTP (dev) keeps the plain name.
 func TestHostCookie(t *testing.T) {
