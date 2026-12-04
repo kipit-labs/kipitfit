@@ -4,6 +4,8 @@ import (
 	"context"
 	"testing"
 
+	"github.com/kipit-labs/kipitid/accounts"
+
 	"github.com/kipit-labs/kipitfit/internal/domain"
 )
 
@@ -11,8 +13,8 @@ import (
 func TestPushSubscriptions(t *testing.T) {
 	ctx := context.Background()
 	s := newStore(t)
-	ana, _ := s.CreateUser(ctx, domain.User{Email: "ana@b.c", Name: "Ana", PasswordHash: "h"})
-	bo, _ := s.CreateUser(ctx, domain.User{Email: "bo@b.c", Name: "Bo", PasswordHash: "h"})
+	ana, _ := s.CreateUser(ctx, domain.User{Account: accounts.Account{Email: "ana@b.c", Name: "Ana", PasswordHash: "h"}})
+	bo, _ := s.CreateUser(ctx, domain.User{Account: accounts.Account{Email: "bo@b.c", Name: "Bo", PasswordHash: "h"}})
 	phone := domain.PushSubscription{UserID: ana.ID, Name: "Safari on iOS", Endpoint: "https://web.push.apple.com/a", P256dh: "k", Auth: "s"}
 	if _, err := s.SavePushSubscription(ctx, phone); err != nil {
 		t.Fatal(err)
@@ -55,7 +57,7 @@ func TestPushSubscriptions(t *testing.T) {
 
 	// Muted kinds are saved with the user.
 	ana.PushMuted = []domain.PushKind{domain.PushKudos}
-	if err := s.UpdateUser(ctx, ana); err != nil {
+	if err := s.UpdateProfile(ctx, ana); err != nil {
 		t.Fatal(err)
 	}
 	if u, _ := s.GetUser(ctx, ana.ID); !u.Muted(domain.PushKudos) || u.Muted(domain.PushRest) {

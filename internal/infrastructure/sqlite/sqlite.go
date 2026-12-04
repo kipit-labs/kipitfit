@@ -10,6 +10,7 @@ import (
 	"io/fs"
 	"time"
 
+	"github.com/kipit-labs/kipitid/accounts"
 	"github.com/kipit-labs/kipitid/social"
 	"github.com/uptrace/bun"
 	"github.com/uptrace/bun/dialect/sqlitedialect"
@@ -29,6 +30,7 @@ type Store struct {
 
 var (
 	_ domain.UserRepository          = (*Store)(nil)
+	_ accounts.Repo[domain.User]     = (*Store)(nil)
 	_ domain.ExerciseRepository      = (*Store)(nil)
 	_ domain.LibraryRepository       = (*Store)(nil)
 	_ domain.RoutineRepository       = (*Store)(nil)
@@ -55,149 +57,6 @@ func Open(ctx context.Context, path string) (*Store, error) {
 }
 
 func (s *Store) Close() error { return s.db.Close() }
-
-func (s *Store) CountUsers(ctx context.Context) (int, error) {
-	n, err := s.db.NewSelect().Model((*userRow)(nil)).Where("email IS NOT NULL").Count(ctx)
-	return n, mapErr(err)
-}
-
-func (s *Store) CreateUser(ctx context.Context, u domain.User) (domain.User, error) {
-	return createUser(ctx, s.db, u)
-}
-
-func createUser(ctx context.Context, db bun.IDB, u domain.User) (domain.User, error) {
-	u.ID, u.CreatedAt = ids.New(), now()
-	if u.Unit == "" {
-		u.Unit = domain.UnitKg
-	}
-	if u.Visibility == "" {
-		u.Visibility = social.VisibilityFriends
-	}
-	row := newUserRow(u)
-	if _, err := db.NewInsert().Model(&row).Exec(ctx); err != nil {
-		return domain.User{}, mapErr(err)
-	}
-	return u, nil
-}
-
-func (s *Store) GetUser(ctx context.Context, id string) (domain.User, error) {
-	var u userRow
-	err := s.db.NewSelect().Model(&u).Where("id = ?", id).Scan(ctx)
-	return u.domain(), mapErr(err)
-}
-
-func (s *Store) GetUserByEmail(ctx context.Context, email string) (domain.User, error) {
-	var u userRow
-	err := s.db.NewSelect().Model(&u).Where("email = ?", email).Scan(ctx)
-	return u.domain(), mapErr(err)
-}
-
-func (s *Store) GetUserBySubject(ctx context.Context, issuer, subject string) (domain.User, error) {
-	var u userRow
-	err := s.db.NewSelect().Model(&u).Where("issuer = ?", issuer).Where("subject = ?", subject).Scan(ctx)
-	return u.domain(), mapErr(err)
-}
-
-func (s *Store) UpdateUser(ctx context.Context, u domain.User) error {
-	row := newUserRow(u)
-	res, err := s.db.NewUpdate().Model(&row).Column("name", "language", "unit", "visibility", "plates", "push_muted").WherePK().Exec(ctx)
-	if err != nil {
-		return mapErr(err)
-	}
-	if n, _ := res.RowsAffected(); n == 0 {
-		return domain.ErrNotFound
-	}
-	return nil
-}
-
-func (s *Store) UpdateSettings(ctx context.Context, u domain.User) error {
-	row := newUserRow(u)
-	res, err := s.db.NewUpdate().Model(&row).Column("plates", "push_muted").WherePK().Exec(ctx)
-	if err != nil {
-		return mapErr(err)
-	}
-	if n, _ := res.RowsAffected(); n == 0 {
-		return domain.ErrNotFound
-	}
-	return nil
-}
-
-func (s *Store) CreateSession(ctx context.Context, sess domain.Session) error {
-	row := sessionRow{TokenHash: sess.TokenHash, UserID: sess.UserID, CreatedAt: now(),
-		ExpiresAt: sess.ExpiresAt.UTC().Truncate(time.Microsecond), IDToken: sess.IDToken, SID: sess.SID,
-		Admin: sess.Admin}
-	if !sess.AuthAt.IsZero() {
-		row.AuthAt = bun.NullTime{Time: sess.AuthAt.UTC().Truncate(time.Microsecond)}
-	}
-	_, err := s.db.NewInsert().Model(&row).Exec(ctx)
-	return mapErr(err)
-}
-
-func (s *Store) GetSession(ctx context.Context, tokenHash string) (domain.Session, error) {
-	var r sessionRow
-	err := s.db.NewSelect().Model(&r).
-		Where("token_hash = ?", tokenHash).Where("expires_at > ?", now()).Scan(ctx)
-	return r.domain(), mapErr(err)
-}
-
-func (s *Store) DeleteSession(ctx context.Context, tokenHash string) error {
-	_, err := s.db.NewDelete().Model((*sessionRow)(nil)).Where("token_hash = ?", tokenHash).Exec(ctx)
-	return mapErr(err)
-}
-
-func (s *Store) DeleteExpiredSessions(ctx context.Context) error {
-	_, err := s.db.NewDelete().Model((*sessionRow)(nil)).Where("expires_at <= ?", now()).Exec(ctx)
-	return mapErr(err)
-}
-
-func (s *Store) CreateInvite(ctx context.Context, i domain.Invite) (domain.Invite, error) {
-	row := inviteRow{ID: ids.New(), TokenHash: i.TokenHash, Email: i.Email, CreatedBy: i.CreatedBy, CreatedAt: now(),
-		ExpiresAt: i.ExpiresAt.UTC().Truncate(time.Microsecond)}
-	if _, err := s.db.NewInsert().Model(&row).Exec(ctx); err != nil {
-		return domain.Invite{}, mapErr(err)
-	}
-	return row.domain(), nil
-}
-
-func (s *Store) ListInvites(ctx context.Context) ([]domain.Invite, error) {
-	var rows []inviteRow
-	err := s.db.NewSelect().Model(&rows).Where("used_at IS NULL AND expires_at > ?", now()).Order("created_at DESC").Scan(ctx)
-	is := make([]domain.Invite, len(rows))
-	for i, r := range rows {
-		is[i] = r.domain()
-	}
-	return is, mapErr(err)
-}
-
-func (s *Store) AcceptInvite(ctx context.Context, tokenHash string, u domain.User) (domain.User, error) {
-	var created domain.User
-	err := s.db.RunInTx(ctx, nil, func(ctx context.Context, tx bun.Tx) error {
-		var i inviteRow
-		res, err := tx.NewUpdate().Model(&i).Set("used_at = ?", now()).
-			Where("token_hash = ? AND used_at IS NULL AND expires_at > ?", tokenHash, now()).Returning("*").Exec(ctx)
-		if err != nil {
-			return mapErr(err)
-		}
-		if n, _ := res.RowsAffected(); n == 0 {
-			return domain.ErrNotFound
-		}
-		u.Email, u.IsAdmin = i.Email, false
-		created, err = createUser(ctx, tx, u)
-		return err
-	})
-	return created, err
-}
-
-func (s *Store) DeleteInvite(ctx context.Context, id string) error {
-	res, err := s.db.NewDelete().Model((*inviteRow)(nil)).Where("id = ?", id).Exec(ctx)
-	if err != nil {
-		return mapErr(err)
-	}
-	if n, _ := res.RowsAffected(); n == 0 {
-		return domain.ErrNotFound
-	}
-	return nil
-}
 
 const (
 	libraryVersionKey = "exercise_library_version"
@@ -309,6 +168,15 @@ func (s *Store) DeleteExercise(ctx context.Context, id string) error {
 
 func now() time.Time {
 	return time.Now().UTC().Truncate(time.Microsecond)
+}
+
+// tsp is stamp for a time that may be unset.
+func tsp(t *time.Time) *time.Time {
+	if t == nil {
+		return nil
+	}
+	v := stamp(*t)
+	return &v
 }
 
 func mapErr(err error) error {

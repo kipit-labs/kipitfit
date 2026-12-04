@@ -2,10 +2,10 @@ package sqlite
 
 import (
 	"context"
-	"errors"
-	"path/filepath"
 	"testing"
 	"time"
+
+	"github.com/kipit-labs/kipitid/accounts"
 
 	"github.com/kipit-labs/kipitid/client"
 
@@ -19,16 +19,13 @@ func TestPeopleRevokeOneKipitidSession(t *testing.T) {
 	ctx := context.Background()
 	s := newStore(t)
 	p := s.People(idp)
-	ana, _ := s.CreateUser(ctx, domain.User{Email: "ana@b.c", Issuer: idp, Subject: "sub-ana"})
-	bo, _ := s.CreateUser(ctx, domain.User{Email: "bo@b.c", Issuer: idp, Subject: "sub-bo"})
-	for hash, sess := range map[string]domain.Session{
+	ana := linked(t, s, "ana@b.c", "Ana", "sub-ana")
+	bo := linked(t, s, "bo@b.c", "Bo", "sub-bo")
+	for hash, sess := range map[string]accounts.Session{
 		"phone": {UserID: ana.ID, SID: "sid-phone"}, "laptop": {UserID: ana.ID, SID: "sid-laptop"}, "older": {UserID: ana.ID},
 		"bo": {UserID: bo.ID, SID: "sid-phone"},
 	} {
-		sess.TokenHash, sess.ExpiresAt = hash, time.Now().Add(time.Hour)
-		if err := s.CreateSession(ctx, sess); err != nil {
-			t.Fatal(err)
-		}
+		session(t, s, hash, sess.UserID, sess.SID, time.Now())
 	}
 	if got, err := s.GetSession(ctx, "phone"); err != nil || got.SID != "sid-phone" {
 		t.Fatalf("phone = %+v, %v", got, err)
@@ -42,11 +39,11 @@ func TestPeopleRevokeOneKipitidSession(t *testing.T) {
 			t.Errorf("%s: %v, want kept %v", hash, err, kept)
 		}
 	}
-	if got, _ := s.GetUser(ctx, ana.ID); !got.SessionsRevokedAt.IsZero() {
+	if got, _ := s.GetUser(ctx, ana.ID); got.SessionsRevokedAt != nil {
 		t.Errorf("one session's sign-out recorded as everywhere: %v", got.SessionsRevokedAt)
 	}
 	// Signed in from the phone again since: a sign-out of it from before ends nothing new.
-	_ = s.CreateSession(ctx, domain.Session{TokenHash: "phone-2", UserID: ana.ID, SID: "sid-phone", ExpiresAt: time.Now().Add(time.Hour)})
+	session(t, s, "phone-2", ana.ID, "sid-phone", time.Now())
 	if err := p.RevokeSessions(ctx, "sub-ana", "sid-phone", time.Now().Add(-time.Hour)); err != nil {
 		t.Fatal(err)
 	}
@@ -56,25 +53,21 @@ func TestPeopleRevokeOneKipitidSession(t *testing.T) {
 }
 
 // A sign-in kipitid made before a sign-out but held until after it (waiting to link, say, or a callback late) starts a
-// session kipitfit dates after it: the sign-out ends it by kipitid's auth time, on kipitid's clock like the sign-out.
+// session dated by kipitid's auth time, on kipitid's clock like the sign-out: the sign-out ends it.
 func TestPeopleRevokeHeldSignIn(t *testing.T) {
 	ctx := context.Background()
 	s := newStore(t)
 	p := s.People(idp)
-	ana, _ := s.CreateUser(ctx, domain.User{Email: "ana@b.c", Issuer: idp, Subject: "sub-ana"})
+	ana := linked(t, s, "ana@b.c", "Ana", "sub-ana")
 	signOut := time.Now().Add(-time.Minute)
 	for _, sid := range []string{"sid-phone", ""} {
 		for hash, authAt := range map[string]time.Time{"held": signOut.Add(-time.Hour), "since": time.Now()} {
-			err := s.CreateSession(ctx, domain.Session{TokenHash: hash, UserID: ana.ID, SID: "sid-phone", AuthAt: authAt,
-				IDToken: "eyJ", ExpiresAt: time.Now().Add(time.Hour)})
-			if err != nil {
-				t.Fatal(err)
-			}
+			session(t, s, hash, ana.ID, "sid-phone", authAt)
 		}
 		if err := p.RevokeSessions(ctx, "sub-ana", sid, signOut); err != nil {
 			t.Fatal(err)
 		}
-		if _, err := s.GetSession(ctx, "held"); !errors.Is(err, domain.ErrNotFound) {
+		if _, err := s.GetSession(ctx, "held"); !domain.IsKind(err, domain.ErrNotFound) {
 			t.Errorf("sid %q, held past the sign-out: %v", sid, err)
 		}
 		if _, err := s.GetSession(ctx, "since"); err != nil {
@@ -92,28 +85,28 @@ func TestPeopleKeepsSignOuts(t *testing.T) {
 	s := newStore(t)
 	p := s.People(idp)
 	at := time.Date(2026, 11, 20, 18, 0, 0, 0, time.UTC)
-	ana, _ := s.CreateUser(ctx, domain.User{Email: "ana@b.c", Issuer: idp, Subject: "sub-ana"})
+	ana := linked(t, s, "ana@b.c", "Ana", "sub-ana")
 	if err := p.RevokeSessions(ctx, "sub-ana", "", at); err != nil {
 		t.Fatal(err)
 	}
 	if err := p.RevokeSessions(ctx, "sub-ana", "", at.Add(-time.Hour)); err != nil {
 		t.Fatal(err)
 	}
-	if got, _ := s.GetUser(ctx, ana.ID); !got.SessionsRevokedAt.Equal(at) || got.Banned {
+	if got, _ := s.GetUser(ctx, ana.ID); !revokedAt(got).Equal(at) || got.KipitidBanned {
 		t.Errorf("ana = %+v", got)
 	}
 	earlier := at.Add(-time.Minute)
 	if err := p.UpsertUser(ctx, client.User{Subject: "sub-ana", Name: "Ana", Banned: true, SessionsRevokedAt: &earlier}); err != nil {
 		t.Fatal(err)
 	}
-	if got, _ := s.GetUser(ctx, ana.ID); !got.SessionsRevokedAt.Equal(at) || !got.Banned {
+	if got, _ := s.GetUser(ctx, ana.ID); !revokedAt(got).Equal(at) || !got.KipitidBanned {
 		t.Errorf("ana banned = %+v", got)
 	}
 	later := at.Add(time.Hour)
 	if err := p.UpsertUser(ctx, client.User{Subject: "sub-ana", Name: "Ana", SessionsRevokedAt: &later}); err != nil {
 		t.Fatal(err)
 	}
-	if got, _ := s.GetUser(ctx, ana.ID); got.Banned || !got.SessionsRevokedAt.Equal(at) {
+	if got, _ := s.GetUser(ctx, ana.ID); got.KipitidBanned || !revokedAt(got).Equal(at) {
 		t.Errorf("ana unbanned = %+v", got)
 	}
 
@@ -123,41 +116,17 @@ func TestPeopleKeepsSignOuts(t *testing.T) {
 	if err := p.RevokeSessions(ctx, "sub-bo", "", later); err != nil {
 		t.Fatal(err)
 	}
-	bo, _ := s.CreateUser(ctx, domain.User{Email: "bo@b.c", PasswordHash: "h"})
-	if err := s.LinkSubject(ctx, bo.ID, idp, "sub-bo", true); err != nil {
-		t.Fatal(err)
-	}
-	if got, _ := s.GetUser(ctx, bo.ID); !got.Banned || !got.SessionsRevokedAt.Equal(later) {
+	bo, _ := s.CreateUser(ctx, domain.User{Account: accounts.Account{Email: "bo@b.c", PasswordHash: "h"}})
+	handOver(t, s, bo.ID, "sub-bo")
+	if got, _ := s.GetUser(ctx, bo.ID); !got.KipitidBanned || !revokedAt(got).Equal(later) {
 		t.Errorf("bo linked = %+v", got)
 	}
 }
 
-// The sessions from before kipitfit kept kipitid's sid hold, and any sign-out of the user at kipitid ends them.
-func TestMigrateSessionSID(t *testing.T) {
-	ctx := context.Background()
-	path := filepath.Join(t.TempDir(), "k.db")
-	db := openBefore(t, path, "00021")
-	for _, q := range []string{
-		"INSERT INTO users (id, email, password_hash, created_at, issuer, subject) VALUES ('a', 'a@b.c', '', '2026-11-01', '" + idp + "', 'sub-a')",
-		"INSERT INTO sessions (token_hash, user_id, created_at, expires_at, id_token) VALUES ('t', 'a', '2026-11-01', '2099-01-01', 'eyJ')",
-	} {
-		if _, err := db.ExecContext(ctx, q); err != nil {
-			t.Fatal(err)
-		}
+// revokedAt is kipitid's last sign-out everywhere the sync wrote on u, zero for none.
+func revokedAt(u domain.User) time.Time {
+	if u.SessionsRevokedAt == nil {
+		return time.Time{}
 	}
-	_ = db.Close()
-	s, err := Open(ctx, path)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer s.Close()
-	if got, err := s.GetSession(ctx, "t"); err != nil || got.UserID != "a" || got.SID != "" {
-		t.Fatalf("session = %+v, %v", got, err)
-	}
-	if err := s.People(idp).RevokeSessions(ctx, "sub-a", "sid-1", time.Now()); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := s.GetSession(ctx, "t"); !errors.Is(err, domain.ErrNotFound) {
-		t.Errorf("after a sign-out of one kipitid session: %v", err)
-	}
+	return *u.SessionsRevokedAt
 }

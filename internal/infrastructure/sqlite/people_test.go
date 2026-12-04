@@ -7,6 +7,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/kipit-labs/kipitid/accounts"
+
 	"github.com/kipit-labs/kipitid/client"
 	"github.com/kipit-labs/kipitid/social"
 
@@ -19,7 +21,7 @@ func TestPeopleUpsert(t *testing.T) {
 	ctx := context.Background()
 	s := newStore(t)
 	p := s.People(idp)
-	ana, _ := s.CreateUser(ctx, domain.User{Email: "ana@b.c", Name: "Ana", Issuer: idp, Subject: "sub-ana"})
+	ana := linked(t, s, "ana@b.c", "Ana", "sub-ana")
 	for _, u := range []client.User{
 		{Subject: "sub-ana", Name: "Ana B", Language: "fr", Unit: "lb", Visibility: social.VisibilityPublic},
 		{Subject: "sub-bo", Name: "Bo", Unit: "kg", Visibility: social.VisibilityFriends},
@@ -36,17 +38,17 @@ func TestPeopleUpsert(t *testing.T) {
 	if got.Name != "Ana B" || got.Language != "fr" || got.Unit != domain.UnitLb || got.Visibility != social.VisibilityPublic || got.Email != "ana@b.c" {
 		t.Errorf("ana = %+v", got)
 	}
-	bo, err := s.GetUserBySubject(ctx, idp, "sub-bo")
+	bo, err := bySubject(s, "sub-bo")
 	if err != nil || bo.Name != "Bo B" || bo.Email != "" || bo.Visibility != social.VisibilityPrivate || bo.Joined() {
 		t.Errorf("bo = %+v, %v", bo, err)
 	}
-	if cy, _ := s.GetUserBySubject(ctx, idp, "sub-cy"); cy.Unit != domain.UnitKg || cy.Visibility != social.VisibilityFriends {
+	if cy, _ := bySubject(s, "sub-cy"); cy.Unit != domain.UnitKg || cy.Visibility != social.VisibilityFriends {
 		t.Errorf("cy = %+v", cy)
 	}
 	if n, _ := s.CountUsers(ctx); n != 1 {
 		t.Errorf("CountUsers = %d: only those on kipitfit count", n)
 	}
-	if us, _ := s.ListUsers(ctx); len(us) != 3 {
+	if us, _ := s.ListUsers(ctx); len(us) != 1 {
 		t.Errorf("ListUsers = %+v", us)
 	}
 
@@ -56,8 +58,11 @@ func TestPeopleUpsert(t *testing.T) {
 	if sub, err := p.Subject(ctx, bo.ID); err != nil || sub != "sub-bo" {
 		t.Errorf("Subject = %q, %v", sub, err)
 	}
-	local, _ := s.CreateUser(ctx, domain.User{Email: "local@b.c", PasswordHash: "h"})
-	other, _ := s.CreateUser(ctx, domain.User{Email: "o@b.c", Issuer: "https://other.example", Subject: "sub-o"})
+	local, _ := s.CreateUser(ctx, domain.User{Account: accounts.Account{Email: "local@b.c", PasswordHash: "h"}})
+	other := account(t, s, "o@b.c", "O")
+	if _, err := s.LinkIdentity(ctx, accounts.ExternalIdentity{UserID: other.ID, Issuer: "https://other.example", Subject: "sub-o"}); err != nil {
+		t.Fatal(err)
+	}
 	for _, id := range []string{local.ID, other.ID, "nobody"} {
 		if _, err := p.Subject(ctx, id); !errors.Is(err, social.ErrNotFound) {
 			t.Errorf("Subject(%s): %v", id, err)
@@ -96,23 +101,19 @@ func TestPeopleDeleteAndRevoke(t *testing.T) {
 	ctx := context.Background()
 	s := newStore(t)
 	p := s.People(idp)
-	ana, _ := s.CreateUser(ctx, domain.User{Email: "ana@b.c", Issuer: idp, Subject: "sub-ana"})
-	bo, _ := s.CreateUser(ctx, domain.User{Email: "bo@b.c", Issuer: idp, Subject: "sub-bo"})
+	ana := linked(t, s, "ana@b.c", "Ana", "sub-ana")
+	bo := linked(t, s, "bo@b.c", "Bo", "sub-bo")
 	if err := s.CreateFriendship(ctx, social.Friendship{RequesterID: ana.ID, AddresseeID: bo.ID, CreatedAt: time.Now()}); err != nil {
 		t.Fatal(err)
 	}
 	old := time.Now().Add(-time.Hour)
-	for hash, u := range map[string]string{"ana-1": ana.ID, "bo-1": bo.ID} {
-		_ = s.CreateSession(ctx, domain.Session{TokenHash: hash, UserID: u, ExpiresAt: time.Now().Add(time.Hour)})
-	}
-	if _, err := s.db.NewUpdate().Model((*sessionRow)(nil)).Set("created_at = ?", stamp(old)).Where("token_hash = 'ana-1'").Exec(ctx); err != nil {
-		t.Fatal(err)
-	}
-	_ = s.CreateSession(ctx, domain.Session{TokenHash: "ana-2", UserID: ana.ID, ExpiresAt: time.Now().Add(time.Hour)})
+	session(t, s, "ana-1", ana.ID, "", old)
+	session(t, s, "bo-1", bo.ID, "", old)
+	session(t, s, "ana-2", ana.ID, "", time.Now())
 	if err := p.RevokeSessions(ctx, "sub-ana", "", old.Add(time.Minute)); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := s.GetSession(ctx, "ana-1"); !errors.Is(err, domain.ErrNotFound) {
+	if _, err := s.GetSession(ctx, "ana-1"); !domain.IsKind(err, domain.ErrNotFound) {
 		t.Errorf("the session before: %v", err)
 	}
 	for _, hash := range []string{"ana-2", "bo-1"} {
@@ -127,7 +128,7 @@ func TestPeopleDeleteAndRevoke(t *testing.T) {
 	if err := p.DeleteUser(ctx, "sub-bo"); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := s.GetUser(ctx, bo.ID); !errors.Is(err, domain.ErrNotFound) {
+	if _, err := s.GetUser(ctx, bo.ID); !domain.IsKind(err, domain.ErrNotFound) {
 		t.Errorf("bo: %v", err)
 	}
 	if cs, _ := s.ListConnections(ctx, ana.ID); len(cs) != 0 {
@@ -160,9 +161,9 @@ func TestJoinUser(t *testing.T) {
 	s := newStore(t)
 	p := s.People(idp)
 	_ = p.UpsertUser(ctx, client.User{Subject: "sub-bo", Name: "Bo"})
-	bo, _ := s.GetUserBySubject(ctx, idp, "sub-bo")
-	_, _ = s.CreateUser(ctx, domain.User{Email: "taken@b.c", PasswordHash: "h"})
-	if err := s.JoinUser(ctx, bo.ID, "taken@b.c"); !errors.Is(err, domain.ErrConflict) {
+	bo, _ := bySubject(s, "sub-bo")
+	_, _ = s.CreateUser(ctx, domain.User{Account: accounts.Account{Email: "taken@b.c", PasswordHash: "h"}})
+	if err := s.JoinUser(ctx, bo.ID, "taken@b.c"); !domain.IsKind(err, domain.ErrConflict) {
 		t.Errorf("a taken email: %v", err)
 	}
 	if err := s.JoinUser(ctx, bo.ID, "bo@b.c"); err != nil {
@@ -171,10 +172,10 @@ func TestJoinUser(t *testing.T) {
 	if got, _ := s.GetUser(ctx, bo.ID); got.Email != "bo@b.c" || !got.Joined() {
 		t.Errorf("bo = %+v", got)
 	}
-	if err := s.JoinUser(ctx, bo.ID, "bo2@b.c"); !errors.Is(err, domain.ErrConflict) {
+	if err := s.JoinUser(ctx, bo.ID, "bo2@b.c"); !domain.IsKind(err, domain.ErrConflict) {
 		t.Errorf("joined twice: %v", err)
 	}
-	if err := s.JoinUser(ctx, "nobody", "x@b.c"); !errors.Is(err, domain.ErrNotFound) {
+	if err := s.JoinUser(ctx, "nobody", "x@b.c"); !domain.IsKind(err, domain.ErrNotFound) {
 		t.Errorf("no one: %v", err)
 	}
 }
@@ -185,8 +186,11 @@ func TestLeaveUser(t *testing.T) {
 	ctx := context.Background()
 	s := newStore(t)
 	p := s.People(idp)
-	ana, _ := s.CreateUser(ctx, domain.User{Email: "ana@b.c", Name: "Ana", Issuer: idp, Subject: "sub-ana", IsAdmin: true, Unit: domain.UnitLb,
-		Visibility: social.VisibilityPublic, Plates: &domain.Plates{BarG: 20000, PlatesG: []int{20000}}})
+	ana, _ := s.CreateUser(ctx, domain.User{Account: accounts.Account{Email: "ana@b.c", Name: "Ana", Groups: []string{accounts.GroupAdmin}},
+		Unit: domain.UnitLb, Visibility: social.VisibilityPublic, Plates: &domain.Plates{BarG: 20000, PlatesG: []int{20000}}})
+	if _, err := s.LinkIdentity(ctx, accounts.ExternalIdentity{UserID: ana.ID, Issuer: idp, Subject: "sub-ana"}); err != nil {
+		t.Fatal(err)
+	}
 	_ = p.UpsertUser(ctx, client.User{Subject: "sub-bo", Name: "Bo"})
 	_ = p.UpsertUser(ctx, client.User{Subject: "sub-cy", Name: "Cy"})
 	bo, _ := p.UserID(ctx, "sub-bo")
@@ -196,23 +200,23 @@ func TestLeaveUser(t *testing.T) {
 	_ = s.AcceptFriendship(ctx, ana.ID, bo, at.Add(time.Hour))
 	_ = s.CreateFriendship(ctx, social.Friendship{RequesterID: cy, AddresseeID: ana.ID, CreatedAt: at})
 	// A friend made here and never linked: kipitid doesn't know them, the friendship goes with the account.
-	lo, _ := s.CreateUser(ctx, domain.User{Email: "lo@b.c", Name: "Lo", PasswordHash: "h"})
+	lo, _ := s.CreateUser(ctx, domain.User{Account: accounts.Account{Email: "lo@b.c", Name: "Lo", PasswordHash: "h"}})
 	_ = s.CreateFriendship(ctx, social.Friendship{RequesterID: lo.ID, AddresseeID: ana.ID, CreatedAt: at})
 	w := workoutOf(t, s)(ana.ID, "")
-	_ = s.CreateSession(ctx, domain.Session{TokenHash: "ana", UserID: ana.ID, ExpiresAt: time.Now().Add(time.Hour)})
+	session(t, s, "ana", ana.ID, "", time.Now())
 
 	if err := s.LeaveUser(ctx, ana.ID); err != nil {
 		t.Fatal(err)
 	}
 	got, err := s.GetUser(ctx, ana.ID)
-	if err != nil || got.Joined() || got.IsAdmin || got.Plates != nil || got.Name != "Ana" || got.Unit != domain.UnitLb ||
-		got.Visibility != social.VisibilityPublic || got.Subject != "sub-ana" {
+	if err != nil || got.Joined() || got.IsAdmin() || got.Plates != nil || got.Name != "Ana" || got.Unit != domain.UnitLb ||
+		got.Visibility != social.VisibilityPublic {
 		t.Errorf("ana = %+v, %v", got, err)
 	}
-	if _, err := s.FindWorkout(ctx, w); !errors.Is(err, domain.ErrNotFound) {
+	if _, err := s.FindWorkout(ctx, w); !domain.IsKind(err, domain.ErrNotFound) {
 		t.Errorf("her workout: %v", err)
 	}
-	if _, err := s.GetSession(ctx, "ana"); !errors.Is(err, domain.ErrNotFound) {
+	if _, err := s.GetSession(ctx, "ana"); !domain.IsKind(err, domain.ErrNotFound) {
 		t.Errorf("her session: %v", err)
 	}
 	if f, err := s.GetFriendship(ctx, ana.ID, bo); err != nil || !f.Accepted || f.RequesterID != ana.ID || !f.CreatedAt.Equal(at) {
@@ -224,25 +228,23 @@ func TestLeaveUser(t *testing.T) {
 	if f, err := s.GetFriendship(ctx, ana.ID, lo.ID); err == nil {
 		t.Errorf("lo's request = %+v", f)
 	}
-	if id, _ := p.UserID(ctx, "sub-ana"); id != ana.ID {
-		t.Errorf("her subject is %q's", id)
+	if i, err := s.GetIdentity(ctx, idp, "sub-ana"); err != nil || i.UserID != ana.ID {
+		t.Errorf("her identity = %+v, %v", i, err)
 	}
-	if err := s.LeaveUser(ctx, "nobody"); !errors.Is(err, domain.ErrNotFound) {
+	if err := s.LeaveUser(ctx, "nobody"); !domain.IsKind(err, domain.ErrNotFound) {
 		t.Errorf("no one: %v", err)
 	}
 }
 
 // Linking takes the place of the person kipitid's sync made for the subject; undone, the account is its own again.
 // Dropping the credentials is a step of its own, once kipitid took the account's friendships.
-func TestLinkSubjectOverPerson(t *testing.T) {
+func TestHandOverPerson(t *testing.T) {
 	ctx := context.Background()
 	s := newStore(t)
 	p := s.People(idp)
 	_ = p.UpsertUser(ctx, client.User{Subject: "sub-ana", Name: "Ana"})
-	ana, _ := s.CreateUser(ctx, domain.User{Email: "ana@b.c", PasswordHash: "h"})
-	if err := s.LinkSubject(ctx, ana.ID, idp, "sub-ana", true); err != nil {
-		t.Fatal(err)
-	}
+	ana, _ := s.CreateUser(ctx, domain.User{Account: accounts.Account{Email: "ana@b.c", PasswordHash: "h"}})
+	handOver(t, s, ana.ID, "sub-ana")
 	if id, _ := p.UserID(ctx, "sub-ana"); id != ana.ID {
 		t.Errorf("sub-ana is %q's", id)
 	}
@@ -276,7 +278,7 @@ func TestNotJoinedConnections(t *testing.T) {
 
 // Linking moves the friendships of the person the sync made onto the account, in the same transaction: where the
 // account has its own with the same person, accepted wins over pending.
-func TestLinkSubjectMovesFriendships(t *testing.T) {
+func TestHandOverMovesFriendships(t *testing.T) {
 	ctx := context.Background()
 	s := newStore(t)
 	p := s.People(idp)
@@ -295,15 +297,13 @@ func TestLinkSubjectMovesFriendships(t *testing.T) {
 			_ = s.AcceptFriendship(ctx, from, to, at.Add(time.Hour))
 		}
 	}
-	ana, _ := s.CreateUser(ctx, domain.User{Email: "ana@b.c", PasswordHash: "h"})
+	ana, _ := s.CreateUser(ctx, domain.User{Account: accounts.Account{Email: "ana@b.c", PasswordHash: "h"}})
 	befriend(person, bo, true)  // kipitid's only
 	befriend(cy, person, true)  // accepted at kipitid, pending here: accepted wins
 	befriend(ana.ID, cy, false) //
 	befriend(person, di, false) // pending at kipitid, accepted here: accepted stays
 	befriend(di, ana.ID, true)  //
-	if err := s.LinkSubject(ctx, ana.ID, idp, "sub-ana", true); err != nil {
-		t.Fatal(err)
-	}
+	handOver(t, s, ana.ID, "sub-ana")
 	for other, want := range map[string]social.Friendship{
 		bo: {RequesterID: ana.ID, AddresseeID: bo, Accepted: true},
 		cy: {RequesterID: cy, AddresseeID: ana.ID, Accepted: true},
@@ -314,33 +314,31 @@ func TestLinkSubjectMovesFriendships(t *testing.T) {
 			t.Errorf("with %s: %+v, %v", other, f, err)
 		}
 	}
-	if _, err := s.GetUser(ctx, person); !errors.Is(err, domain.ErrNotFound) {
+	if _, err := s.GetUser(ctx, person); !domain.IsKind(err, domain.ErrNotFound) {
 		t.Errorf("the person: %v", err)
 	}
 }
 
 // A link takes kipitid's profile, the person's the sync made, and owes kipitid the account's friendships until it's
 // settled; the sync writes kipitid's profile meanwhile too.
-func TestLinkTakesKipitidProfile(t *testing.T) {
+func TestHandOverTakesKipitidProfile(t *testing.T) {
 	ctx := context.Background()
 	s := newStore(t)
 	p := s.People(idp)
 	if err := p.UpsertUser(ctx, client.User{Subject: "sub-ana", Name: "Ana K", Language: "en", Unit: "lb", Visibility: social.VisibilityPublic}); err != nil {
 		t.Fatal(err)
 	}
-	ana, _ := s.CreateUser(ctx, domain.User{Email: "ana@b.c", Name: "Ana", Language: "fr", PasswordHash: "h",
+	ana, _ := s.CreateUser(ctx, domain.User{Account: accounts.Account{Email: "ana@b.c", Name: "Ana", Language: "fr", PasswordHash: "h"},
 		Visibility: social.VisibilityPrivate})
-	bo, _ := s.CreateUser(ctx, domain.User{Email: "bo@b.c", Name: "Bo", PasswordHash: "h", Visibility: social.VisibilityPrivate})
+	bo, _ := s.CreateUser(ctx, domain.User{Account: accounts.Account{Email: "bo@b.c", Name: "Bo", PasswordHash: "h"}, Visibility: social.VisibilityPrivate})
 	for id, subject := range map[string]string{ana.ID: "sub-ana", bo.ID: "sub-bo"} {
-		if err := s.LinkSubject(ctx, id, idp, subject, true); err != nil {
-			t.Fatal(err)
-		}
+		handOver(t, s, id, subject)
 	}
 	got, _ := s.GetUser(ctx, ana.ID)
 	if !got.LinkOwed || got.Name != "Ana K" || got.Language != "en" || got.Unit != domain.UnitLb || got.Visibility != social.VisibilityPublic {
 		t.Errorf("ana linked = %+v", got)
 	}
-	if owed, err := s.OwedLinks(ctx, idp); err != nil || len(owed) != 2 {
+	if owed, err := s.OwedLinks(ctx); err != nil || len(owed) != 2 {
 		t.Errorf("owed = %+v, %v", owed, err)
 	}
 
@@ -357,31 +355,26 @@ func TestLinkTakesKipitidProfile(t *testing.T) {
 	if got, _ := s.GetUser(ctx, bo.ID); got.LinkOwed {
 		t.Errorf("bo settled = %+v", got)
 	}
-	if owed, _ := s.OwedLinks(ctx, idp); len(owed) != 1 || owed[0].ID != ana.ID {
+	if owed, _ := s.OwedLinks(ctx); !slices.Equal(owed, []string{ana.ID}) {
 		t.Errorf("owed = %+v", owed)
-	}
-	if owed, _ := s.OwedLinks(ctx, "https://other.example"); len(owed) != 0 {
-		t.Errorf("owed elsewhere = %+v", owed)
 	}
 }
 
 // kipitid's visibility becomes the account's once linked: the workouts that followed the account's keep it only
 // when kipitid's is wider, or not known yet, so the link shows them to no one new; same or narrower, they keep
-// following it. Another provider leaves the profile here: they follow it. Their own on a workout stays.
-func TestLinkKeepsWorkoutVisibility(t *testing.T) {
+// following it. Their own on a workout stays.
+func TestHandOverKeepsWorkoutVisibility(t *testing.T) {
 	ctx := context.Background()
 	friends, private, public := social.VisibilityFriends, social.VisibilityPrivate, social.VisibilityPublic
 	for _, tc := range []struct {
-		name    string
-		kipitid bool
-		theirs  social.Visibility // "": no person yet
-		want    social.Visibility // the followed workout's after the link
+		name   string
+		theirs social.Visibility // "": no person yet
+		want   social.Visibility // the followed workout's after the link
 	}{
-		{"wider at kipitid", true, public, friends},
-		{"same at kipitid", true, friends, ""},
-		{"narrower at kipitid", true, private, ""},
-		{"not known yet", true, "", friends},
-		{"another provider", false, "", ""},
+		{"wider at kipitid", public, friends},
+		{"same at kipitid", friends, ""},
+		{"narrower at kipitid", private, ""},
+		{"not known yet", "", friends},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			s := newStore(t)
@@ -391,11 +384,9 @@ func TestLinkKeepsWorkoutVisibility(t *testing.T) {
 					t.Fatal(err)
 				}
 			}
-			ana, _ := s.CreateUser(ctx, domain.User{Email: "ana@b.c", Name: "Ana", PasswordHash: "h", Visibility: friends})
+			ana, _ := s.CreateUser(ctx, domain.User{Account: accounts.Account{Email: "ana@b.c", Name: "Ana", PasswordHash: "h"}, Visibility: friends})
 			followed, own := workout(ana.ID, ""), workout(ana.ID, public)
-			if err := s.LinkSubject(ctx, ana.ID, idp, "sub-ana", tc.kipitid); err != nil {
-				t.Fatal(err)
-			}
+			handOver(t, s, ana.ID, "sub-ana")
 			for id, want := range map[string]social.Visibility{followed: tc.want, own: public} {
 				if w, err := s.GetWorkout(ctx, ana.ID, id); err != nil || w.Visibility != want {
 					t.Errorf("%s: %q, %v; want %q", id, w.Visibility, err, want)
@@ -413,8 +404,9 @@ func TestSyncKeepsOwedWorkoutVisibility(t *testing.T) {
 	p := s.People(idp)
 	workout := workoutOf(t, s)
 	user := func(name string, v social.Visibility) string {
-		u, _ := s.CreateUser(ctx, domain.User{Email: name + "@b.c", Name: name, PasswordHash: "h", Visibility: v})
-		if err := s.LinkSubject(ctx, u.ID, idp, "sub-"+name, false); err != nil {
+		u, _ := s.CreateUser(ctx, domain.User{Account: accounts.Account{Email: name + "@b.c", Name: name, PasswordHash: "h"}, Visibility: v})
+		// Linked before kipitfit knew kipitid: owed, the workouts left to follow the account.
+		if _, err := s.LinkOwedIdentity(ctx, accounts.ExternalIdentity{UserID: u.ID, Issuer: idp, Subject: "sub-" + name}); err != nil {
 			t.Fatal(err)
 		}
 		return u.ID
@@ -436,5 +428,22 @@ func TestSyncKeepsOwedWorkoutVisibility(t *testing.T) {
 	}
 	if u, _ := s.GetUser(ctx, ana); u.Visibility != social.VisibilityFriends {
 		t.Errorf("ana = %+v", u)
+	}
+}
+
+// bySubject is the user kipitid's subject at idp is.
+func bySubject(s *Store, subject string) (domain.User, error) {
+	id, err := s.People(idp).UserID(context.Background(), subject)
+	if err != nil {
+		return domain.User{}, err
+	}
+	return s.GetUser(context.Background(), id)
+}
+
+// handOver links account id to subject at idp, as a sign-in at kipitid with the account's own password does.
+func handOver(t *testing.T, s *Store, id, subject string) {
+	t.Helper()
+	if err := s.HandOver(context.Background(), accounts.ExternalIdentity{UserID: id, Issuer: idp, Subject: subject}); err != nil {
+		t.Fatal(err)
 	}
 }

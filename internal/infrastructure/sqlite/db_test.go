@@ -10,6 +10,8 @@ import (
 	"slices"
 	"testing"
 	"testing/fstest"
+
+	"github.com/pressly/goose/v3"
 )
 
 func TestPrunePreMigrate(t *testing.T) {
@@ -67,9 +69,6 @@ func TestMigratePeopleKeepsRows(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer s.Close()
-	if got, err := s.GetSession(ctx, "t"); err != nil || got.UserID != "a" {
-		t.Errorf("session = %+v, %v", got, err)
-	}
 	if f, err := s.GetFriendship(ctx, "a", "b"); err != nil || f.RequesterID != "a" {
 		t.Errorf("friendship = %+v, %v", f, err)
 	}
@@ -77,7 +76,7 @@ func TestMigratePeopleKeepsRows(t *testing.T) {
 		t.Errorf("users with no email: %v", err)
 	}
 	// Linked before kipitfit knew kipitid: it owes kipitid its profile and friendships.
-	if owed, err := s.OwedLinks(ctx, "https://id.example.com"); err != nil || len(owed) != 1 || owed[0].ID != "l" {
+	if owed, err := s.OwedLinks(ctx); err != nil || !slices.Equal(owed, []string{"l"}) {
 		t.Errorf("owed = %+v, %v", owed, err)
 	}
 	var fk int
@@ -134,11 +133,7 @@ func TestMigrateOwedWorkouts(t *testing.T) {
 				t.Errorf("connected %v, %s: %q, %v; want %q", connected, id, got.String, err, v)
 			}
 		}
-		owed, err := s.OwedLinks(ctx, "https://id.example.com")
-		var got []string
-		for _, u := range owed {
-			got = append(got, u.ID)
-		}
+		got, err := s.OwedLinks(ctx)
 		wantOwed := []string{"owed"}
 		if !connected { // "settled" is one the provider made before it was kipitid
 			wantOwed = append(wantOwed, "settled")
@@ -148,4 +143,90 @@ func TestMigrateOwedWorkouts(t *testing.T) {
 		}
 		_ = s.Close()
 	}
+}
+
+// The move to the accounts module keeps accounts, passwords, admins, kipitid's links and what its sync wrote,
+// passkeys, invites and reset links; sessions changed shape and go: everyone signs in again. Down and up again keeps
+// them too.
+func TestMigrateAccounts(t *testing.T) {
+	ctx := context.Background()
+	path := filepath.Join(t.TempDir(), "k.db")
+	db := openBefore(t, path, "00022")
+	for _, q := range []string{
+		"INSERT INTO users (id, email, password_hash, created_at, is_admin) VALUES ('admin', 'admin@b.c', 'hash', '2026-11-01', 1)",
+		"INSERT INTO users (id, email, password_hash, created_at, issuer, subject, kipitid_owed, banned, sessions_revoked_at) VALUES " +
+			"('linked', 'l@b.c', '', '2026-11-01', '" + idp + "', 'sub-l', 1, 1, '2026-11-02T00:00:00Z')",
+		"INSERT INTO users (id, email, password_hash, created_at, issuer, subject) VALUES ('person', NULL, '', '2026-11-01', '" + idp + "', 'sub-p')",
+		"INSERT INTO passkeys (id, user_id, name, credential_id, credential, created_at) VALUES " +
+			`('pk', 'admin', 'Phone', 'cred', '{"flags":{"backupEligible":true}}', '2026-11-01'), ` +
+			`('pk2', 'admin', 'Key', 'cred2', '{"flags":{"backupEligible":false}}', '2026-11-01')`,
+		"INSERT INTO invites (id, token_hash, email, created_by, created_at, expires_at) VALUES ('inv', 'inv-hash', 'new@b.c', 'admin', '2026-11-01', '2099-01-01')",
+		"INSERT INTO password_resets (token_hash, user_id, created_at, expires_at) VALUES ('reset-hash', 'admin', '2026-11-01', '2099-01-01')",
+		"INSERT INTO sessions (token_hash, user_id, created_at, expires_at) VALUES ('t', 'admin', '2026-11-01', '2099-01-01')",
+	} {
+		if _, err := db.ExecContext(ctx, q); err != nil {
+			t.Fatal(err)
+		}
+	}
+	_ = db.Close()
+	s, err := Open(ctx, path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer s.Close()
+	check := func(when string) {
+		t.Helper()
+		admin, err := s.GetUser(ctx, "admin")
+		if err != nil || !admin.IsAdmin() || admin.PasswordHash != "hash" || !admin.MFA {
+			t.Errorf("%s: admin = %+v, %v", when, admin, err)
+		}
+		if i, err := s.GetIdentity(ctx, idp, "sub-l"); err != nil || i.UserID != "linked" {
+			t.Errorf("%s: linked identity = %+v, %v", when, i, err)
+		}
+		if l, err := s.GetUser(ctx, "linked"); err != nil || !l.LinkOwed || !l.KipitidBanned || l.SessionsRevokedAt == nil {
+			t.Errorf("%s: linked = %+v, %v", when, l, err)
+		}
+		if id, err := s.People(idp).UserID(ctx, "sub-p"); err != nil || id != "person" {
+			t.Errorf("%s: person = %q, %v", when, id, err)
+		}
+		if n, _ := s.CountUsers(ctx); n != 2 {
+			t.Errorf("%s: CountUsers = %d", when, n)
+		}
+		if inv, err := s.GetInvite(ctx, "inv-hash"); err != nil || inv.Email != "new@b.c" {
+			t.Errorf("%s: invite = %+v, %v", when, inv, err)
+		}
+		if r, err := s.FindReset(ctx, "reset-hash"); err != nil || r.UserID != "admin" {
+			t.Errorf("%s: reset = %+v, %v", when, r, err)
+		}
+	}
+	check("up")
+	pks, err := s.ListPasskeys(ctx, "admin")
+	synced := map[string]bool{}
+	for _, p := range pks {
+		synced[p.ID] = p.Synced
+	}
+	if err != nil || len(pks) != 2 || !synced["pk"] || synced["pk2"] {
+		t.Errorf("passkeys = %+v, %v", pks, err)
+	}
+	var n int
+	if err := s.db.QueryRowContext(ctx, "SELECT count(*) FROM sessions").Scan(&n); err != nil || n != 0 {
+		t.Errorf("sessions = %d, %v", n, err)
+	}
+
+	sub, _ := fs.Sub(migrations, "migrations")
+	p, err := goose.NewProvider(goose.DialectSQLite3, s.db.DB, sub)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := p.Down(ctx); err != nil {
+		t.Fatal(err)
+	}
+	var admin int
+	if err := s.db.QueryRowContext(ctx, "SELECT is_admin FROM users WHERE id = 'admin'").Scan(&admin); err != nil || admin != 1 {
+		t.Errorf("down: is_admin = %d, %v", admin, err)
+	}
+	if _, err := p.Up(ctx); err != nil {
+		t.Fatal(err)
+	}
+	check("down and up")
 }

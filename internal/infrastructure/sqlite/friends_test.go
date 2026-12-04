@@ -2,10 +2,11 @@ package sqlite
 
 import (
 	"context"
-	"errors"
 	"slices"
 	"testing"
 	"time"
+
+	"github.com/kipit-labs/kipitid/accounts"
 
 	"github.com/kipit-labs/kipitid/social"
 	"github.com/kipit-labs/kipitid/social/socialtest"
@@ -26,7 +27,7 @@ func TestSocialRepo(t *testing.T) {
 // returning its id.
 func personOf(t *testing.T, s *Store) func(string, social.Visibility) string {
 	return func(name string, v social.Visibility) string {
-		u, err := s.CreateUser(context.Background(), domain.User{Email: ids.New() + "@b.c", Name: name, PasswordHash: "h", Visibility: v})
+		u, err := s.CreateUser(context.Background(), domain.User{Account: accounts.Account{Email: ids.New() + "@b.c", Name: name, PasswordHash: "h"}, Visibility: v})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -111,7 +112,7 @@ func TestVisibilityCases(t *testing.T) {
 func TestWorkoutVisibility(t *testing.T) {
 	ctx := context.Background()
 	s := newStore(t)
-	ana, _ := s.CreateUser(ctx, domain.User{Email: "ana@b.c", PasswordHash: "h"})
+	ana, _ := s.CreateUser(ctx, domain.User{Account: accounts.Account{Email: "ana@b.c", PasswordHash: "h"}})
 	if ana.Visibility != social.VisibilityFriends {
 		t.Fatalf("default visibility %q", ana.Visibility)
 	}
@@ -147,7 +148,7 @@ func TestWorkoutVisibility(t *testing.T) {
 		t.Errorf("friends see %v", got)
 	}
 	ana.Visibility = social.VisibilityPrivate
-	if err := s.UpdateUser(ctx, ana); err != nil {
+	if err := s.UpdateProfile(ctx, ana); err != nil {
 		t.Fatal(err)
 	}
 	if got := titles(social.VisibilityFriends, social.VisibilityPublic); len(got) != 1 {
@@ -163,7 +164,7 @@ func TestWorkoutVisibility(t *testing.T) {
 	if w, _ := s.FindWorkout(ctx, follows); w.Visibility != "" {
 		t.Errorf("following the profile read back as %q", w.Visibility)
 	}
-	if _, err := s.FindWorkout(ctx, "nope"); !errors.Is(err, domain.ErrNotFound) {
+	if _, err := s.FindWorkout(ctx, "nope"); !domain.IsKind(err, domain.ErrNotFound) {
 		t.Errorf("find unknown: %v", err)
 	}
 }
@@ -173,10 +174,10 @@ func TestWorkoutVisibility(t *testing.T) {
 func TestFeed(t *testing.T) {
 	ctx := context.Background()
 	s := newStore(t)
-	me, _ := s.CreateUser(ctx, domain.User{Email: "me@b.c", PasswordHash: "h"})
-	ana, _ := s.CreateUser(ctx, domain.User{Email: "ana@b.c", PasswordHash: "h"})
-	bo, _ := s.CreateUser(ctx, domain.User{Email: "bo@b.c", PasswordHash: "h"})
-	cy, _ := s.CreateUser(ctx, domain.User{Email: "cy@b.c", PasswordHash: "h", Visibility: social.VisibilityPublic})
+	me, _ := s.CreateUser(ctx, domain.User{Account: accounts.Account{Email: "me@b.c", PasswordHash: "h"}})
+	ana, _ := s.CreateUser(ctx, domain.User{Account: accounts.Account{Email: "ana@b.c", PasswordHash: "h"}})
+	bo, _ := s.CreateUser(ctx, domain.User{Account: accounts.Account{Email: "bo@b.c", PasswordHash: "h"}})
+	cy, _ := s.CreateUser(ctx, domain.User{Account: accounts.Account{Email: "cy@b.c", PasswordHash: "h"}, Visibility: social.VisibilityPublic})
 	for _, u := range []domain.User{ana, bo} {
 		if err := s.CreateFriendship(ctx, social.Friendship{RequesterID: u.ID, AddresseeID: me.ID, CreatedAt: time.Now()}); err != nil {
 			t.Fatal(err)

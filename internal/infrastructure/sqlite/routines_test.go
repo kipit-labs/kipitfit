@@ -2,8 +2,9 @@ package sqlite
 
 import (
 	"context"
-	"errors"
 	"testing"
+
+	"github.com/kipit-labs/kipitid/accounts"
 
 	"github.com/kipit-labs/kipitfit/internal/domain"
 )
@@ -13,8 +14,8 @@ func ptr[T any](v T) *T { return &v }
 func TestRoutines(t *testing.T) {
 	ctx := context.Background()
 	s := newStore(t)
-	a, _ := s.CreateUser(ctx, domain.User{Email: "a@b.c", PasswordHash: "h"})
-	b, _ := s.CreateUser(ctx, domain.User{Email: "b@b.c", PasswordHash: "h"})
+	a, _ := s.CreateUser(ctx, domain.User{Account: accounts.Account{Email: "a@b.c", PasswordHash: "h"}})
+	b, _ := s.CreateUser(ctx, domain.User{Account: accounts.Account{Email: "b@b.c", PasswordHash: "h"}})
 	if _, err := s.SyncLibrary(ctx, "v1", []domain.Exercise{libraryRow("bench", "Bench Press"), libraryRow("row", "Row")}); err != nil {
 		t.Fatal(err)
 	}
@@ -65,19 +66,19 @@ func TestRoutines(t *testing.T) {
 	}
 
 	// Someone else's: not found, and untouched.
-	if _, err := s.GetRoutine(ctx, b.ID, r.ID); !errors.Is(err, domain.ErrNotFound) {
+	if _, err := s.GetRoutine(ctx, b.ID, r.ID); !domain.IsKind(err, domain.ErrNotFound) {
 		t.Errorf("b gets a's routine: %v", err)
 	}
-	if _, err := s.UpdateRoutine(ctx, domain.Routine{ID: r.ID, UserID: b.ID, Name: "x"}); !errors.Is(err, domain.ErrNotFound) {
+	if _, err := s.UpdateRoutine(ctx, domain.Routine{ID: r.ID, UserID: b.ID, Name: "x"}); !domain.IsKind(err, domain.ErrNotFound) {
 		t.Errorf("b updates a's routine: %v", err)
 	}
-	if err := s.DeleteRoutine(ctx, b.ID, r.ID); !errors.Is(err, domain.ErrNotFound) {
+	if err := s.DeleteRoutine(ctx, b.ID, r.ID); !domain.IsKind(err, domain.ErrNotFound) {
 		t.Errorf("b deletes a's routine: %v", err)
 	}
-	if err := s.RenameFolder(ctx, domain.Folder{ID: push.ID, UserID: b.ID, Name: "x"}); !errors.Is(err, domain.ErrNotFound) {
+	if err := s.RenameFolder(ctx, domain.Folder{ID: push.ID, UserID: b.ID, Name: "x"}); !domain.IsKind(err, domain.ErrNotFound) {
 		t.Errorf("b renames a's folder: %v", err)
 	}
-	if err := s.Reorder(ctx, b.ID, nil, []string{r.ID}); !errors.Is(err, domain.ErrNotFound) {
+	if err := s.Reorder(ctx, b.ID, nil, []string{r.ID}); !domain.IsKind(err, domain.ErrNotFound) {
 		t.Errorf("b reorders a's routine: %v", err)
 	}
 	if got, _ := s.ListRoutines(ctx, b.ID); len(got) != 0 {
@@ -104,7 +105,7 @@ func TestRoutines(t *testing.T) {
 	if err := s.DeleteRoutine(ctx, a.ID, r.ID); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := s.GetRoutine(ctx, a.ID, r.ID); !errors.Is(err, domain.ErrNotFound) {
+	if _, err := s.GetRoutine(ctx, a.ID, r.ID); !domain.IsKind(err, domain.ErrNotFound) {
 		t.Errorf("deleted routine: %v", err)
 	}
 }
@@ -112,7 +113,7 @@ func TestRoutines(t *testing.T) {
 func TestDeleteUsedExerciseArchives(t *testing.T) {
 	ctx := context.Background()
 	s := newStore(t)
-	a, _ := s.CreateUser(ctx, domain.User{Email: "a@b.c", PasswordHash: "h"})
+	a, _ := s.CreateUser(ctx, domain.User{Account: accounts.Account{Email: "a@b.c", PasswordHash: "h"}})
 	mine := domain.Exercise{OwnerID: a.ID, Name: "Landmine Press", Kind: domain.KindWeightReps, Category: "strength",
 		Equipment: "barbell", PrimaryMuscles: []string{"shoulders"}}
 	used, _ := s.CreateExercise(ctx, mine)
@@ -145,7 +146,7 @@ func TestDeleteUsedExerciseArchives(t *testing.T) {
 	if err := s.DeleteExercise(ctx, used.ID); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := s.GetExercise(ctx, used.ID); !errors.Is(err, domain.ErrNotFound) {
+	if _, err := s.GetExercise(ctx, used.ID); !domain.IsKind(err, domain.ErrNotFound) {
 		t.Errorf("unused archived exercise after delete: %v", err)
 	}
 }
