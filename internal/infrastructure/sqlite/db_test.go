@@ -163,6 +163,11 @@ func TestMigrateAccounts(t *testing.T) {
 		"INSERT INTO invites (id, token_hash, email, created_by, created_at, expires_at) VALUES ('inv', 'inv-hash', 'new@b.c', 'admin', '2026-11-01', '2099-01-01')",
 		"INSERT INTO password_resets (token_hash, user_id, created_at, expires_at) VALUES ('reset-hash', 'admin', '2026-11-01', '2099-01-01')",
 		"INSERT INTO sessions (token_hash, user_id, created_at, expires_at) VALUES ('t', 'admin', '2026-11-01', '2099-01-01')",
+		"INSERT INTO workouts (id, user_id, title, started_at, ended_at, volume_g, created_at, updated_at) VALUES " +
+			"('w', 'linked', 'Push', '2026-11-01', '2026-11-01', 0, '2026-11-01', '2026-11-01')",
+		"INSERT INTO friendships (user_a, user_b, requested_by, created_at) VALUES ('admin', 'linked', 'admin', '2026-11-01')",
+		"INSERT INTO push_subscriptions (id, user_id, name, endpoint, p256dh, auth, created_at) VALUES " +
+			"('ps', 'admin', 'Phone', 'https://push.example/1', 'k', 'a', '2026-11-01')",
 	} {
 		if _, err := db.ExecContext(ctx, q); err != nil {
 			t.Fatal(err)
@@ -174,6 +179,16 @@ func TestMigrateAccounts(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer s.Close()
+	// kept checks a workout, a friendship and a push subscription stayed their people's, at any version.
+	kept := func(when string) {
+		t.Helper()
+		var w, f, ps string
+		err := s.db.QueryRowContext(ctx, "SELECT (SELECT user_id FROM workouts WHERE id = 'w'), "+
+			"(SELECT user_a || ' ' || user_b FROM friendships), (SELECT user_id FROM push_subscriptions WHERE id = 'ps')").Scan(&w, &f, &ps)
+		if err != nil || w != "linked" || f != "admin linked" || ps != "admin" {
+			t.Errorf("%s: workout %q, friendship %q, push subscription %q, %v", when, w, f, ps, err)
+		}
+	}
 	check := func(when string) {
 		t.Helper()
 		admin, err := s.GetUser(ctx, "admin")
@@ -198,6 +213,7 @@ func TestMigrateAccounts(t *testing.T) {
 		if r, err := s.FindReset(ctx, "reset-hash"); err != nil || r.UserID != "admin" {
 			t.Errorf("%s: reset = %+v, %v", when, r, err)
 		}
+		kept(when)
 	}
 	check("up")
 	pks, err := s.ListPasskeys(ctx, "admin")
@@ -225,6 +241,13 @@ func TestMigrateAccounts(t *testing.T) {
 	if err := s.db.QueryRowContext(ctx, "SELECT is_admin FROM users WHERE id = 'admin'").Scan(&admin); err != nil || admin != 1 {
 		t.Errorf("down: is_admin = %d, %v", admin, err)
 	}
+	for id, sub := range map[string]string{"linked": "sub-l", "person": "sub-p"} {
+		var iss, got string
+		if err := s.db.QueryRowContext(ctx, "SELECT issuer, subject FROM users WHERE id = ?", id).Scan(&iss, &got); err != nil || iss != idp || got != sub {
+			t.Errorf("down: %s at %q as %q, %v", id, iss, got, err)
+		}
+	}
+	kept("down")
 	if _, err := p.Up(ctx); err != nil {
 		t.Fatal(err)
 	}
