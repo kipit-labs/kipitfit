@@ -9,13 +9,14 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/kipit-labs/kipitid/accounts"
+	"github.com/kipit-labs/kipitid/accounts/accountshttp"
 	"github.com/kipit-labs/kipitid/client"
 	"github.com/kipit-labs/kipitid/social"
 	"github.com/kipit-labs/kipitid/social/socialhttp"
 
 	"github.com/kipit-labs/kipitfit/internal/config"
 	"github.com/kipit-labs/kipitfit/internal/domain"
-	"github.com/kipit-labs/kipitfit/internal/usecase/auth"
 	"github.com/kipit-labs/kipitfit/internal/usecase/exercises"
 	"github.com/kipit-labs/kipitfit/internal/usecase/exports"
 	"github.com/kipit-labs/kipitfit/internal/usecase/imports"
@@ -24,16 +25,19 @@ import (
 	"github.com/kipit-labs/kipitfit/internal/usecase/push"
 	"github.com/kipit-labs/kipitfit/internal/usecase/records"
 	"github.com/kipit-labs/kipitfit/internal/usecase/routines"
+	"github.com/kipit-labs/kipitfit/internal/usecase/users"
 	"github.com/kipit-labs/kipitfit/internal/usecase/workouts"
 )
 
-// Codes the API itself answers with, next to domain.Codes and social.Codes;
+// Codes the API itself answers with, next to domain.Codes, accounts.Codes, accountshttp.Codes and social.Codes;
 // each needs a translation under errors.<code> in web/src/locales.
-var apiCodes = []string{"cross_origin", "too_many_attempts", "invalid_body", "not_found", "conflict", "invalid", "internal", "file_too_large"}
+var apiCodes = []string{"file_too_large"}
 
 // Services are the use cases the API serves.
 type Services struct {
-	Auth         *auth.Service
+	// Accounts is the accounts module's service; Users kipitfit's own of the accounts.
+	Accounts     *accounts.Service[domain.User]
+	Users        *users.Service
 	Exercises    *exercises.Service
 	Exports      *exports.Service
 	Imports      *imports.Service
@@ -49,13 +53,17 @@ type Services struct {
 	Workouts     *workouts.Service
 	// Poke is kipitid's poke, when connected to it: nil otherwise.
 	Poke http.HandlerFunc
+	// Kipitid is whether the provider is kipitid: its account page then links back here.
+	Kipitid bool
 }
 
 // workoutItem is the route kudos and comments hang off.
 const workoutItem = "/api/workouts/{id}"
 
 type API struct {
-	auth         *auth.Service
+	accounts     *accounts.Service[domain.User]
+	acc          *accountshttp.Server[domain.User]
+	users        *users.Service
 	exercises    *exercises.Service
 	exports      *exports.Service
 	imports      *imports.Service
@@ -67,58 +75,27 @@ type API struct {
 	workouts     *workouts.Service
 	cfg          config.Config
 	log          *slog.Logger
-	limiter      *failLimiter
-	mailIPs      *failLimiter   // reset emails asked for, per IP
-	mailTo       *failLimiter   // and per address
-	linkTo       *failLimiter   // wrong answers at the link step, per account (the held email)
+	limiter      *failLimiter   // forged sign-in callbacks, per IP
 	oidc         *client.Client // nil: no provider
+	kipitid      bool
 	handler      http.Handler
 }
 
 func New(s Services, cfg config.Config, log *slog.Logger) *API {
-	a := &API{auth: s.Auth, exercises: s.Exercises, exports: s.Exports, imports: s.Imports, library: s.Library, measurements: s.Measurements, push: s.Push, records: s.Records, routines: s.Routines,
-		workouts: s.Workouts, cfg: cfg, log: log, limiter: newFailLimiter(10, 15*time.Minute),
-		mailIPs: newFailLimiter(30, time.Hour), mailTo: newFailLimiter(3, time.Hour), linkTo: newFailLimiter(5, 15*time.Minute)}
+	a := &API{users: s.Users, exercises: s.Exercises, exports: s.Exports, imports: s.Imports, library: s.Library,
+		measurements: s.Measurements, push: s.Push, records: s.Records, routines: s.Routines, workouts: s.Workouts, cfg: cfg,
+		log: log, limiter: newFailLimiter(10, 15*time.Minute), kipitid: s.Kipitid}
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /api/health", func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusNoContent) })
-	mux.HandleFunc("GET /api/auth/state", a.authState)
-	mux.HandleFunc("POST /api/auth/setup", a.setup)
-	mux.HandleFunc("POST /api/auth/login", a.login)
-	mux.HandleFunc("POST /api/auth/passkey/begin", a.beginPasskeyLogin)
-	mux.HandleFunc("POST /api/auth/passkey/finish", a.finishPasskeyLogin)
-	mux.HandleFunc("POST /api/auth/forgot", a.forgotPassword)
-	mux.HandleFunc("POST /api/auth/reset", a.resetPassword)
-	mux.HandleFunc("POST /api/auth/register", a.register)
-	mux.HandleFunc("POST /api/auth/logout", a.logout)
 	if cfg.OIDCIssuer != "" {
 		a.oidc = newOIDC(a)
 		mux.HandleFunc("GET "+client.StartPath, a.oidc.Start)
 		mux.HandleFunc("GET "+client.CallbackPath, a.oidcCallback)
-		mux.HandleFunc("GET "+client.LinkPath, a.pendingLink)
-		mux.HandleFunc("POST "+client.LinkPath, a.linkAccount)
-		mux.HandleFunc("DELETE "+client.LinkPath, a.cancelLink)
-		mux.HandleFunc("POST "+client.LinkPath+"/passkey/begin", a.beginPasskeyLink)
-		mux.HandleFunc("POST "+client.LinkPath+"/passkey", a.passkeyLink)
 	}
 	if s.Poke != nil {
 		mux.HandleFunc("POST "+client.PokePath, s.Poke)
 	}
-	mux.HandleFunc("POST /api/invites/accept", a.acceptInvite)
-	mux.HandleFunc("GET /api/me", a.me)
-	mux.HandleFunc("PATCH /api/me", a.updateMe)
-	mux.HandleFunc("DELETE /api/me", a.deleteMe)
-	mux.HandleFunc("GET /api/sessions", a.sessions)
-	mux.HandleFunc("DELETE /api/sessions/{id}", a.signOutSession)
-	mux.HandleFunc("DELETE /api/sessions", a.signOutOthers)
-	mux.HandleFunc("GET /api/passkeys", a.passkeys)
-	mux.HandleFunc("POST /api/passkeys/begin", a.beginPasskey)
-	mux.HandleFunc("POST /api/passkeys", a.addPasskey)
-	mux.HandleFunc("DELETE /api/passkeys/{id}", a.deletePasskey)
-	mux.HandleFunc("GET /api/admin/invites", a.listInvites)
-	mux.HandleFunc("POST /api/admin/invites", a.createInvite)
-	mux.HandleFunc("DELETE /api/admin/invites/{id}", a.deleteInvite)
-	mux.HandleFunc("GET /api/admin/users", a.members)
-	mux.HandleFunc("PUT /api/admin/users/{id}/admin", a.makeAdmin)
+	a.mountAccounts(mux, s.Accounts, s.Users)
 	mux.HandleFunc("GET /api/exercises", a.listExercises)
 	mux.HandleFunc("POST /api/exercises", a.createExercise)
 	mux.HandleFunc("GET /api/exercises/{id}", a.getExercise)
@@ -150,7 +127,7 @@ func New(s Services, cfg config.Config, log *slog.Logger) *API {
 	mux.HandleFunc("GET /api/export.json", a.exportJSON)
 	mux.HandleFunc("GET /api/users/{id}/workouts", a.userWorkouts)
 	so := socialhttp.Options{WriteError: func(w http.ResponseWriter, _ *http.Request, err error) { a.fail(w, err) }, CurrentUser: func(r *http.Request) (string, bool) {
-		u := user(r)
+		u := a.user(r)
 		return u.ID, u.ID != ""
 	}}
 	socialhttp.Mount(mux, s.Social, so)
@@ -167,25 +144,13 @@ func New(s Services, cfg config.Config, log *slog.Logger) *API {
 	mux.HandleFunc("GET /api/media/{key...}", a.media)
 	mux.HandleFunc("GET /api/library", a.libraryInfo)
 	mux.HandleFunc("/api/", func(w http.ResponseWriter, _ *http.Request) {
-		writeError(w, http.StatusNotFound, "not_found", "no such endpoint", nil)
+		writeError(w, http.StatusNotFound, accountshttp.CodeNotFound, "no such endpoint", nil)
 	})
-	a.handler = a.protect(mux)
+	a.handler = a.signOutAtProvider(a.acc.Protect(mux))
 	return a
 }
 
 func (a *API) ServeHTTP(w http.ResponseWriter, r *http.Request) { a.handler.ServeHTTP(w, r) }
-
-type userKey struct{}
-
-// user is the signed-in user protect put on the request.
-func user(r *http.Request) domain.User {
-	u, _ := r.Context().Value(userKey{}).(domain.User)
-	return u
-}
-
-func withUser(ctx context.Context, u domain.User) context.Context {
-	return context.WithValue(ctx, userKey{}, u)
-}
 
 func (a *API) fail(w http.ResponseWriter, err error) {
 	var ce *domain.Error
@@ -195,14 +160,14 @@ func (a *API) fail(w http.ResponseWriter, err error) {
 		writeError(w, status(ce.Kind), ce.Code, ce.Msg, ce.Params)
 	case errors.As(err, &se):
 		writeError(w, status(se.Kind), se.Code, se.Msg, se.Params)
-	case errors.Is(err, domain.ErrUnauthorized): // the social rules' own, for a signed-out write
-		writeError(w, http.StatusUnauthorized, auth.ErrSignedOut.Code, auth.ErrSignedOut.Msg, nil)
-	case errors.Is(err, domain.ErrInvalid):
-		writeError(w, http.StatusBadRequest, "invalid", err.Error(), nil)
-	case errors.Is(err, domain.ErrNotFound):
-		writeError(w, http.StatusNotFound, "not_found", "not found", nil)
-	case errors.Is(err, domain.ErrConflict):
-		writeError(w, http.StatusConflict, "conflict", "already exists", nil)
+	case domain.IsKind(err, domain.ErrUnauthorized): // the social rules' own, for a signed-out write
+		writeError(w, http.StatusUnauthorized, accounts.ErrSignedOut.Code, accounts.ErrSignedOut.Msg, nil)
+	case domain.IsKind(err, domain.ErrInvalid):
+		writeError(w, http.StatusBadRequest, accountshttp.CodeInvalid, err.Error(), nil)
+	case domain.IsKind(err, domain.ErrNotFound):
+		writeError(w, http.StatusNotFound, accountshttp.CodeNotFound, "not found", nil)
+	case domain.IsKind(err, domain.ErrConflict):
+		writeError(w, http.StatusConflict, accountshttp.CodeConflict, "already exists", nil)
 	case errors.As(err, new(*client.Error)), errors.As(err, new(*client.APIError)):
 		// kipitid down, or refusing a friend action: try again.
 		a.log.Warn("kipitid didn't take a change", "err", err)
@@ -213,19 +178,24 @@ func (a *API) fail(w http.ResponseWriter, err error) {
 		w.WriteHeader(499)
 	default:
 		a.log.Error("request failed", "err", err)
-		writeError(w, http.StatusInternalServerError, "internal", "internal error", nil)
+		writeError(w, http.StatusInternalServerError, accountshttp.CodeInternal, "internal error", nil)
 	}
 }
 
+// status is the HTTP status of a coded error's kind, kipitfit's or a shared module's.
 func status(kind error) int {
 	switch {
-	case errors.Is(kind, domain.ErrUnauthorized):
+	case domain.IsKind(kind, domain.ErrUnauthorized):
 		return http.StatusUnauthorized
-	case errors.Is(kind, domain.ErrForbidden):
+	case domain.IsKind(kind, domain.ErrForbidden):
 		return http.StatusForbidden
-	case errors.Is(kind, domain.ErrConflict):
+	case domain.IsKind(kind, domain.ErrNotFound):
+		return http.StatusNotFound
+	case domain.IsKind(kind, domain.ErrConflict):
 		return http.StatusConflict
-	case errors.Is(kind, domain.ErrUnavailable):
+	case domain.IsKind(kind, domain.ErrLimited):
+		return http.StatusTooManyRequests
+	case domain.IsKind(kind, domain.ErrUnavailable):
 		return http.StatusServiceUnavailable
 	default:
 		return http.StatusBadRequest
@@ -236,7 +206,7 @@ func decode(w http.ResponseWriter, r *http.Request, v any) bool {
 	dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<20))
 	dec.DisallowUnknownFields()
 	if err := dec.Decode(v); err != nil {
-		writeError(w, http.StatusBadRequest, "invalid_body", "invalid JSON body: "+err.Error(), nil)
+		writeError(w, http.StatusBadRequest, accountshttp.CodeInvalidBody, "invalid JSON body: "+err.Error(), nil)
 		return false
 	}
 	return true

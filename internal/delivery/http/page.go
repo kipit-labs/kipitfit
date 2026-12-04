@@ -2,7 +2,6 @@ package http
 
 import (
 	"bytes"
-	"errors"
 	"fmt"
 	"html"
 	"net/http"
@@ -19,7 +18,7 @@ func (a *API) WorkoutPage(index []byte) http.Handler {
 		id := r.PathValue("id")
 		c, err := a.workouts.Card(r.Context(), id)
 		if err != nil {
-			if !errors.Is(err, domain.ErrNotFound) {
+			if !domain.IsKind(err, domain.ErrNotFound) {
 				a.log.Error("workout card", "err", err)
 			}
 			_, _ = w.Write(index)
