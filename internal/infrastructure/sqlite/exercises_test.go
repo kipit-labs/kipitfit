@@ -2,8 +2,9 @@ package sqlite
 
 import (
 	"context"
-	"errors"
 	"testing"
+
+	"github.com/kipit-labs/kipitid/accounts"
 
 	"github.com/kipit-labs/kipitfit/internal/domain"
 )
@@ -53,8 +54,8 @@ func TestSyncLibrary(t *testing.T) {
 func TestCustomExercises(t *testing.T) {
 	ctx := context.Background()
 	s := newStore(t)
-	a, _ := s.CreateUser(ctx, domain.User{Email: "a@b.c", PasswordHash: "h"})
-	b, _ := s.CreateUser(ctx, domain.User{Email: "b@b.c", PasswordHash: "h"})
+	a, _ := s.CreateUser(ctx, domain.User{Account: accounts.Account{Email: "a@b.c", PasswordHash: "h"}})
+	b, _ := s.CreateUser(ctx, domain.User{Account: accounts.Account{Email: "b@b.c", PasswordHash: "h"}})
 	if _, err := s.SyncLibrary(ctx, "v1", []domain.Exercise{libraryRow("bench", "Bench Press")}); err != nil {
 		t.Fatal(err)
 	}
@@ -65,7 +66,7 @@ func TestCustomExercises(t *testing.T) {
 		t.Fatalf("create = %+v, %v", e, err)
 	}
 	mine.Name = "landmine PRESS"
-	if _, err := s.CreateExercise(ctx, mine); !errors.Is(err, domain.ErrConflict) {
+	if _, err := s.CreateExercise(ctx, mine); !domain.IsKind(err, domain.ErrConflict) {
 		t.Errorf("same name, other case: err = %v", err)
 	}
 	mine.OwnerID = b.ID
@@ -98,10 +99,10 @@ func TestCustomExercises(t *testing.T) {
 	if err := s.DeleteExercise(ctx, e.ID); err != nil {
 		t.Fatal(err)
 	}
-	if err := s.DeleteExercise(ctx, e.ID); !errors.Is(err, domain.ErrNotFound) {
+	if err := s.DeleteExercise(ctx, e.ID); !domain.IsKind(err, domain.ErrNotFound) {
 		t.Errorf("second delete: %v", err)
 	}
-	if _, err := s.UpdateExercise(ctx, e); !errors.Is(err, domain.ErrNotFound) {
+	if _, err := s.UpdateExercise(ctx, e); !domain.IsKind(err, domain.ErrNotFound) {
 		t.Errorf("update deleted: %v", err)
 	}
 }

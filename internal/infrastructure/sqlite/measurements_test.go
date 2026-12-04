@@ -2,9 +2,10 @@ package sqlite
 
 import (
 	"context"
-	"errors"
 	"testing"
 	"time"
+
+	"github.com/kipit-labs/kipitid/accounts"
 
 	"github.com/kipit-labs/kipitfit/internal/domain"
 )
@@ -13,8 +14,8 @@ import (
 func TestMeasurements(t *testing.T) {
 	ctx := context.Background()
 	s := newStore(t)
-	ana, _ := s.CreateUser(ctx, domain.User{Email: "ana@b.c", Name: "Ana", PasswordHash: "h"})
-	bo, _ := s.CreateUser(ctx, domain.User{Email: "bo@b.c", Name: "Bo", PasswordHash: "h"})
+	ana, _ := s.CreateUser(ctx, domain.User{Account: accounts.Account{Email: "ana@b.c", Name: "Ana", PasswordHash: "h"}})
+	bo, _ := s.CreateUser(ctx, domain.User{Account: accounts.Account{Email: "bo@b.c", Name: "Bo", PasswordHash: "h"}})
 	day := time.Date(2026, 11, 20, 8, 0, 0, 0, time.FixedZone("CET", 3600))
 
 	late, err := s.CreateMeasurement(ctx, domain.Measurement{UserID: ana.ID, Kind: domain.MeasureWeight, Value: 80_500, MeasuredAt: day.AddDate(0, 0, 1)})
@@ -38,7 +39,7 @@ func TestMeasurements(t *testing.T) {
 	if err := s.DeleteMeasurement(ctx, late.ID); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := s.GetMeasurement(ctx, late.ID); !errors.Is(err, domain.ErrNotFound) {
+	if _, err := s.GetMeasurement(ctx, late.ID); !domain.IsKind(err, domain.ErrNotFound) {
 		t.Errorf("deleted: %v", err)
 	}
 	if _, err := s.CreateMeasurement(ctx, domain.Measurement{UserID: ana.ID, Kind: domain.MeasureWeight, Value: 0, MeasuredAt: day}); err == nil {

@@ -1,8 +1,10 @@
 package sqlite
 
 import (
+	"strings"
 	"time"
 
+	"github.com/kipit-labs/kipitid/accounts"
 	"github.com/kipit-labs/kipitid/social"
 	"github.com/uptrace/bun"
 
@@ -14,55 +16,82 @@ import (
 type userRow struct {
 	bun.BaseModel `bun:"table:users,alias:u"`
 
-	ID           string `bun:"id,pk"`
-	Email        string `bun:"email,nullzero"` // NULL for a person of kipitid not on kipitfit yet
-	Name         string
-	PasswordHash string
-	Subject      string `bun:"subject,nullzero"`
-	Issuer       string `bun:"issuer,nullzero"`
-	IsAdmin      bool
-	Language     string
-	Unit         domain.Unit
-	Visibility   social.Visibility
-	Plates       *domain.Plates    `bun:"plates,type:json"`
-	PushMuted    []domain.PushKind `bun:"push_muted,type:json"`
-	CreatedAt    time.Time
-	KipitidOwed  bool
-	// SessionsRevokedAt and Banned are kipitid's, for the sign-ins it made before them.
-	SessionsRevokedAt time.Time `bun:"sessions_revoked_at,nullzero"`
-	Banned            bool
+	ID              string `bun:"id,pk"`
+	Email           string `bun:"email,nullzero"` // NULL for a person of kipitid not on kipitfit yet
+	EmailVerifiedAt *time.Time
+	Name            string
+	Username        string `bun:",nullzero"`
+	PasswordHash    string
+	Language        string
+	Unit            domain.Unit
+	Visibility      social.Visibility
+	Plates          *domain.Plates    `bun:"plates,type:json"`
+	PushMuted       []domain.PushKind `bun:"push_muted,type:json"`
+	BannedAt        *time.Time
+	BanReason       string
+	CreatedAt       time.Time
+	TOTPSecret      string `bun:"totp_secret"`
+	LinkOwed        bool   `bun:"link_owed"`
+	// SessionsRevokedAt and KipitidBanned are kipitid's, for the sign-ins it made before them.
+	SessionsRevokedAt *time.Time
+	KipitidBanned     bool
+	MFA               bool       `bun:"mfa,scanonly"`
+	LastSignInAt      *time.Time `bun:"last_sign_in_at,scanonly"`
+	Groups            []groupRow `bun:"rel:has-many,join:id=user_id"`
+}
+
+type groupRow struct {
+	bun.BaseModel `bun:"table:user_groups,alias:g"`
+
+	UserID string `bun:"user_id,pk"`
+	Name   string `bun:"name,pk"`
 }
 
 func newUserRow(u domain.User) userRow {
-	return userRow{ID: u.ID, Email: u.Email, Name: u.Name, PasswordHash: u.PasswordHash, Subject: u.Subject, Issuer: u.Issuer, IsAdmin: u.IsAdmin,
-		Language: u.Language, Unit: u.Unit, Visibility: u.Visibility, Plates: u.Plates, PushMuted: u.PushMuted, CreatedAt: u.CreatedAt, KipitidOwed: u.LinkOwed,
-		SessionsRevokedAt: u.SessionsRevokedAt, Banned: u.Banned}
+	return userRow{ID: u.ID, Email: u.Email, EmailVerifiedAt: tsp(u.EmailVerifiedAt), Name: u.Name, Username: u.Username,
+		PasswordHash: u.PasswordHash, Language: u.Language, Unit: u.Unit, Visibility: u.Visibility, Plates: u.Plates,
+		PushMuted: u.PushMuted, BannedAt: tsp(u.BannedAt), BanReason: u.BanReason, CreatedAt: u.CreatedAt, TOTPSecret: u.TOTPSecret,
+		LinkOwed: u.LinkOwed, SessionsRevokedAt: tsp(u.SessionsRevokedAt), KipitidBanned: u.KipitidBanned}
 }
 
+// domain lists groups as an empty list rather than nil, for the JSON.
 func (r userRow) domain() domain.User {
-	return domain.User{ID: r.ID, Email: r.Email, Name: r.Name, PasswordHash: r.PasswordHash, Subject: r.Subject, Issuer: r.Issuer, IsAdmin: r.IsAdmin,
-		Language: r.Language, Unit: r.Unit, Visibility: r.Visibility, Plates: r.Plates, PushMuted: r.PushMuted, CreatedAt: r.CreatedAt, LinkOwed: r.KipitidOwed,
-		SessionsRevokedAt: r.SessionsRevokedAt, Banned: r.Banned}
+	groups := make([]string, len(r.Groups))
+	for i, g := range r.Groups {
+		groups[i] = g.Name
+	}
+	return domain.User{Account: accounts.Account{ID: r.ID, Email: r.Email, EmailVerifiedAt: r.EmailVerifiedAt, Name: r.Name,
+		Username: r.Username, PasswordHash: r.PasswordHash, Groups: groups, Language: r.Language, BannedAt: r.BannedAt,
+		BanReason: r.BanReason, CreatedAt: r.CreatedAt, TOTPSecret: r.TOTPSecret, MFA: r.MFA, LastSignInAt: r.LastSignInAt,
+		LinkOwed: r.LinkOwed},
+		Unit: r.Unit, Visibility: r.Visibility, Plates: r.Plates, PushMuted: r.PushMuted, SessionsRevokedAt: r.SessionsRevokedAt,
+		KipitidBanned: r.KipitidBanned}
 }
 
 type sessionRow struct {
 	bun.BaseModel `bun:"table:sessions,alias:session"`
 
-	TokenHash  string `bun:"token_hash,pk"`
+	ID         string `bun:"id,pk"`
+	TokenHash  string
 	UserID     string
-	CreatedAt  time.Time
-	ExpiresAt  time.Time
 	UserAgent  string
-	LastSeenAt bun.NullTime
-	IDToken    string
-	SID        string `bun:"sid"`
-	AuthAt     bun.NullTime
-	Admin      bool
+	IP         string `bun:"ip"`
+	CreatedAt  time.Time
+	LastUsedAt time.Time
+	ExpiresAt  time.Time
+	// AMR is space-separated.
+	AMR         string `bun:"amr"`
+	MFAAt       *time.Time
+	ConfirmedAt *time.Time
+	IDToken     string `bun:"id_token"`
+	SID         string `bun:"sid"`
+	Admin       bool
 }
 
-func (r sessionRow) domain() domain.Session {
-	return domain.Session{TokenHash: r.TokenHash, UserID: r.UserID, CreatedAt: r.CreatedAt, ExpiresAt: r.ExpiresAt, UserAgent: r.UserAgent,
-		LastSeenAt: r.LastSeenAt.Time, IDToken: r.IDToken, SID: r.SID, AuthAt: r.AuthAt.Time, Admin: r.Admin}
+func (r sessionRow) domain() accounts.Session {
+	return accounts.Session{ID: r.ID, TokenHash: r.TokenHash, UserID: r.UserID, UserAgent: r.UserAgent, IP: r.IP,
+		CreatedAt: r.CreatedAt, LastUsedAt: r.LastUsedAt, ExpiresAt: r.ExpiresAt, AMR: strings.Fields(r.AMR), MFAAt: r.MFAAt,
+		ConfirmedAt: r.ConfirmedAt, IDToken: r.IDToken, SID: r.SID, Admin: r.Admin}
 }
 
 type inviteRow struct {
@@ -75,11 +104,88 @@ type inviteRow struct {
 	CreatedAt time.Time
 	ExpiresAt time.Time
 	UsedAt    *time.Time
+	Emailed   bool
+	OpenedAt  *time.Time
 }
 
-func (r inviteRow) domain() domain.Invite {
-	return domain.Invite{ID: r.ID, TokenHash: r.TokenHash, Email: r.Email, CreatedBy: r.CreatedBy,
-		CreatedAt: r.CreatedAt, ExpiresAt: r.ExpiresAt, UsedAt: r.UsedAt}
+func (r inviteRow) domain() accounts.Invite {
+	return accounts.Invite{ID: r.ID, TokenHash: r.TokenHash, Email: r.Email, CreatedBy: r.CreatedBy,
+		CreatedAt: r.CreatedAt, ExpiresAt: r.ExpiresAt, UsedAt: r.UsedAt, Emailed: r.Emailed}
+}
+
+type resetRow struct {
+	bun.BaseModel `bun:"table:password_resets,alias:reset"`
+
+	TokenHash string `bun:"token_hash,pk"`
+	UserID    string
+	CreatedAt time.Time
+	ExpiresAt time.Time
+	Recovery  bool
+}
+
+func (r resetRow) domain() accounts.PasswordReset {
+	return accounts.PasswordReset{TokenHash: r.TokenHash, UserID: r.UserID, CreatedAt: r.CreatedAt, ExpiresAt: r.ExpiresAt, Recovery: r.Recovery}
+}
+
+type auditRow struct {
+	bun.BaseModel `bun:"table:audit_events,alias:audit"`
+
+	ID        string `bun:"id,pk"`
+	At        time.Time
+	Kind      accounts.AuditKind
+	Email     string
+	Actor     string
+	IP        string `bun:"ip"`
+	Net       string
+	UserAgent string
+	Detail    string
+}
+
+func (r auditRow) domain() accounts.AuditEvent {
+	return accounts.AuditEvent{ID: r.ID, At: r.At, Kind: r.Kind, Email: r.Email, Actor: r.Actor, IP: r.IP,
+		UserAgent: r.UserAgent, Detail: r.Detail}
+}
+
+type passkeyRow struct {
+	bun.BaseModel `bun:"table:passkeys,alias:passkey"`
+
+	ID           string `bun:"id,pk"`
+	UserID       string
+	Name         string
+	CredentialID string
+	Credential   string
+	Synced       bool
+	CreatedAt    time.Time
+	LastUsedAt   *time.Time
+}
+
+func (r passkeyRow) domain() accounts.Passkey {
+	return accounts.Passkey{ID: r.ID, UserID: r.UserID, Name: r.Name, CredentialID: r.CredentialID,
+		Credential: []byte(r.Credential), Synced: r.Synced, CreatedAt: r.CreatedAt, LastUsedAt: r.LastUsedAt}
+}
+
+type recoveryRow struct {
+	bun.BaseModel `bun:"table:recovery_codes,alias:recovery"`
+
+	UserID   string `bun:"user_id,pk"`
+	CodeHash string `bun:"code_hash,pk"`
+}
+
+type identityRow struct {
+	bun.BaseModel `bun:"table:identities,alias:identity"`
+
+	ID         string `bun:"id,pk"`
+	UserID     string
+	Issuer     string
+	Subject    string
+	Email      string
+	CreatedAt  time.Time
+	LastUsedAt *time.Time
+}
+
+func (r identityRow) domain() accounts.ExternalIdentity {
+	return accounts.ExternalIdentity{ID: r.ID, UserID: r.UserID, Issuer: r.Issuer, Subject: r.Subject, Email: r.Email,
+		CreatedAt: r.CreatedAt, LastUsedAt: r.LastUsedAt}
 }
 
 type exerciseRow struct {

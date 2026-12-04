@@ -2,9 +2,10 @@ package sqlite
 
 import (
 	"context"
-	"errors"
 	"testing"
 	"time"
+
+	"github.com/kipit-labs/kipitid/accounts"
 
 	"github.com/kipit-labs/kipitid/social"
 
@@ -15,8 +16,8 @@ import (
 func TestWorkouts(t *testing.T) {
 	ctx := context.Background()
 	s := newStore(t)
-	a, _ := s.CreateUser(ctx, domain.User{Email: "a@b.c", PasswordHash: "h"})
-	b, _ := s.CreateUser(ctx, domain.User{Email: "b@b.c", PasswordHash: "h"})
+	a, _ := s.CreateUser(ctx, domain.User{Account: accounts.Account{Email: "a@b.c", PasswordHash: "h"}})
+	b, _ := s.CreateUser(ctx, domain.User{Account: accounts.Account{Email: "b@b.c", PasswordHash: "h"}})
 	if _, err := s.SyncLibrary(ctx, "v1", []domain.Exercise{libraryRow("bench", "Bench Press"), libraryRow("row", "Row")}); err != nil {
 		t.Fatal(err)
 	}
@@ -49,10 +50,10 @@ func TestWorkouts(t *testing.T) {
 		t.Fatalf("after a retry: %d workouts", len(ws))
 	}
 	// Someone else's id is not found, and stays theirs.
-	if _, err := s.PutWorkout(ctx, domain.Workout{ID: first, UserID: b.ID, Title: "x", StartedAt: start, EndedAt: start}); !errors.Is(err, domain.ErrNotFound) {
+	if _, err := s.PutWorkout(ctx, domain.Workout{ID: first, UserID: b.ID, Title: "x", StartedAt: start, EndedAt: start}); !domain.IsKind(err, domain.ErrNotFound) {
 		t.Errorf("b puts a's workout: %v", err)
 	}
-	if _, err := s.GetWorkout(ctx, b.ID, first); !errors.Is(err, domain.ErrNotFound) {
+	if _, err := s.GetWorkout(ctx, b.ID, first); !domain.IsKind(err, domain.ErrNotFound) {
 		t.Errorf("b gets a's workout: %v", err)
 	}
 
@@ -112,7 +113,7 @@ func TestWorkouts(t *testing.T) {
 		t.Errorf("exercise used by a workout after delete = %+v, %v", e, err)
 	}
 
-	if err := s.DeleteWorkout(ctx, b.ID, first); !errors.Is(err, domain.ErrNotFound) {
+	if err := s.DeleteWorkout(ctx, b.ID, first); !domain.IsKind(err, domain.ErrNotFound) {
 		t.Errorf("b deletes a's workout: %v", err)
 	}
 	if err := s.DeleteWorkout(ctx, a.ID, first); err != nil {
@@ -131,7 +132,7 @@ func TestWorkouts(t *testing.T) {
 func TestPreviousSetsOfARepeatedExercise(t *testing.T) {
 	ctx := context.Background()
 	s := newStore(t)
-	a, _ := s.CreateUser(ctx, domain.User{Email: "a@b.c", PasswordHash: "h"})
+	a, _ := s.CreateUser(ctx, domain.User{Account: accounts.Account{Email: "a@b.c", PasswordHash: "h"}})
 	if _, err := s.SyncLibrary(ctx, "v1", []domain.Exercise{libraryRow("bench", "Bench Press"), libraryRow("row", "Row")}); err != nil {
 		t.Fatal(err)
 	}

@@ -2,9 +2,10 @@ package sqlite
 
 import (
 	"context"
-	"errors"
 	"testing"
 	"time"
+
+	"github.com/kipit-labs/kipitid/accounts"
 
 	"github.com/kipit-labs/kipitfit/internal/domain"
 	"github.com/kipit-labs/kipitfit/internal/ids"
@@ -15,8 +16,8 @@ import (
 func TestReplaceLibrary(t *testing.T) {
 	ctx := context.Background()
 	s := newStore(t)
-	me, _ := s.CreateUser(ctx, domain.User{Email: "a@b.c", PasswordHash: "h"})
-	if _, err := s.LibraryPack(ctx); !errors.Is(err, domain.ErrNotFound) {
+	me, _ := s.CreateUser(ctx, domain.User{Account: accounts.Account{Email: "a@b.c", PasswordHash: "h"}})
+	if _, err := s.LibraryPack(ctx); !domain.IsKind(err, domain.ErrNotFound) {
 		t.Fatalf("pack of the built-in library: %v", err)
 	}
 	if _, err := s.SyncLibrary(ctx, "v1", []domain.Exercise{libraryRow("dead", "Deadlift"), libraryRow("situp", "Sit-Up"),

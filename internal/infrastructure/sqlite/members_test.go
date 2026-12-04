@@ -2,10 +2,11 @@ package sqlite
 
 import (
 	"context"
-	"errors"
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/kipit-labs/kipitid/accounts"
 
 	"github.com/kipit-labs/kipitid/social"
 
@@ -13,34 +14,12 @@ import (
 	"github.com/kipit-labs/kipitfit/internal/ids"
 )
 
-func TestMembers(t *testing.T) {
-	ctx := context.Background()
-	s := newStore(t)
-	admin, _ := s.CreateUser(ctx, domain.User{Email: "admin@b.c", Name: "Zed", PasswordHash: "h", IsAdmin: true})
-	bo, _ := s.CreateUser(ctx, domain.User{Email: "bo@b.c", Name: "bo", PasswordHash: "h"})
-	al, _ := s.CreateUser(ctx, domain.User{Email: "al@b.c", Name: "Al", PasswordHash: "h"})
-
-	us, err := s.ListUsers(ctx)
-	if err != nil || len(us) != 3 || us[0].ID != al.ID || us[1].ID != bo.ID || us[2].ID != admin.ID {
-		t.Fatalf("by name, any case: %+v, %v", us, err)
-	}
-	if err := s.SetAdmin(ctx, bo.ID, true); err != nil {
-		t.Fatal(err)
-	}
-	if got, _ := s.GetUser(ctx, bo.ID); !got.IsAdmin {
-		t.Error("bo isn't admin")
-	}
-	if err := s.SetAdmin(ctx, "nope", true); !errors.Is(err, domain.ErrNotFound) {
-		t.Errorf("unknown user: %v", err)
-	}
-}
-
 // Deleting an account takes everything of it, in every table, and nothing of anyone else's.
 func TestDeleteUser(t *testing.T) {
 	ctx := context.Background()
 	s := newStore(t)
-	ana, _ := s.CreateUser(ctx, domain.User{Email: "ana@b.c", Name: "Ana", PasswordHash: "h", IsAdmin: true})
-	bo, _ := s.CreateUser(ctx, domain.User{Email: "bo@b.c", Name: "Bo", PasswordHash: "h"})
+	ana, _ := s.CreateUser(ctx, domain.User{Account: accounts.Account{Email: "ana@b.c", Name: "Ana", PasswordHash: "h", Groups: []string{accounts.GroupAdmin}}})
+	bo, _ := s.CreateUser(ctx, domain.User{Account: accounts.Account{Email: "bo@b.c", Name: "Bo", PasswordHash: "h"}})
 	if _, err := s.SyncLibrary(ctx, "v1", []domain.Exercise{libraryRow("bench", "Bench Press")}); err != nil {
 		t.Fatal(err)
 	}
@@ -73,9 +52,7 @@ func TestDeleteUser(t *testing.T) {
 		if err := s.SaveImportMappings(ctx, u.ID, map[string]string{"Sled Push": sled.ID}); err != nil {
 			t.Fatal(err)
 		}
-		if err := s.CreateSession(ctx, domain.Session{TokenHash: "t-" + u.ID, UserID: u.ID, ExpiresAt: at.Add(24 * time.Hour * 365)}); err != nil {
-			t.Fatal(err)
-		}
+		session(t, s, "t-"+u.ID, u.ID, "", at)
 		return w, sled
 	}
 	anaW, _ := both(ana)
@@ -91,17 +68,17 @@ func TestDeleteUser(t *testing.T) {
 	if _, err := s.CreateComment(ctx, social.Comment{ItemID: boW.ID, Author: social.Person{ID: ana.ID}, Body: "you too", CreatedAt: at}); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := s.CreateInvite(ctx, domain.Invite{TokenHash: "inv", Email: "cy@b.c", CreatedBy: bo.ID, ExpiresAt: at.Add(time.Hour * 24 * 365)}); err != nil {
+	if _, err := s.CreateInvite(ctx, accounts.Invite{ID: "inv", TokenHash: "inv", Email: "cy@b.c", CreatedBy: bo.ID, ExpiresAt: at.Add(time.Hour * 24 * 365)}); err != nil {
 		t.Fatal(err)
 	}
 
 	if err := s.DeleteUser(ctx, bo.ID); err != nil {
 		t.Fatal(err)
 	}
-	if err := s.DeleteUser(ctx, bo.ID); !errors.Is(err, domain.ErrNotFound) {
+	if err := s.DeleteUser(ctx, bo.ID); !domain.IsKind(err, domain.ErrNotFound) {
 		t.Errorf("deleted twice: %v", err)
 	}
-	if _, err := s.GetUser(ctx, bo.ID); !errors.Is(err, domain.ErrNotFound) {
+	if _, err := s.GetUser(ctx, bo.ID); !domain.IsKind(err, domain.ErrNotFound) {
 		t.Error("Bo is still there")
 	}
 	// Every row of Bo's, in every table that has a user, is gone.
@@ -122,7 +99,7 @@ func TestDeleteUser(t *testing.T) {
 			t.Errorf("%s: %d left, %v", q, n, err)
 		}
 	}
-	if _, err := s.GetExercise(ctx, boSled.ID); !errors.Is(err, domain.ErrNotFound) {
+	if _, err := s.GetExercise(ctx, boSled.ID); !domain.IsKind(err, domain.ErrNotFound) {
 		t.Error("Bo's exercise is still there")
 	}
 	// Ana keeps all of hers; Bo's kudos and comment on her workout go.

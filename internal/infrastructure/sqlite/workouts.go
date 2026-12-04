@@ -2,7 +2,6 @@ package sqlite
 
 import (
 	"context"
-	"errors"
 	"time"
 
 	"github.com/kipit-labs/kipitid/social"
@@ -27,7 +26,7 @@ func (s *Store) PutWorkout(ctx context.Context, w domain.Workout) (domain.Workou
 			if err == nil {
 				_, err = tx.NewDelete().Model((*workoutExerciseRow)(nil)).Where("workout_id = ?", w.ID).Exec(ctx)
 			}
-		case errors.Is(mapErr(err), domain.ErrNotFound):
+		case domain.IsKind(mapErr(err), domain.ErrNotFound):
 			w.CreatedAt = now()
 			w.UpdatedAt = w.CreatedAt
 			row := newWorkoutRow(w)
