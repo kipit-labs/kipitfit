@@ -137,21 +137,23 @@ func (s *Store) UpdatePassword(ctx context.Context, id, hash string) error {
 	return affected(s.db.NewUpdate().Model((*userRow)(nil)).Set("password_hash = ?", hash).Where("id = ?", id).Exec(ctx))
 }
 
-// otherAdmin holds when users row u is not the only admin, or not an admin at all: the condition, inside the
-// statement that changes u, that keeps one admin whatever runs at the same time.
-const otherAdmin = `(NOT EXISTS (SELECT 1 FROM user_groups WHERE user_id = u.id AND name = 'admin')
-	OR (SELECT count(*) FROM user_groups WHERE name = 'admin') > 1)`
+// keepsAdmin holds when taking user ? out of the admins leaves one: one of kipitfit's own admins needs another own
+// one left (kipitid can take its admins away at any time), one kipitid made (by_provider) any other admin. It is the
+// condition inside the statement that takes them out, so it holds whatever runs at the same time.
+const keepsAdmin = `NOT EXISTS (SELECT 1 FROM user_groups AS g WHERE g.user_id = ? AND g.name = 'admin'
+	AND NOT EXISTS (SELECT 1 FROM user_groups AS o WHERE o.name = 'admin' AND o.user_id != g.user_id
+		AND (g.by_provider = 1 OR o.by_provider = 0)))`
 
-// SetGroup adds user id to group or takes them out. ErrConflict when that would make a banned account a member, or
-// leave no admin.
+// SetGroup adds user id to group or takes them out; added, an admin kipitid made becomes one of kipitfit's own.
+// ErrConflict when that would make a banned account a member, or leave no admin (keepsAdmin).
 func (s *Store) SetGroup(ctx context.Context, id, group string, member bool) error {
 	if member {
 		res, err := s.db.NewRaw(`INSERT INTO user_groups (user_id, name) SELECT u.id, ? FROM users AS u
-			WHERE u.id = ? AND u.banned_at IS NULL ON CONFLICT DO NOTHING`, group, id).Exec(ctx)
+			WHERE u.id = ? AND u.banned_at IS NULL ON CONFLICT DO UPDATE SET by_provider = 0`, group, id).Exec(ctx)
 		return s.unchanged(ctx, res, err, id, func(u domain.User) bool { return u.BannedAt != nil })
 	}
-	res, err := s.db.NewRaw(`DELETE FROM user_groups WHERE user_id = ? AND name = ?
-		AND (name != 'admin' OR (SELECT count(*) FROM user_groups WHERE name = 'admin') > 1)`, id, group).Exec(ctx)
+	res, err := s.db.NewRaw(`DELETE FROM user_groups WHERE user_id = ? AND name = ? AND (name != 'admin' OR `+keepsAdmin+`)`,
+		id, group, id).Exec(ctx)
 	return s.unchanged(ctx, res, err, id, func(u domain.User) bool { return slices.Contains(u.Groups, group) })
 }
 
@@ -168,9 +170,9 @@ func (s *Store) SetBan(ctx context.Context, id string, at *time.Time, reason str
 
 // DeleteUser removes the account and everything of it: every table with a user column cascades (sessions,
 // exercises, routines, workouts, friendships, kudos, comments, measurements, push subscriptions). kipitfit keeps no
-// media of users. ErrConflict for the last admin.
+// media of users. ErrConflict for the last admin (keepsAdmin).
 func (s *Store) DeleteUser(ctx context.Context, id string) error {
-	res, err := s.db.NewDelete().Model((*userRow)(nil)).Where("u.id = ?", id).Where(otherAdmin).Exec(ctx)
+	res, err := s.db.NewDelete().Model((*userRow)(nil)).Where("u.id = ?", id).Where(keepsAdmin, id).Exec(ctx)
 	return s.unchanged(ctx, res, err, id, func(domain.User) bool { return true })
 }
 

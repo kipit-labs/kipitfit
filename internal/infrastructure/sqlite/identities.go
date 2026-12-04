@@ -116,12 +116,13 @@ func linkIdentity(ctx context.Context, tx bun.Tx, id string, i accounts.External
 	return err
 }
 
-// SetProviderAdmin writes the admin group as the home provider says, with no last-admin condition.
+// SetProviderAdmin gives or takes the admin rows the home provider made (by_provider), with no last-admin condition;
+// an admin of kipitfit's own stays one, and kipitfit's.
 func (s *Store) SetProviderAdmin(ctx context.Context, id string, admin bool) error {
-	q := s.db.NewRaw(`DELETE FROM user_groups WHERE user_id = ? AND name = ?`, id, accounts.GroupAdmin)
+	q := s.db.NewRaw(`DELETE FROM user_groups WHERE user_id = ? AND name = ? AND by_provider = 1`, id, accounts.GroupAdmin)
 	if admin {
-		q = s.db.NewRaw(`INSERT INTO user_groups (user_id, name) SELECT id, ? FROM users WHERE id = ? ON CONFLICT DO NOTHING`,
-			accounts.GroupAdmin, id)
+		q = s.db.NewRaw(`INSERT INTO user_groups (user_id, name, by_provider) SELECT id, ?, 1 FROM users WHERE id = ?
+			ON CONFLICT DO NOTHING`, accounts.GroupAdmin, id)
 	}
 	res, err := q.Exec(ctx)
 	return s.unchanged(ctx, res, err, id, func(domain.User) bool { return false })

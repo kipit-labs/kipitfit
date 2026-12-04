@@ -6,7 +6,7 @@ require (
 	github.com/fogleman/gg v1.3.0
 	github.com/go-webauthn/webauthn v0.18.2
 	github.com/golang/freetype v0.0.0-20170609003504-e2365dfdc4a0
-	github.com/kipit-labs/kipitid/accounts v0.1.1
+	github.com/kipit-labs/kipitid/accounts v0.1.2
 	github.com/kipit-labs/kipitid/client v0.5.0
 	github.com/kipit-labs/kipitid/social v0.2.0
 	github.com/minio/minio-go/v7 v7.4.1

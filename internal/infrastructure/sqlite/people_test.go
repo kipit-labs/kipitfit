@@ -204,6 +204,10 @@ func TestLeaveUser(t *testing.T) {
 	_ = s.CreateFriendship(ctx, social.Friendship{RequesterID: lo.ID, AddresseeID: ana.ID, CreatedAt: at})
 	w := workoutOf(t, s)(ana.ID, "")
 	session(t, s, "ana", ana.ID, "", time.Now())
+	// Another admin of kipitfit's own: the last one couldn't leave.
+	if _, err := s.CreateUser(ctx, domain.User{Account: accounts.Account{Email: "al@b.c", Name: "Al", Groups: []string{accounts.GroupAdmin}}}); err != nil {
+		t.Fatal(err)
+	}
 
 	if err := s.LeaveUser(ctx, ana.ID); err != nil {
 		t.Fatal(err)

@@ -135,8 +135,8 @@ func (s *Service) NotJoined(ctx context.Context, me domain.User) ([]string, erro
 }
 
 // Repo is the store as the accounts module's repository. Connected to kipitid, deleting an account linked to it
-// leaves kipitfit instead: the person stays, as kipitid's, with their friendships, not on kipitfit anymore. Its
-// admins are kipitid's to name, so no last-admin rule holds them back.
+// leaves kipitfit instead (LeaveUser, which tells in its transaction): the person stays, as kipitid's, with their
+// friendships, not on kipitfit anymore.
 type Repo struct {
 	domain.AccountRepository
 	Connected bool
@@ -144,13 +144,7 @@ type Repo struct {
 
 func (r Repo) DeleteUser(ctx context.Context, id string) error {
 	if r.Connected {
-		ids, err := r.ListIdentities(ctx, id)
-		if err != nil {
-			return err
-		}
-		if len(ids) > 0 {
-			return r.LeaveUser(ctx, id)
-		}
+		return r.LeaveUser(ctx, id)
 	}
 	return r.AccountRepository.DeleteUser(ctx, id)
 }
