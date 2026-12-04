@@ -6,6 +6,7 @@ import (
 	"net/url"
 
 	"github.com/kipit-labs/kipitid/accounts"
+	"github.com/kipit-labs/kipitid/accounts/accountshttp"
 	"github.com/kipit-labs/kipitid/client"
 )
 
@@ -39,7 +40,7 @@ func (o oidcApp) Failed(w http.ResponseWriter, r *http.Request, err error) {
 		code = ce.Code
 		o.a.log.Info("OpenID Connect sign-in failed", "err", err)
 		if ce == client.ErrRefused || ce == client.ErrExpired { // a code or sign-in cookie that wasn't the browser's
-			o.a.limiter.fail(r.Context(), clientIP(r))
+			o.a.limiter.Fail(r)
 		}
 	case errors.As(err, &ae):
 		code = ae.Code
@@ -68,3 +69,14 @@ func (h home) Claim(r *http.Request) (accounts.Identity, func(bool), bool) {
 }
 
 func (h home) Drop(w http.ResponseWriter, r *http.Request) { h.a.oidc.DropLink(w, r) }
+
+// oidcCallback is the client's callback under the per-network failure limiter: each redeemed code counts at the
+// provider against the app's own address, so forged callbacks (a sign-in cookie of their own and a bogus code) are
+// stopped here before the provider stops answering the app.
+func (a *API) oidcCallback(w http.ResponseWriter, r *http.Request) {
+	if !a.limiter.Allow(r) {
+		http.Redirect(w, r, "/?external_error="+accountshttp.CodeTooManyAttempts, http.StatusFound)
+		return
+	}
+	a.oidc.Callback(w, r)
+}

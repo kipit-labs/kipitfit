@@ -75,8 +75,8 @@ type API struct {
 	workouts     *workouts.Service
 	cfg          config.Config
 	log          *slog.Logger
-	limiter      *failLimiter   // forged sign-in callbacks, per IP
-	oidc         *client.Client // nil: no provider
+	limiter      accountshttp.Limiter // forged sign-in callbacks, per network
+	oidc         *client.Client       // nil: no provider
 	kipitid      bool
 	handler      http.Handler
 }
@@ -84,7 +84,7 @@ type API struct {
 func New(s Services, cfg config.Config, log *slog.Logger) *API {
 	a := &API{users: s.Users, exercises: s.Exercises, exports: s.Exports, imports: s.Imports, library: s.Library,
 		measurements: s.Measurements, push: s.Push, records: s.Records, routines: s.Routines, workouts: s.Workouts, cfg: cfg,
-		log: log, limiter: newFailLimiter(10, 15*time.Minute), kipitid: s.Kipitid}
+		log: log, limiter: accountshttp.NewLimiter(10, 15*time.Minute), kipitid: s.Kipitid}
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /api/health", func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusNoContent) })
 	if cfg.OIDCIssuer != "" {
