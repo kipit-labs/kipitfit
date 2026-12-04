@@ -2,16 +2,27 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Navigate, useLocation, useNavigate } from "react-router";
+import {
+  AcceptInvite,
+  AccountsProvider,
+  ForgotPassword,
+  LinkAccount,
+  NewRecoveryCodes,
+  Register,
+  ResetPassword,
+  SecondStep,
+  Setup,
+  SignIn,
+  VerifyEmail,
+} from "@kipit-labs/accounts";
 import { Button } from "@kipit-labs/kipitidy/button";
 import { Loading } from "@kipit-labs/kipitidy/loading";
 import { SocialProvider } from "@kipit-labs/social";
 
 import { isLanguage, setLanguage } from "@/i18n";
 import { api, socialFetcher } from "@/lib/api";
-import { authQuery } from "@/lib/auth";
+import { authQuery, signedOutPaths } from "@/lib/auth";
 
-import { AcceptInvite, ForgotPassword, Login, Register, ResetPassword, Setup } from "./features/auth/Auth";
-import { LinkAccount } from "./features/auth/LinkAccount";
 import { Layout } from "./features/layout/Layout";
 import { PublicLayout } from "./features/layout/PublicLayout";
 
@@ -61,11 +72,34 @@ export function Social({ children }: { children: ReactNode }) {
   );
 }
 
-/** Shows the sign-in screen the auth state calls for, else the app. */
+const onLanguage = (lng: string) => isLanguage(lng) && setLanguage(lng);
+
+/** The accounts package's pages on kipitfit's router and requests; connected, kipitid is the home provider. */
 export function App() {
+  const navigate = useNavigate();
+  const auth = useQuery(authQuery).data;
+  const home = auth?.oidc ? { name: new URL(auth.oidc).host, start: "/api/auth/oidc/start", account: auth.account } : undefined;
+  return (
+    <AccountsProvider
+      appName="kipitfit"
+      navigate={(href, options) => void navigate(href, options)}
+      fetcher={socialFetcher}
+      home={home}
+      providers={false}
+      usernames={false}
+      onLanguage={onLanguage}
+    >
+      <Screen />
+      <NewRecoveryCodes />
+    </AccountsProvider>
+  );
+}
+
+/** Shows the sign-in screen the auth state calls for, else the app. */
+function Screen() {
   const { t } = useTranslation();
   const auth = useQuery(authQuery);
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
   const language = auth.data?.user?.language;
   // The account's language follows the user across devices.
   useEffect(() => {
@@ -82,17 +116,23 @@ export function App() {
         </Button>
       </div>
     );
-  const { setupRequired, registrationOpen, mail, user } = auth.data;
+  const { setupRequired, registrationOpen, mfa, user } = auth.data;
   // An emailed link works signed in too: it may be another account's, or the person's on a shared device.
-  if (pathname === "/reset") return <ResetPassword />;
+  if (pathname === "/reset-password") return <ResetPassword />;
   if (!user) {
+    if (setupRequired) return <Setup />;
+    if (mfa?.length) return <SecondStep methods={mfa} />;
     if (pathname === "/invite") return <AcceptInvite />;
+    if (pathname === "/verify-email") return <VerifyEmail />;
     if (pathname === "/link-account") return <LinkAccount />;
-    if (pathname === "/forgot" && mail) return <ForgotPassword />;
+    if (pathname === "/forgot-password") return <ForgotPassword />;
     if (pathname === "/register" && registrationOpen) return <Register />;
-    if (publicPage.test(pathname) && !setupRequired) return <PublicLayout />;
-    return setupRequired ? <Setup /> : <Login />;
+    if (publicPage.test(pathname)) return <PublicLayout />;
+    // The provider's callback says why a sign-in failed in ?error=, the package reads ?external_error=.
+    const failed = new URLSearchParams(search).get("error");
+    if (failed) return <Navigate to={`/?external_error=${encodeURIComponent(failed)}`} replace />;
+    return <SignIn />;
   }
-  if (pathname === "/invite" || pathname === "/register" || pathname === "/forgot" || pathname === "/link-account") return <Navigate to="/" replace />;
+  if (signedOutPaths.includes(pathname)) return <Navigate to="/" replace />;
   return <Layout />;
 }

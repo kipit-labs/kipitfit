@@ -1,11 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useId } from "react";
 import { useTranslation } from "react-i18next";
+import { useSetMe } from "@kipit-labs/accounts";
 import { Section } from "@kipit-labs/kipitidy/section";
 import { Switch } from "@kipit-labs/kipitidy/switch";
 
-import { api, type AuthState, type PushKind, type User } from "@/lib/api";
-import { authQuery } from "@/lib/auth";
+import { api, type PushKind, type User } from "@/lib/api";
 import { currentPushSubscription, disablePush, enablePush, pushBlocked, pushNeedsInstall, pushSupported } from "@/lib/push";
 
 const kinds: PushKind[] = ["rest", "kudos", "comment", "friend"];
@@ -13,12 +13,12 @@ const kinds: PushKind[] = ["rest", "kudos", "comment", "friend"];
 /** Notifications on this device, and which kinds the account gets on all of them. */
 export function Notifications({ me }: { me: User }) {
   const { t } = useTranslation();
-  const qc = useQueryClient();
+  const setMe = useSetMe();
   const muted = me.pushMuted ?? [];
   const mute = useMutation({
     meta: { error: t("me.saveFailed") },
     mutationFn: (pushMuted: PushKind[]) => api.updateMe({ pushMuted }),
-    onSuccess: (user) => qc.setQueryData(authQuery.queryKey, (old?: AuthState) => ({ registrationOpen: false, ...old, setupRequired: false, user })),
+    onSuccess: setMe,
   });
   return (
     <Section title={t("push.title")} description={t("push.description")}>

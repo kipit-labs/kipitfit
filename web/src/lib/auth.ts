@@ -2,10 +2,26 @@ import { useQuery } from "@tanstack/react-query";
 
 import { api, type User } from "./api";
 
+/** The sign-in state with kipitfit's own fields; the accounts package reads the same query. */
 export const authQuery = { queryKey: ["auth"], queryFn: api.authState, staleTime: Infinity } as const;
 
+/** Pages only for the signed out: App shows them instead of the router's. */
+export const signedOutPaths = ["/invite", "/register", "/verify-email", "/forgot-password", "/link-account"];
+
 /** Who reads a public page while signed out: no id, the default unit. */
-const guest: User = { id: "", email: "", name: "", isAdmin: false, language: "", unit: "kg", visibility: "friends", plates: null, pushMuted: null, createdAt: "" };
+const guest: User = {
+  id: "",
+  email: "",
+  name: "",
+  groups: [],
+  language: "",
+  mfa: false,
+  unit: "kg",
+  visibility: "friends",
+  plates: null,
+  pushMuted: null,
+  createdAt: "",
+};
 
 /** The signed-in user, or a guest with no id on the public pages. */
 export function useMe(): User {

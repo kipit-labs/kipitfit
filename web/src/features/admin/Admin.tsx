@@ -1,122 +1,18 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Trash2 } from "lucide-react";
-import { useState } from "react";
-import { useTranslation } from "react-i18next";
-import { Navigate } from "react-router";
-import { toast } from "sonner";
-import { Button } from "@kipit-labs/kipitidy/button";
-import { CopyField } from "@kipit-labs/kipitidy/copy-button";
-import { FloatingInput } from "@kipit-labs/kipitidy/floating-input";
-import { Loading } from "@kipit-labs/kipitidy/loading";
-import { PageHeader } from "@kipit-labs/kipitidy/page-header";
-import { Section } from "@kipit-labs/kipitidy/section";
+import { Navigate, Outlet } from "react-router";
+import { AdminGate } from "@kipit-labs/accounts";
 
-import { currentLanguage } from "@/i18n";
-import { api } from "@/lib/api";
-import { authQuery, useMe } from "@/lib/auth";
-import { errorMessage } from "@/lib/errors";
+import { isAdmin } from "@/lib/api";
+import { useMe } from "@/lib/auth";
 
-import { Members } from "@/features/admin/Members";
+export { Invites as AdminInvites, Members as AdminMembers } from "@kipit-labs/accounts";
 
-/** For admins: the invites and the members. The server checks it too: every call here is admin-only. */
-export function Admin() {
-  const { t } = useTranslation();
+/** The admin's pages: people and invites. They need a second factor, passed within the last minutes. */
+export function AdminLayout() {
   const me = useMe();
-  // Local login off, people join at the provider: no invites here.
-  const invites = useQuery(authQuery).data?.localLogin !== false;
-  if (!me.isAdmin) return <Navigate to="/settings" replace />;
+  if (!isAdmin(me)) return <Navigate to="/settings" replace />;
   return (
-    <>
-      <PageHeader title={t("nav.admin")} description={t("admin.description")} className="mb-6" />
-      <div className="space-y-4">
-        {invites && <Invites />}
-        <Members me={me} />
-      </div>
-    </>
+    <AdminGate>
+      <Outlet />
+    </AdminGate>
   );
 }
-
-function Invites() {
-  const { t } = useTranslation();
-  const qc = useQueryClient();
-  const invites = useQuery({ queryKey: ["invites"], queryFn: api.invites });
-  const [email, setEmail] = useState("");
-  const [sent, setSent] = useState<{ link: string; email: string; emailed: boolean }>();
-  const create = useMutation({
-    meta: { error: false },
-    mutationFn: api.createInvite,
-    onSuccess: (inv) => {
-      setSent(inv);
-      setEmail("");
-      void qc.invalidateQueries({ queryKey: ["invites"] });
-    },
-  });
-  const revoke = useMutation({
-    meta: { error: t("me.revokeFailed") },
-    mutationFn: api.deleteInvite,
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["invites"] }),
-  });
-  const date = new Intl.DateTimeFormat(currentLanguage(), { dateStyle: "medium" });
-  const count = invites.data?.length ?? 0;
-  return (
-    <Section title={t("me.invites")} description={t("me.invitesDescription")}>
-      <form
-        className="flex items-start gap-2"
-        onSubmit={(e) => {
-          e.preventDefault();
-          create.mutate(email);
-        }}
-      >
-        <FloatingInput
-          className="flex-1"
-          label={t("auth.email")}
-          type="email"
-          required
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          aria-invalid={create.isError || undefined}
-          description={create.isError ? errorMessage(create.error) : undefined}
-        />
-        <Button type="submit" size="lg" className="h-14 rounded-xl" loading={create.isPending}>
-          {t("me.invite")}
-        </Button>
-      </form>
-      {sent && (
-        <div className="space-y-1.5">
-          <p className="text-sm text-muted-foreground">{sent.emailed ? t("me.inviteEmailed", { email: sent.email }) : t("me.inviteLink")}</p>
-          <CopyField value={sent.link} label={t("me.copy")} onCopy={() => toast.success(t("me.copied"))} />
-        </div>
-      )}
-      {invites.isPending ? (
-        <Loading className="py-4" />
-      ) : (
-        count > 0 && (
-          <div className="space-y-2">
-            <p className="text-sm text-muted-foreground">{t("me.pending", { count })}</p>
-            <ul className="divide-y rounded-lg border">
-              {invites.data?.map((i) => (
-                <li key={i.id} className="flex items-center gap-2 py-2 pr-1 pl-3">
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm">{i.email}</p>
-                    <p className="text-xs text-muted-foreground">{t("me.expires", { date: date.format(new Date(i.expiresAt)) })}</p>
-                  </div>
-                  <Button
-                    variant="ghost"
-                    size="icon-sm"
-                    aria-label={t("me.revoke")}
-                    title={t("me.revoke")}
-                    disabled={revoke.isPending}
-                    onClick={() => revoke.mutate(i.id)}
-                  >
-                    <Trash2 />
-                  </Button>
-                </li>
-              ))}
-            </ul>
-          </div>
-        )
-      )}
-    </Section>
-  );
-}
-

@@ -1,5 +1,6 @@
 import i18n from "i18next";
 import { initReactI18next } from "react-i18next";
+import { accountsNamespace, accountsResources } from "@kipit-labs/accounts";
 import { socialNamespace, socialResources } from "@kipit-labs/social";
 
 import en from "@/locales/en.json";
@@ -31,8 +32,8 @@ function initialLanguage(): Language {
 
 void i18n.use(initReactI18next).init({
   resources: {
-    en: { translation: en, [socialNamespace]: socialResources.en },
-    fr: { translation: fr, [socialNamespace]: socialResources.fr },
+    en: { translation: en, [socialNamespace]: socialResources.en, [accountsNamespace]: accountsResources.en },
+    fr: { translation: fr, [socialNamespace]: socialResources.fr, [accountsNamespace]: accountsResources.fr },
   },
   lng: initialLanguage(),
   fallbackLng: "en",

@@ -1,25 +1,31 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FileUp, LogOut, ShieldCheck, Smartphone, UserRound } from "lucide-react";
-import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
+import {
+  AtProvider,
+  DeleteAccount,
+  PasswordSection,
+  ProfileSection,
+  SecondFactors,
+  Sessions,
+  Setting,
+  useAtProvider,
+  useErrorToast,
+  useUpdateMe,
+} from "@kipit-labs/accounts";
 import { Button } from "@kipit-labs/kipitidy/button";
-import { FloatingInput } from "@kipit-labs/kipitidy/floating-input";
 import { LinkCard } from "@kipit-labs/kipitidy/link-card";
 import { PageHeader } from "@kipit-labs/kipitidy/page-header";
 import { Section } from "@kipit-labs/kipitidy/section";
 import { Segmented, SegmentedItem } from "@kipit-labs/kipitidy/segmented";
 import { VisibilityPicker } from "@kipit-labs/social";
 
-import { currentLanguage, isLanguage, setLanguage } from "@/i18n";
-import { api, type AuthState, type User } from "@/lib/api";
+import { api, isAdmin, type User } from "@/lib/api";
 import { authQuery, useMe } from "@/lib/auth";
 import { install, useInstall } from "@/lib/install";
 
-import { DeleteAccount } from "@/features/settings/DeleteAccount";
 import { Notifications } from "@/features/settings/Notifications";
-import { Passkeys } from "@/features/settings/Passkeys";
-import { Sessions } from "@/features/settings/Sessions";
 
 const sections = ["profile", "notifications", "security", "data", "danger"] as const;
 
@@ -34,11 +40,9 @@ export function Settings() {
     onSuccess: (out) => (out?.redirect ? window.location.assign(out.redirect) : qc.resetQueries()),
   });
   const auth = useQuery(authQuery).data;
-  const passkeys = auth?.passkeys;
-  // An account the provider made keeps its passkeys there, and confirms its deletion by signing in there again.
-  const provider = me.subject ? auth?.oidc : undefined;
-  // kipitid holds the profile of the accounts it made: it is edited on its account page.
-  const account = me.subject ? auth?.account : undefined;
+  // kipitid holds the profile and the ways to sign in of the accounts signing in there: they're edited on its account page.
+  const atProvider = useAtProvider();
+  const account = atProvider ? auth?.account : undefined;
   return (
     <>
       <PageHeader title={t("nav.settings")} className="mb-6" />
@@ -67,7 +71,9 @@ export function Settings() {
                 description={t("me.accountDescription", { provider: new URL(account).host })}
               />
             ) : (
-              <Profile me={me} />
+              <ProfileSection>
+                <Training />
+              </ProfileSection>
             )}
             <InstallCard />
           </Group>
@@ -75,7 +81,8 @@ export function Settings() {
             <Notifications me={me} />
           </Group>
           <Group id="security">
-            {provider ? <PasskeysAtProvider issuer={provider} /> : passkeys && <Passkeys />}
+            {!auth?.passwordsOff && !auth?.localOff && !atProvider && <PasswordSection />}
+            {atProvider ? <AtProvider /> : <SecondFactors />}
             <Sessions />
             <Button variant="outline" className="w-full" loading={logout.isPending} onClick={() => logout.mutate()}>
               <LogOut data-icon="inline-start" />
@@ -87,7 +94,7 @@ export function Settings() {
               <Link to="/import" />
             </LinkCard>
             {/* The sidebar has it from md. */}
-            {me.isAdmin && (
+            {isAdmin(me) && (
               <LinkCard asChild icon={ShieldCheck} heading={t("nav.admin")} description={t("admin.description")} className="md:hidden">
                 <Link to="/admin" />
               </LinkCard>
@@ -95,7 +102,7 @@ export function Settings() {
             <About />
           </Group>
           <Group id="danger">
-            <DeleteAccount provider={provider} />
+            <DeleteAccount />
           </Group>
         </div>
       </div>
@@ -113,46 +120,14 @@ function Group({ id, children }: { id: (typeof sections)[number]; children: Reac
   );
 }
 
-function PasskeysAtProvider({ issuer }: { issuer: string }) {
+/** kipitfit's own settings, under the name and language. */
+function Training() {
   const { t } = useTranslation();
+  const me = useMe();
+  const toastError = useErrorToast();
+  const update = useUpdateMe<User>(toastError(t("me.saveFailed")));
   return (
-    <Section title={t("me.passkeys.title")}>
-      <a href={issuer} className="text-sm underline underline-offset-4">
-        {t("me.passkeys.atProvider", { provider: new URL(issuer).host })}
-      </a>
-    </Section>
-  );
-}
-
-function Profile({ me }: { me: User }) {
-  const { t } = useTranslation();
-  const qc = useQueryClient();
-  const [name, setName] = useState(me.name);
-  const update = useMutation({
-    meta: { error: t("me.saveFailed") },
-    mutationFn: api.updateMe,
-    onSuccess: (user) => {
-      qc.setQueryData(authQuery.queryKey, (old?: AuthState) => ({ registrationOpen: false, ...old, setupRequired: false, user }));
-      if (isLanguage(user.language)) setLanguage(user.language);
-    },
-  });
-  const saveName = () => name.trim() !== me.name && update.mutate({ name });
-  return (
-    <Section title={t("me.profile")} description={me.email}>
-      <FloatingInput
-        label={t("auth.name")}
-        autoComplete="name"
-        value={name}
-        onChange={(e) => setName(e.target.value)}
-        onBlur={saveName}
-        onKeyDown={(e) => e.key === "Enter" && saveName()}
-      />
-      <Setting label={t("me.language")}>
-        <Segmented value={me.language || currentLanguage()} onValueChange={(v) => update.mutate({ language: v as User["language"] })}>
-          <SegmentedItem value="en">English</SegmentedItem>
-          <SegmentedItem value="fr">Français</SegmentedItem>
-        </Segmented>
-      </Setting>
+    <>
       <Setting label={t("me.unit")}>
         <Segmented value={me.unit} onValueChange={(v) => update.mutate({ unit: v as User["unit"] })}>
           <SegmentedItem value="kg">kg</SegmentedItem>
@@ -160,7 +135,7 @@ function Profile({ me }: { me: User }) {
         </Segmented>
       </Setting>
       <VisibilityPicker legend={t("me.visibility")} of="profile" value={me.visibility} onChange={(visibility) => update.mutate({ visibility })} />
-    </Section>
+    </>
   );
 }
 
@@ -184,15 +159,6 @@ function InstallCard() {
         </Button>
       )}
     </section>
-  );
-}
-
-function Setting({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <div className="flex items-center justify-between gap-4">
-      <span className="text-sm font-medium">{label}</span>
-      {children}
-    </div>
   );
 }
 

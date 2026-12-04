@@ -21,6 +21,7 @@ import { AppShell, type AppShellGroup } from "@kipit-labs/kipitidy/app-shell";
 import { useIsMobile } from "@kipit-labs/kipitidy/use-mobile";
 import { useConnections } from "@kipit-labs/social";
 
+import { isAdmin } from "@/lib/api";
 import { useMe } from "@/lib/auth";
 import { useLg } from "@/lib/media";
 import { routinesQuery } from "@/lib/routines";
@@ -104,7 +105,7 @@ export function Layout() {
   const nav: AppShellGroup[] = groups.map((g) => ({
     label: t(g.label),
     items: g.items
-      .filter((i) => i.href !== "/admin" || me.isAdmin)
+      .filter((i) => i.href !== "/admin" || isAdmin(me))
       .map(({ paths, label, ...i }) => ({
         ...i,
         label: t(label),

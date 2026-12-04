@@ -10,6 +10,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@kipit-labs/accounts": "^0.1.0",
     "@kipit-labs/kipitidy": "0.7.0",
     "@kipit-labs/social": "0.1.1",
     "@tanstack/react-query": "^5.104.0",
