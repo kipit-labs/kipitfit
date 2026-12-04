@@ -2,7 +2,6 @@ package workouts
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"regexp"
 	"slices"
@@ -86,7 +85,7 @@ func (s *Service) SaveWorkout(ctx context.Context, me domain.User, id string, w 
 	w.StartedAt, w.EndedAt = w.StartedAt.UTC(), w.EndedAt.UTC()
 	if w.RoutineID != "" {
 		// The routine may have been deleted while the finish waited for signal: save anyway.
-		if _, err := s.routines.GetRoutine(ctx, me.ID, w.RoutineID); errors.Is(err, domain.ErrNotFound) {
+		if _, err := s.routines.GetRoutine(ctx, me.ID, w.RoutineID); domain.IsKind(err, domain.ErrNotFound) {
 			w.RoutineID = ""
 		} else if err != nil {
 			return domain.Workout{}, err

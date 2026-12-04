@@ -2,7 +2,6 @@ package library
 
 import (
 	"context"
-	"errors"
 	"io"
 	"log/slog"
 	"testing"
@@ -105,7 +104,7 @@ func TestImportPack(t *testing.T) {
 
 func TestMedia(t *testing.T) {
 	ctx := context.Background()
-	if _, _, err := newService(&fakeLibrary{}, nil).Media(ctx, "packs/a.webp"); !errors.Is(err, domain.ErrNotFound) {
+	if _, _, err := newService(&fakeLibrary{}, nil).Media(ctx, "packs/a.webp"); !domain.IsKind(err, domain.ErrNotFound) {
 		t.Errorf("media off: %v", err)
 	}
 	m := &fakeMedia{objs: map[string]string{"packs/a.webp": "webp", "users/b.webp": "private"}}
@@ -116,7 +115,7 @@ func TestMedia(t *testing.T) {
 	}
 	_ = obj.Close()
 	for _, key := range []string{"users/b.webp", "packs/missing.webp"} {
-		if _, _, err := s.Media(ctx, key); !errors.Is(err, domain.ErrNotFound) {
+		if _, _, err := s.Media(ctx, key); !domain.IsKind(err, domain.ErrNotFound) {
 			t.Errorf("%s: %v", key, err)
 		}
 	}

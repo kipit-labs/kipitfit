@@ -159,7 +159,7 @@ func TestImportErrors(t *testing.T) {
 		t.Errorf("empty: %v", err)
 	}
 	e.parser.file = file()
-	if _, err := e.Import(ctx, e.me, File{}, map[string]string{"plank": "nope"}); !errors.Is(err, domain.ErrNotFound) {
+	if _, err := e.Import(ctx, e.me, File{}, map[string]string{"plank": "nope"}); !domain.IsKind(err, domain.ErrNotFound) {
 		t.Errorf("unknown pick: %v", err)
 	}
 	if len(e.history.saved) != 0 {

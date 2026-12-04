@@ -7,6 +7,8 @@ import (
 	"log/slog"
 	"slices"
 
+	"github.com/kipit-labs/kipitid/accounts"
+
 	"github.com/kipit-labs/kipitfit/internal/domain"
 )
 
@@ -96,8 +98,8 @@ type env struct {
 }
 
 func newEnv() env {
-	ana := domain.User{ID: "ana", Name: "Ana", Language: "en"}
-	bo := domain.User{ID: "bo", Name: "Bo", Language: "fr"}
+	ana := domain.User{Account: accounts.Account{ID: "ana", Name: "Ana", Language: "en"}}
+	bo := domain.User{Account: accounts.Account{ID: "bo", Name: "Bo", Language: "fr"}}
 	subs := &fakeSubs{}
 	sender := &fakeSender{gone: map[string]bool{}, broken: map[string]bool{}}
 	settings := fakeSettings{}

@@ -2,9 +2,10 @@ package push
 
 import (
 	"context"
-	"errors"
 	"testing"
 	"time"
+
+	"github.com/kipit-labs/kipitid/accounts"
 
 	"github.com/kipit-labs/kipitfit/internal/domain"
 )
@@ -52,7 +53,7 @@ func TestRest(t *testing.T) {
 		"not a device": {soon, "https://fcm.googleapis.com/other"},
 		"no device":    {soon, ""},
 	} {
-		if err := e.ScheduleRest(ctx, e.bo, c.at, c.endpoint); !errors.Is(err, domain.ErrInvalid) {
+		if err := e.ScheduleRest(ctx, e.bo, c.at, c.endpoint); !domain.IsKind(err, domain.ErrInvalid) {
 			t.Errorf("%s: %v", name, err)
 		}
 	}
@@ -84,7 +85,7 @@ func TestRest(t *testing.T) {
 	}
 
 	// Muted: scheduled, but silent.
-	e.users = fakeUsers{byID: map[string]domain.User{"bo": {ID: "bo", PushMuted: []domain.PushKind{domain.PushRest}}}}
+	e.users = fakeUsers{byID: map[string]domain.User{"bo": {Account: accounts.Account{ID: "bo"}, PushMuted: []domain.PushKind{domain.PushRest}}}}
 	_ = e.ScheduleRest(ctx, e.bo, soon, phone)
 	clock.fire()
 	if len(e.sender.sent) != 0 {

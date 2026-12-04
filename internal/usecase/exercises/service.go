@@ -2,7 +2,6 @@ package exercises
 
 import (
 	"context"
-	"errors"
 	"slices"
 	"strings"
 	"unicode/utf8"
@@ -150,7 +149,7 @@ func apply(e *domain.Exercise, in ExerciseInput) error {
 }
 
 func nameTaken(err error) error {
-	if errors.Is(err, domain.ErrConflict) {
+	if domain.IsKind(err, domain.ErrConflict) {
 		return ErrExerciseNameTaken
 	}
 	return err

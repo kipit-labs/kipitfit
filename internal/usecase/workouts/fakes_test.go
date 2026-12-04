@@ -7,6 +7,8 @@ import (
 	"slices"
 	"time"
 
+	"github.com/kipit-labs/kipitid/accounts"
+
 	"github.com/kipit-labs/kipitid/social"
 	"github.com/kipit-labs/kipitid/social/socialtest"
 
@@ -244,7 +246,7 @@ func newEnv() env {
 	fake := socialtest.NewFake()
 	users := fakeUsers{byID: map[string]domain.User{}}
 	person := func(id, name string) domain.User {
-		u := domain.User{ID: id, Name: name, Visibility: social.VisibilityFriends}
+		u := domain.User{Account: accounts.Account{ID: id, Name: name}, Visibility: social.VisibilityFriends}
 		fake.AddPersonWithID(id, name, u.Visibility)
 		users.byID[id] = u
 		return u

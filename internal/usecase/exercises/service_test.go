@@ -5,13 +5,15 @@ import (
 	"errors"
 	"testing"
 
+	"github.com/kipit-labs/kipitid/accounts"
+
 	"github.com/kipit-labs/kipitfit/internal/domain"
 )
 
 func TestExercises(t *testing.T) {
 	ctx := context.Background()
 	c := NewService(newFakeExercises("Bench Press", "Deadlift", "Squat"))
-	admin, friend := domain.User{ID: "admin"}, domain.User{ID: "friend"}
+	admin, friend := domain.User{Account: accounts.Account{ID: "admin"}}, domain.User{Account: accounts.Account{ID: "friend"}}
 
 	library, err := c.ListExercises(ctx, admin)
 	if err != nil || len(library) != 3 {
@@ -50,13 +52,13 @@ func TestExercises(t *testing.T) {
 	}
 
 	// The friend can't see, change or delete the admin's exercise, and can't change the library.
-	if _, err := c.GetExercise(ctx, friend, e.ID); !errors.Is(err, domain.ErrNotFound) {
+	if _, err := c.GetExercise(ctx, friend, e.ID); !domain.IsKind(err, domain.ErrNotFound) {
 		t.Errorf("friend get: %v", err)
 	}
-	if _, err := c.UpdateExercise(ctx, friend, e.ID, ExerciseInput{Name: ptr("Mine")}); !errors.Is(err, domain.ErrNotFound) {
+	if _, err := c.UpdateExercise(ctx, friend, e.ID, ExerciseInput{Name: ptr("Mine")}); !domain.IsKind(err, domain.ErrNotFound) {
 		t.Errorf("friend update: %v", err)
 	}
-	if err := c.DeleteExercise(ctx, friend, e.ID); !errors.Is(err, domain.ErrNotFound) {
+	if err := c.DeleteExercise(ctx, friend, e.ID); !domain.IsKind(err, domain.ErrNotFound) {
 		t.Errorf("friend delete: %v", err)
 	}
 	if _, err := c.UpdateExercise(ctx, friend, library[0].ID, ExerciseInput{Name: ptr("Mine")}); !errors.Is(err, ErrLibraryReadonly) {

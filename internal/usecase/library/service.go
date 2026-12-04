@@ -39,7 +39,7 @@ func (s *Service) SyncExercises(ctx context.Context) error {
 	if p, err := s.library.LibraryPack(ctx); err == nil {
 		s.log.Info("exercise library from a pack", "pack", p.Name, "version", p.Version)
 		return nil
-	} else if !errors.Is(err, domain.ErrNotFound) {
+	} else if !domain.IsKind(err, domain.ErrNotFound) {
 		return err
 	}
 	start := time.Now()
@@ -69,7 +69,7 @@ func (s *Service) Library(ctx context.Context) (Library, error) {
 	p, err := s.library.LibraryPack(ctx)
 	if err == nil {
 		l.Pack = &p
-	} else if !errors.Is(err, domain.ErrNotFound) {
+	} else if !domain.IsKind(err, domain.ErrNotFound) {
 		return Library{}, err
 	}
 	return l, nil
@@ -122,7 +122,7 @@ func (s *Service) ImportPack(ctx context.Context, p domain.ParsedPack) (Imported
 			if _, err := s.media.Stat(gctx, f.Key); err == nil {
 				skipped.Add(1)
 				return nil
-			} else if !errors.Is(err, domain.ErrNotFound) {
+			} else if !domain.IsKind(err, domain.ErrNotFound) {
 				return fmt.Errorf("%s: %w", f.Key, err)
 			}
 			r, err := f.Open()

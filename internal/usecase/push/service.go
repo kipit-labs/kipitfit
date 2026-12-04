@@ -5,7 +5,6 @@ package push
 import (
 	"context"
 	"encoding/json"
-	"errors"
 	"log/slog"
 	"strings"
 	"sync"
@@ -156,7 +155,7 @@ func (s *Service) notify(ctx context.Context, to string, kind domain.PushKind, o
 			}
 			err := s.sender.Send(ctx, v, s.subject, sub, m)
 			switch {
-			case errors.Is(err, domain.ErrPushGone):
+			case domain.IsKind(err, domain.ErrPushGone):
 				_ = s.subs.DeletePushEndpoint(ctx, sub.Endpoint)
 			case err != nil:
 				s.log.Warn("push", "kind", kind, "device", sub.Name, "err", err)

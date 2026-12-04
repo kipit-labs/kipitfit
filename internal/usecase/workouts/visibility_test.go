@@ -2,7 +2,6 @@ package workouts
 
 import (
 	"context"
-	"errors"
 	"testing"
 	"time"
 
@@ -31,7 +30,7 @@ func TestOthersSeeVisibleWorkouts(t *testing.T) {
 		return id
 	}
 	follows, private, public := put("", 0, 100000), put(social.VisibilityPrivate, 1, 105000), put(social.VisibilityPublic, 2, 110000)
-	if _, err := c.PutWorkout(ctx, c.me, ids.New(), domain.Workout{Title: "W", Visibility: "everyone"}); !errors.Is(err, domain.ErrVisibility) {
+	if _, err := c.PutWorkout(ctx, c.me, ids.New(), domain.Workout{Title: "W", Visibility: "everyone"}); !domain.IsKind(err, domain.ErrVisibility) {
 		t.Errorf("unknown visibility: %v", err)
 	}
 
@@ -55,7 +54,7 @@ func TestOthersSeeVisibleWorkouts(t *testing.T) {
 	if got := seen(c.stranger); len(got) != 1 || got[0] != public {
 		t.Errorf("a stranger sees %v", got)
 	}
-	if _, err := c.UserWorkouts(ctx, c.me, "nobody", ""); !errors.Is(err, domain.ErrNotFound) {
+	if _, err := c.UserWorkouts(ctx, c.me, "nobody", ""); !domain.IsKind(err, domain.ErrNotFound) {
 		t.Errorf("unknown user: %v", err)
 	}
 
@@ -75,7 +74,7 @@ func TestOthersSeeVisibleWorkouts(t *testing.T) {
 		if who == "stranger, follows" {
 			viewer = c.stranger
 		}
-		if _, err := c.GetWorkout(ctx, viewer, id); !errors.Is(err, domain.ErrNotFound) {
+		if _, err := c.GetWorkout(ctx, viewer, id); !domain.IsKind(err, domain.ErrNotFound) {
 			t.Errorf("%s: %v", who, err)
 		}
 	}
@@ -83,7 +82,7 @@ func TestOthersSeeVisibleWorkouts(t *testing.T) {
 		t.Errorf("stranger, public: %v", err)
 	}
 	// Seeing isn't editing.
-	if err := c.DeleteWorkout(ctx, c.friend, public); !errors.Is(err, domain.ErrNotFound) {
+	if err := c.DeleteWorkout(ctx, c.friend, public); !domain.IsKind(err, domain.ErrNotFound) {
 		t.Errorf("friend deletes: %v", err)
 	}
 }

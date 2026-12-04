@@ -6,6 +6,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/kipit-labs/kipitid/accounts"
+
 	"github.com/kipit-labs/kipitfit/internal/domain"
 	"github.com/kipit-labs/kipitfit/internal/usecase/exercises"
 )
@@ -13,7 +15,7 @@ import (
 func TestRoutines(t *testing.T) {
 	ctx := context.Background()
 	c, ex, store, lift, plank := newService()
-	me, friend := domain.User{ID: "me"}, domain.User{ID: "friend"}
+	me, friend := domain.User{Account: accounts.Account{ID: "me"}}, domain.User{Account: accounts.Account{ID: "friend"}}
 
 	folder, err := c.CreateFolder(ctx, me, FolderInput{Name: "  Push  day "})
 	if err != nil || folder.Name != "Push day" {
@@ -85,22 +87,22 @@ func TestRoutines(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := c.CreateRoutine(ctx, friend, domain.Routine{Name: "R", FolderID: folder.ID}); !errors.Is(err, domain.ErrNotFound) {
+	if _, err := c.CreateRoutine(ctx, friend, domain.Routine{Name: "R", FolderID: folder.ID}); !domain.IsKind(err, domain.ErrNotFound) {
 		t.Errorf("friend uses my folder: %v", err)
 	}
-	if _, err := c.CreateRoutine(ctx, friend, domain.Routine{Name: "R", Exercises: []domain.RoutineExercise{{ExerciseID: mine.ID}}}); !errors.Is(err, domain.ErrNotFound) {
+	if _, err := c.CreateRoutine(ctx, friend, domain.Routine{Name: "R", Exercises: []domain.RoutineExercise{{ExerciseID: mine.ID}}}); !domain.IsKind(err, domain.ErrNotFound) {
 		t.Errorf("friend uses my exercise: %v", err)
 	}
-	if _, err := c.UpdateRoutine(ctx, friend, r.ID, domain.Routine{Name: "Mine now"}); !errors.Is(err, domain.ErrNotFound) {
+	if _, err := c.UpdateRoutine(ctx, friend, r.ID, domain.Routine{Name: "Mine now"}); !domain.IsKind(err, domain.ErrNotFound) {
 		t.Errorf("friend updates my routine: %v", err)
 	}
-	if err := c.DeleteRoutine(ctx, friend, r.ID); !errors.Is(err, domain.ErrNotFound) {
+	if err := c.DeleteRoutine(ctx, friend, r.ID); !domain.IsKind(err, domain.ErrNotFound) {
 		t.Errorf("friend deletes my routine: %v", err)
 	}
-	if _, err := c.RenameFolder(ctx, friend, folder.ID, FolderInput{Name: "X"}); !errors.Is(err, domain.ErrNotFound) {
+	if _, err := c.RenameFolder(ctx, friend, folder.ID, FolderInput{Name: "X"}); !domain.IsKind(err, domain.ErrNotFound) {
 		t.Errorf("friend renames my folder: %v", err)
 	}
-	if err := c.DeleteFolder(ctx, friend, folder.ID); !errors.Is(err, domain.ErrNotFound) {
+	if err := c.DeleteFolder(ctx, friend, folder.ID); !domain.IsKind(err, domain.ErrNotFound) {
 		t.Errorf("friend deletes my folder: %v", err)
 	}
 
@@ -116,7 +118,7 @@ func TestRoutines(t *testing.T) {
 		t.Errorf("save with an archived exercise = %+v, %v", r.Exercises, err)
 	}
 
-	if err := c.Reorder(ctx, me, Order{Routines: make([]string, 1001)}); !errors.Is(err, domain.ErrInvalid) {
+	if err := c.Reorder(ctx, me, Order{Routines: make([]string, 1001)}); !domain.IsKind(err, domain.ErrInvalid) {
 		t.Errorf("huge reorder: %v", err)
 	}
 	if err := c.DeleteFolder(ctx, me, folder.ID); err != nil {

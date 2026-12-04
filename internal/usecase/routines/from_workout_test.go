@@ -4,6 +4,8 @@ import (
 	"context"
 	"testing"
 
+	"github.com/kipit-labs/kipitid/accounts"
+
 	"github.com/kipit-labs/kipitfit/internal/domain"
 )
 
@@ -12,7 +14,7 @@ import (
 func TestFromWorkout(t *testing.T) {
 	ctx := context.Background()
 	c, ex, store, lift, plank := newService()
-	me := domain.User{ID: "me"}
+	me := domain.User{Account: accounts.Account{ID: "me"}}
 	sled := domain.Exercise{ID: "sled", OwnerID: "friend", Custom: true, Name: "Sled Push", Kind: domain.KindWeightReps, Category: "strongman",
 		Equipment: "other", PrimaryMuscles: []string{"quadriceps"}, SecondaryMuscles: []string{"glutes"}}
 	theirs := domain.Exercise{ID: "their-landmine", OwnerID: "friend", Custom: true, Name: "landmine press", Kind: domain.KindWeightReps}

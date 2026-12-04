@@ -29,18 +29,18 @@ func TestKudosAndComments(t *testing.T) {
 	if err != nil || item.ID != id || item.OwnerID != c.me.ID || item.Visibility != "" {
 		t.Fatalf("item = %+v, %v", item, err)
 	}
-	if _, err := c.Item(ctx, "other"); !errors.Is(err, domain.ErrNotFound) {
+	if _, err := c.Item(ctx, "other"); !domain.IsKind(err, domain.ErrNotFound) {
 		t.Errorf("unknown item: %v", err)
 	}
 
 	// The stranger can't see it: nothing to like or comment.
-	if err := c.social.SetKudos(ctx, c.stranger.ID, item, true); !errors.Is(err, domain.ErrNotFound) {
+	if err := c.social.SetKudos(ctx, c.stranger.ID, item, true); !domain.IsKind(err, domain.ErrNotFound) {
 		t.Errorf("stranger's kudos: %v", err)
 	}
-	if _, err := c.social.Comment(ctx, c.stranger.ID, item, "hi"); !errors.Is(err, domain.ErrNotFound) {
+	if _, err := c.social.Comment(ctx, c.stranger.ID, item, "hi"); !domain.IsKind(err, domain.ErrNotFound) {
 		t.Errorf("stranger's comment: %v", err)
 	}
-	if _, err := c.social.Comments(ctx, c.stranger.ID, item); !errors.Is(err, domain.ErrNotFound) {
+	if _, err := c.social.Comments(ctx, c.stranger.ID, item); !domain.IsKind(err, domain.ErrNotFound) {
 		t.Errorf("stranger reads comments: %v", err)
 	}
 
@@ -73,7 +73,7 @@ func TestKudosAndComments(t *testing.T) {
 	}
 
 	// The friend can't delete my comment; I can delete theirs on my workout.
-	if err := c.social.DeleteComment(ctx, c.friend.ID, item, mine.ID); !errors.Is(err, domain.ErrNotFound) {
+	if err := c.social.DeleteComment(ctx, c.friend.ID, item, mine.ID); !domain.IsKind(err, domain.ErrNotFound) {
 		t.Errorf("friend deletes mine: %v", err)
 	}
 	if err := c.social.DeleteComment(ctx, c.me.ID, item, theirs.ID); err != nil {

@@ -7,6 +7,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/kipit-labs/kipitid/accounts"
+
 	"github.com/kipit-labs/kipitfit/internal/domain"
 	"github.com/kipit-labs/kipitfit/internal/usecase/exercises"
 	"github.com/kipit-labs/kipitfit/internal/usecase/measurements"
@@ -77,7 +79,7 @@ func (f *fakeWriter) WriteWorkouts(w io.Writer, ws []domain.ImportedWorkout, loc
 }
 
 func newService(w *fakeWriter) (*Service, domain.User) {
-	me := domain.User{ID: "me", Name: "Me"}
+	me := domain.User{Account: accounts.Account{ID: "me", Name: "Me"}}
 	day := time.Date(2026, 11, 20, 17, 0, 0, 0, time.UTC)
 	ws := fakeWorkouts{ws: []domain.Workout{
 		{ID: "w1", UserID: "me", Title: "Push", StartedAt: day, EndedAt: day.Add(time.Hour), Exercises: []domain.WorkoutExercise{

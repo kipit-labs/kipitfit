@@ -7,6 +7,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/kipit-labs/kipitid/accounts"
+
 	"github.com/kipit-labs/kipitfit/internal/domain"
 	"github.com/kipit-labs/kipitfit/internal/usecase/exercises"
 	"github.com/kipit-labs/kipitfit/internal/usecase/records"
@@ -124,5 +126,5 @@ func newEnv() env {
 	parser := &fakeParser{}
 	mappings := &fakeMappings{byUser: map[string]map[string]string{}}
 	return env{Service: NewService(parser, mappings, history, exs, wk), parser: parser, mappings: mappings, ex: ex,
-		history: history, me: domain.User{ID: "me", Unit: domain.UnitKg}}
+		history: history, me: domain.User{Account: accounts.Account{ID: "me"}, Unit: domain.UnitKg}}
 }
