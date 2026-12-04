@@ -107,7 +107,9 @@ link to its account page instead of the form), Notifications, Security, Data and
 - Public link to a workout with an Open Graph card.
 
 ### Account and data
-- Email + password, passkeys, sessions list (from kipitiny's auth).
+- The shared accounts module of kipitid and its pages (`@kipit-labs/accounts`): email + password, passkeys,
+  authenticator apps and recovery codes, sessions list, members and bans, the audit log; admin pages need a second
+  factor.
 - Invite-only by default: the first account is admin (it needs the setup token), then admins invite by link (emailed
   when SMTP is set, else copied). `KIPITFIT_REGISTRATION_ENABLED=true` opens a sign-up page to anyone, as kipitrek's
   `REGISTRATION_ENABLED`; with no mail yet the account signs in at once.
@@ -164,7 +166,7 @@ internal/
   config/            env → Config (KIPITFIT_*)
   ids/               ULIDs
   domain/            entities, repository and service ports, coded errors, shared rules
-  usecase/           auth, exercises, library, routines, workouts, records, social, measurements, imports, exports
+  usecase/           users, exercises, library, routines, workouts, records, social, measurements, imports, exports
   infrastructure/
     sqlite/          bun models and repositories; WAL, 1 conn, goose, pre-migrate snapshot
       migrations/    00001_init.sql …
@@ -175,7 +177,7 @@ internal/
     importer/        Hevy / Strong CSV parsers, Hevy CSV writer
     mail/            verification + invite emails            (later)
     webpush/         Web Push sender (RFC 8291 + VAPID, stdlib)
-  delivery/http/     net/http ServeMux, JSON, auth middleware
+  delivery/http/     net/http ServeMux, JSON, the accounts module's routes and session check (accountshttp)
 web/                 React app, go:embed web/dist
   src/features/      one folder per area: workout, live (the live-workout store, persisted on device), routines,
                      exercises, history, progress, me, feed, auth, layout
@@ -185,7 +187,8 @@ web/                 React app, go:embed web/dist
 ### Stack
 - Go 1.26, `net/http` ServeMux patterns, `log/slog`.
 - SQLite via `modernc.org/sqlite` (no CGO), bun queries, goose migrations.
-- bcrypt passwords, hashed session tokens, per-IP fail limiter: lifted from kipitiny. Passkeys (`go-webauthn`) later.
+- Accounts from kipitid's shared accounts module (bcrypt passwords, hashed session tokens, limiters, passkeys with
+  `go-webauthn`, TOTP sealed with AES-GCM under `KIPITFIT_SECRET_KEY`), as in every kipit app.
 - Web Push from kipitiny: RFC 8291 encryption and a VAPID token signed with the stdlib, the key pair made on first use
   (`settings`), only known push services as endpoints.
 - React 19 + Vite + TypeScript, Tailwind v4, `@kipit-labs/kipitidy` imported per file.
@@ -212,11 +215,8 @@ seconds. No floats in the database, so 92.5 kg is always 92 500 and conversion t
 
 | Table | Key columns | Notes |
 |---|---|---|
-| `users` | email, password_hash, name, unit (kg\|lb), visibility, language, is_admin, plates (JSON `{barG, platesG}`, NULL for the unit's standard set) | kipitiny's users + settings for units and plates |
-| `sessions`, `invites` | token_hash, user_id / email, expires_at; a session's user_agent, last_seen_at | in the skeleton; the sessions list on Settings |
-| `passkeys` | user_id, name, credential_id (unique), credential (JSON), last_used_at | passkeys |
-| `password_resets` | token_hash, user_id, expires_at | mail |
-| `passkeys`, `email_tokens` | as in kipitiny | later |
+| `users` | email, password_hash, name, unit (kg\|lb), visibility, language, plates (JSON `{barG, platesG}`, NULL for the unit's standard set), push_muted, link_owed, kipitid_banned, sessions_revoked_at | the accounts module's account + kipitfit's settings for units, plates and notifications |
+| `user_groups`, `identities`, `sessions`, `invites`, `password_resets`, `signups`, `passkeys`, `recovery_codes`, `usernames`, `audit_events` | as the accounts module's `Repo` needs them (migration 00022) | `github.com/kipit-labs/kipitid/accounts`; its contract test (`accountstest.Run`, `RunKipitid`) runs on the store |
 | `exercises` | owner_id (NULL = library), slug, name, kind, category, equipment, primary_muscles / secondary_muscles / instructions (JSON), force, level, mechanic | library rows upserted by slug on start when the embedded dataset changes (`meta.exercise_library_version`), never deleted; custom rows per user, archived (`archived_at`) instead of deleted while a routine or workout uses them |
 | `routine_folders` | user_id, name, position | |
 | `routines` | user_id, folder_id, name, notes, position | |
@@ -369,7 +369,8 @@ One PR stack per phase.
    password (discoverable, user verified), "Use a passkey" on sign-in, without an email; go-webauthn behind the
    `PasskeyVerifier` port, ceremonies kept in memory for 5 minutes. Mail built: with `KIPITFIT_SMTP_*`, invites are
    emailed (the link still shows) and "Forgot password?" mails a one-hour reset link that signs out every session;
-   without, nothing changes.*
+   without, nothing changes. Then kipitfit's own account code gave way to kipitid's shared accounts module and its
+   pages (kipitid#74): authenticator apps, recovery codes, bans, the audit log and sign-up email checks came with it.*
 11. **French exercise names** — a `name_fr` column, reviewed French names for the built-in library, shown and
    searched in French. A pack (RepDB ships no French) borrows the built-in French name of the exercise with the same
    English name; the others stay English.
