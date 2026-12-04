@@ -146,6 +146,34 @@ test("an admin makes a member admin", async ({ page, account, admin, phone }) =>
 
 // A member deletes their account from Settings, with their password, and is signed out. (Wrong passwords are the API
 // tests': here they'd count against the shared IP's sign-in attempts.)
+// From the members page, the admin signs a member out of their devices, which isn't a ban, then deletes the account.
+test("an admin signs a member out everywhere and deletes the account", async ({ page, account, admin }) => {
+  await admin.goto("/");
+  await navTo(admin, "Admin");
+  await admin.getByRole("searchbox", { name: "Search by name or email" }).fill(account.email);
+  await expect(admin.getByRole("status")).toHaveText("1 person");
+  await admin.getByRole("button", { name: "Actions for Ana" }).click();
+  await admin.getByRole("menuitem", { name: "Signed-in devices" }).click();
+  const devices = admin.getByRole("dialog", { name: "Where Ana is signed in" });
+  await expect(devices.getByRole("list", { name: "Where Ana is signed in" }).getByRole("listitem")).toHaveCount(1);
+  await devices.getByRole("button", { name: "Sign out everywhere" }).click();
+  await expect(admin.getByText("Ana is signed out everywhere.")).toBeVisible();
+  await expect(devices.getByText("Not signed in anywhere.")).toBeVisible();
+  await admin.keyboard.press("Escape");
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "Sign in", exact: true })).toBeVisible();
+
+  await admin.getByRole("button", { name: "Actions for Ana" }).click();
+  await admin.getByRole("menuitem", { name: "Delete account" }).click();
+  await admin.getByRole("dialog", { name: "Delete Ana's account?" }).getByRole("button", { name: "Delete account" }).click();
+  await expect(admin.getByText("Ana's account is deleted.")).toBeVisible();
+  await expect(admin.getByText("Nobody matches.")).toBeVisible();
+  await page.getByLabel("Email").fill(account.email);
+  await page.getByLabel("Password").fill(PASSWORD);
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await expect(page.getByRole("alert")).toBeVisible();
+});
+
 test("a member deletes their account", async ({ page, account: _ }) => {
   await tab(page, "Settings").click();
   await page.getByRole("button", { name: "Delete my account" }).click();
