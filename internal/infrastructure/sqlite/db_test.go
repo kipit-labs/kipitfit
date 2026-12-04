@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"fmt"
 	"io/fs"
+	"maps"
 	"os"
 	"path/filepath"
 	"slices"
@@ -234,7 +235,7 @@ func TestMigrateAccounts(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := p.Down(ctx); err != nil {
+	if _, err := p.DownTo(ctx, 21); err != nil {
 		t.Fatal(err)
 	}
 	var admin int
@@ -252,4 +253,68 @@ func TestMigrateAccounts(t *testing.T) {
 		t.Fatal(err)
 	}
 	check("down and up")
+}
+
+// Admins with a kipitid identity become kipitid's (by_provider), and the others stay kipitfit's own; with only
+// kipitid's, the oldest stays own, so the last own admin rule has someone to keep. Down drops the marker alone.
+func TestMigrateAdminsByProvider(t *testing.T) {
+	ctx := context.Background()
+	for name, tt := range map[string]struct {
+		users []string       // admins but m, who isn't; k… and m are linked to kipitid
+		want  map[string]int // by_provider of each admin
+	}{
+		"an own admin and kipitid's": {[]string{"own", "k", "m"}, map[string]int{"own": 0, "k": 1}},
+		"kipitid's only":             {[]string{"k2", "k", "m"}, map[string]int{"k": 0, "k2": 1}},
+	} {
+		path := filepath.Join(t.TempDir(), "k.db")
+		db := openBefore(t, path, "00023")
+		for i, id := range tt.users { // the first made last
+			if _, err := db.ExecContext(ctx, "INSERT INTO users (id, email, password_hash, created_at) VALUES (?, ?, '', ?)",
+				id, id+"@b.c", fmt.Sprintf("2026-11-0%d", 9-i)); err != nil {
+				t.Fatal(err)
+			}
+		}
+		for _, q := range []string{
+			"INSERT INTO user_groups (user_id, name) SELECT id, 'admin' FROM users WHERE id != 'm'",
+			"INSERT INTO identities (id, user_id, issuer, subject, created_at) SELECT 'i-' || id, id, '" + idp + "', 'sub-' || id, created_at " +
+				"FROM users WHERE id LIKE 'k%' OR id = 'm'",
+		} {
+			if _, err := db.ExecContext(ctx, q); err != nil {
+				t.Fatalf("%s: %v", name, err)
+			}
+		}
+		_ = db.Close()
+		s, err := Open(ctx, path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var rows []struct {
+			UserID     string `bun:"user_id"`
+			ByProvider int    `bun:"by_provider"`
+		}
+		if err := s.db.NewRaw("SELECT user_id, by_provider FROM user_groups WHERE name = 'admin'").Scan(ctx, &rows); err != nil {
+			t.Fatal(err)
+		}
+		got := map[string]int{}
+		for _, r := range rows {
+			got[r.UserID] = r.ByProvider
+		}
+		if !maps.Equal(got, tt.want) {
+			t.Errorf("%s: by_provider = %v, want %v", name, got, tt.want)
+		}
+
+		sub, _ := fs.Sub(migrations, "migrations")
+		p, err := goose.NewProvider(goose.DialectSQLite3, s.db.DB, sub)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := p.Down(ctx); err != nil {
+			t.Fatalf("%s: down: %v", name, err)
+		}
+		var n int
+		if err := s.db.QueryRowContext(ctx, "SELECT count(*) FROM user_groups WHERE name = 'admin'").Scan(&n); err != nil || n != len(tt.want) {
+			t.Errorf("%s: down: %d admins, %v", name, n, err)
+		}
+		_ = s.Close()
+	}
 }
