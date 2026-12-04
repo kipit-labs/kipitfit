@@ -1,6 +1,7 @@
 @import "tailwindcss";
 @import "@kipit-labs/kipitidy/theme.css";
 @import "@kipit-labs/social/social.css";
+@import "@kipit-labs/accounts/accounts.css";
 
 /* Teal primary (#3dd6b0), kipitfit's slot among the kipit-labs dots. Light mode
    uses a deeper teal so white text on buttons stays readable (5:1); dark mode
