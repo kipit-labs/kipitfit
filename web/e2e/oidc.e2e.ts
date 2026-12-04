@@ -121,7 +121,7 @@ test("not linking leaves the account as it was", async ({ page, account }) => {
   await expect(tab(page, "Workout")).toBeVisible();
 });
 
-test("an account kipitid made keeps its passkeys there and deletes itself after signing in again", async ({ page }) => {
+test("an account kipitid made keeps its passkeys there and leaves kipitfit after signing in again", async ({ page }) => {
   const email = `e2e-${crypto.randomUUID()}@e2e.test`;
   await page.goto("/");
   await page.getByRole("link", { name: provider }).click();
@@ -132,16 +132,21 @@ test("an account kipitid made keeps its passkeys there and deletes itself after 
   await expect(atProvider(page)).toBeVisible();
   await expect(page.getByRole("button", { name: "Add a passkey" })).toHaveCount(0);
 
-  // The sign-in at kipitid is an hour old: deleting asks for a fresh one, which lands back here.
-  await page.getByRole("button", { name: "Delete my account" }).click();
-  await page.getByRole("button", { name: "Delete forever" }).click();
+  // Leaving takes what's on kipitfit; the account and its friends stay at kipitid.
+  await expect(page.getByText(/^What you logged on kipitfit goes for good: workouts, routines, exercises, measurements, kudos and comments\. Your localhost:\d+ account stays\.$/)).toBeVisible();
+  // The sign-in at kipitid is an hour old: leaving asks for a fresh one, which lands back here.
+  await page.getByRole("button", { name: "Leave kipitfit", exact: true }).click();
+  const dialog = page.getByRole("dialog", { name: "Leave kipitfit?" });
+  await expect(dialog).toContainText("Your workouts, routines, exercises, measurements, kudos and comments on kipitfit go");
+  await expect(dialog).not.toContainText("friends");
+  await dialog.getByRole("button", { name: "Leave kipitfit for good" }).click();
   await expect(page.getByRole("alert")).toHaveText("Sign in again at the provider first.");
   await page.getByRole("link", { name: /^Sign in again at localhost:\d+$/ }).click();
   await expect(page.getByRole("heading", { name: "Sign in to fake kipitid" })).toBeVisible();
   await page.getByLabel("Email").fill(email);
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page).toHaveURL(/\/settings$/);
-  await page.getByRole("button", { name: "Delete my account" }).click();
-  await page.getByRole("button", { name: "Delete forever" }).click();
+  await page.getByRole("button", { name: "Leave kipitfit", exact: true }).click();
+  await page.getByRole("button", { name: "Leave kipitfit for good" }).click();
   await expect(page.getByRole("heading", { name: "Sign in", exact: true })).toBeVisible();
 });
