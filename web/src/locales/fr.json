@@ -578,6 +578,13 @@
       "friend": "Demandes d'ami"
     }
   },
+  "accounts": {
+    "account": {
+      "deleteDescription": "Tout ce que vous avez noté ici, définitivement : séances, programmes, exercices, mesures, amis, kudos et commentaires.",
+      "deleteConfirmDescription": "Vos séances, programmes, exercices, mesures, amis, kudos et commentaires partent avec, sans retour possible. Exportez vos données d'abord pour les garder. Saisissez votre mot de passe pour confirmer.",
+      "deleteConfirmHome": "Vos séances, programmes, exercices, mesures, amis, kudos et commentaires partent avec, et c'est définitif. Exportez vos données d'abord pour les garder. Il faudra peut-être vous reconnecter sur {{name}} pour confirmer."
+    }
+  },
   "social": {
     "friends": {
       "unfriendDescription": "Vous ne verrez plus vos séances réservées aux amis."
