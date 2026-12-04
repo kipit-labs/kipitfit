@@ -22,8 +22,9 @@ linters:
         domain:
           list-mode: strict
           files: ["**/internal/domain/**"]
-          # The shared social rules: standard library only, like domain.
-          allow: [$gostd, github.com/kipit-labs/kipitid/social]
+          # The shared social and accounts rules: standard library only, like domain. Not accountshttp (HTTP) nor
+          # accountstest ($ matches the package alone).
+          allow: [$gostd, github.com/kipit-labs/kipitid/social, github.com/kipit-labs/kipitid/accounts$]
         usecase:
           list-mode: strict
           files: ["**/internal/usecase/**"]
@@ -33,6 +34,7 @@ linters:
             - github.com/kipit-labs/kipitfit/internal/usecase
             - github.com/kipit-labs/kipitfit/internal/ids
             - github.com/kipit-labs/kipitid/social
+            - github.com/kipit-labs/kipitid/accounts$
             - golang.org/x/sync/errgroup
         infrastructure:
           files: ["**/internal/infrastructure/**"]
