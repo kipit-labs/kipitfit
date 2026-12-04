@@ -93,7 +93,7 @@ test("an account made before kipitid links with its passkey", async ({ page, con
   // As with local login off: no passkey sign-in, yet the link page offers the account's passkey.
   await page.route("**/api/auth/state", async (route) => {
     const res = await route.fetch();
-    await route.fulfill({ response: res, json: { ...(await res.json()), localOff: true } });
+    await route.fulfill({ response: res, json: { ...(await res.json()), localOff: true, passkeys: false } });
   });
   await signInAtProvider(page, account.email);
   await page.getByRole("button", { name: "Link with a passkey" }).click();
