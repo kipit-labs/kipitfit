@@ -2,8 +2,9 @@ package push
 
 import (
 	"context"
-	"errors"
 	"testing"
+
+	"github.com/kipit-labs/kipitid/accounts"
 
 	"github.com/kipit-labs/kipitfit/internal/domain"
 )
@@ -41,7 +42,7 @@ func TestSubscribe(t *testing.T) {
 	ctx := context.Background()
 	e := newEnv()
 	for _, bad := range []Subscription{sub("https://evil.example/x"), sub("http://fcm.googleapis.com/x"), {Endpoint: "https://fcm.googleapis.com/x"}} {
-		if err := e.Subscribe(ctx, e.ana, bad); !errors.Is(err, domain.ErrPushEndpoint) {
+		if err := e.Subscribe(ctx, e.ana, bad); !domain.IsKind(err, domain.ErrPushEndpoint) {
 			t.Errorf("%+v: %v", bad, err)
 		}
 	}
@@ -101,7 +102,7 @@ func TestNotify(t *testing.T) {
 	// Muted, gone, failing.
 	e.sender.sent = nil
 	muted := newEnv()
-	muted.users = fakeUsers{byID: map[string]domain.User{"bo": {ID: "bo", PushMuted: []domain.PushKind{domain.PushKudos}}}}
+	muted.users = fakeUsers{byID: map[string]domain.User{"bo": {Account: accounts.Account{ID: "bo"}, PushMuted: []domain.PushKind{domain.PushKudos}}}}
 	_ = muted.Subscribe(ctx, muted.bo, sub("https://fcm.googleapis.com/b"))
 	muted.Kudos(ctx, muted.ana, w)
 	muted.Comment(ctx, muted.ana, w, "x")

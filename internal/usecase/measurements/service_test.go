@@ -6,6 +6,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/kipit-labs/kipitid/accounts"
+
 	"github.com/kipit-labs/kipitfit/internal/domain"
 )
 
@@ -15,7 +17,7 @@ func TestMeasurements(t *testing.T) {
 	s := NewService(repo)
 	now := time.Date(2026, 11, 29, 12, 0, 0, 0, time.UTC)
 	s.now = func() time.Time { return now }
-	ana, bo := domain.User{ID: "ana"}, domain.User{ID: "bo"}
+	ana, bo := domain.User{Account: accounts.Account{ID: "ana"}}, domain.User{Account: accounts.Account{ID: "bo"}}
 
 	for name, c := range map[string]struct {
 		kind  domain.MeasureKind
@@ -41,7 +43,7 @@ func TestMeasurements(t *testing.T) {
 	if len(list) != 2 {
 		t.Fatalf("list = %+v", list)
 	}
-	if err := s.Delete(ctx, bo, list[0].ID); !errors.Is(err, domain.ErrNotFound) {
+	if err := s.Delete(ctx, bo, list[0].ID); !domain.IsKind(err, domain.ErrNotFound) {
 		t.Errorf("someone else's: %v", err)
 	}
 	if err := s.Delete(ctx, ana, list[0].ID); err != nil {

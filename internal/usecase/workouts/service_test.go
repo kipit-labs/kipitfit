@@ -47,7 +47,7 @@ func TestPutWorkout(t *testing.T) {
 	if page, _ := c.ListWorkouts(ctx, me, ""); len(page.Workouts) != 1 || page.Next != "" {
 		t.Fatalf("history after a retry = %+v", page)
 	}
-	if _, err := c.PutWorkout(ctx, friend, id, in); !errors.Is(err, domain.ErrNotFound) {
+	if _, err := c.PutWorkout(ctx, friend, id, in); !domain.IsKind(err, domain.ErrNotFound) {
 		t.Errorf("friend puts my workout id: %v", err)
 	}
 

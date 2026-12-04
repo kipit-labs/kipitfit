@@ -43,6 +43,9 @@ type Config struct {
 	OIDCIssuer, OIDCClientID, OIDCClientSecret string
 	// LocalLoginOff (KIPITFIT_LOCAL_LOGIN=false) stops passwords and passkeys signing in: the provider is the only way in.
 	LocalLoginOff bool
+	// SecretKey (KIPITFIT_SECRET_KEY) seals the authenticator apps' keys in the database; without it, no one can turn
+	// an authenticator app on (passkeys still serve as a second factor).
+	SecretKey string
 
 	// Version is the running build (set by main, not the environment).
 	Version string
@@ -79,6 +82,7 @@ func Load() (Config, error) {
 		OIDCClientID:     env("KIPITFIT_OIDC_CLIENT_ID", ""),
 		OIDCClientSecret: env("KIPITFIT_OIDC_CLIENT_SECRET", ""),
 		LocalLoginOff:    env("KIPITFIT_LOCAL_LOGIN", "true") == "false",
+		SecretKey:        env("KIPITFIT_SECRET_KEY", ""),
 	}
 	var err error
 	if c.SMTPPort, err = strconv.Atoi(env("KIPITFIT_SMTP_PORT", "587")); err != nil {
