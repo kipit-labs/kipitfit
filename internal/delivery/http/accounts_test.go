@@ -13,6 +13,7 @@ import (
 	"github.com/kipit-labs/kipitid/client"
 	"github.com/kipit-labs/kipitid/client/clienttest"
 
+	"github.com/kipit-labs/kipitfit/internal/config"
 	"github.com/kipit-labs/kipitfit/internal/domain"
 )
 
@@ -103,5 +104,21 @@ func TestRedirectWriter(t *testing.T) {
 	(&redirectWriter{ResponseWriter: w, to: "https://id.example.com/end"}).WriteHeader(http.StatusInternalServerError)
 	if w.Code != http.StatusInternalServerError || w.Body.Len() != 0 {
 		t.Errorf("a failed sign-out: %d %s", w.Code, w.Body)
+	}
+}
+
+// Over HTTPS the session cookie is a __Host- one: Secure, on /, no Domain, so a sibling subdomain can't set or shadow
+// it (#74). Plain HTTP (dev) keeps the plain name.
+func TestHostCookie(t *testing.T) {
+	a, _ := newAPIWith(t, func(c *config.Config) { c.CookieSecure = true })
+	w := do(a, "POST", "/api/auth/setup", `{"setupToken":"setup","email":"admin@b.c","name":"Admin","password":"correct horse"}`, "", "")
+	var found bool
+	for _, c := range w.Result().Cookies() {
+		if c.Name == "__Host-kipitfit_session" {
+			found = c.Secure && c.Path == "/" && c.Domain == "" && c.HttpOnly
+		}
+	}
+	if w.Code != http.StatusCreated || !found {
+		t.Errorf("setup over HTTPS = %d %v", w.Code, w.Result().Cookies())
 	}
 }
