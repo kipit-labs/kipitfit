@@ -23,10 +23,7 @@ func TestJourneyOIDCAccount(t *testing.T) {
 	var me user
 	want(t, "me", b.do("GET", "/api/me", nil, &me), http.StatusOK)
 
-	want(t, "list passkeys", b.do("GET", "/api/passkeys", nil, nil), http.StatusForbidden, "passkeys_at_provider")
-	want(t, "add a passkey", b.do("POST", "/api/passkeys/begin", map[string]string{"password": ""}, nil),
-		http.StatusForbidden, "passkeys_at_provider")
-	want(t, "remove a passkey", b.do("DELETE", "/api/passkeys/x", nil, nil), http.StatusForbidden, "passkeys_at_provider")
+	want(t, "add a passkey", b.do("POST", "/api/me/passkeys/options", map[string]string{"password": ""}, nil), http.StatusForbidden, "at_provider")
 
 	want(t, "delete on an old sign-in", b.do("DELETE", "/api/me", map[string]string{"password": ""}, nil),
 		http.StatusForbidden, "reauth_required")
@@ -56,7 +53,7 @@ func TestJourneyOIDCSessionAdmin(t *testing.T) {
 	idp.SignIn(&ana)
 	laptop := app.browser(t)
 	laptop.visit(kipitid.StartPath)
-	ana.Groups = []string{"kipitfit:admin"}
+	ana.Groups, ana.AMR = []string{"kipitfit:admin"}, []string{"pwd", "mfa"}
 	phone := app.browser(t)
 	phone.visit(kipitid.StartPath)
 
@@ -64,7 +61,7 @@ func TestJourneyOIDCSessionAdmin(t *testing.T) {
 	want(t, "members on the laptop", laptop.do("GET", "/api/admin/users", nil, nil), http.StatusForbidden)
 	var me user
 	want(t, "me on the laptop", laptop.do("GET", "/api/me", nil, &me), http.StatusOK)
-	if me.IsAdmin {
+	if me.admin() {
 		t.Errorf("laptop me = %+v", me)
 	}
 

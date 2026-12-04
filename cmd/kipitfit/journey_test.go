@@ -14,9 +14,13 @@ import (
 	"net/http/cookiejar"
 	"net/http/httptest"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
+	"time"
+
+	"github.com/kipit-labs/kipitid/accounts"
 
 	"github.com/kipit-labs/kipitfit/internal/config"
 	"github.com/kipit-labs/kipitfit/internal/domain"
@@ -102,7 +106,7 @@ func (a *testApp) restarted(t *testing.T, set func(*config.Config)) *testApp {
 
 func serveStore(t *testing.T, st *sqlite.Store, m domain.MediaStore, set func(*config.Config)) *testApp {
 	t.Helper()
-	cfg := config.Config{SetupToken: setupToken, AppURL: "http://kipitfit.test"}
+	cfg := config.Config{SetupToken: setupToken, AppURL: "http://kipitfit.test", SecretKey: "journey secret key"}
 	set(&cfg)
 	pushes := &fakePush{gone: map[string]bool{}, rang: make(chan struct{}, 100)}
 	// The test's context: kipitid's sync stops with it.
@@ -204,7 +208,18 @@ func (a *testApp) setUp(t *testing.T) *client {
 	admin := a.client(t)
 	want(t, "setup", admin.do("POST", "/api/auth/setup",
 		map[string]string{"setupToken": setupToken, "email": "admin@kipitfit.test", "name": "Admin", "password": password}, nil), http.StatusCreated)
+	secondFactor(t, admin)
 	return admin
+}
+
+// secondFactor turns an authenticator app on for c's account, which passes as the session's second factor: the admin
+// routes need one within 15 minutes.
+func secondFactor(t *testing.T, c *client) {
+	t.Helper()
+	var setup struct{ Secret string }
+	want(t, "authenticator app", c.do("POST", "/api/me/totp", map[string]string{"password": password}, &setup), http.StatusOK)
+	want(t, "its first code", c.do("PUT", "/api/me/totp", map[string]string{"code": accounts.TOTPCode(setup.Secret, time.Now())}, nil),
+		http.StatusOK)
 }
 
 // invite has admin invite email and returns the invite's token.
@@ -230,8 +245,10 @@ func (a *testApp) join(t *testing.T, admin *client, email, name string) *client 
 
 type user struct {
 	ID, Email, Name, Language, Unit string
-	IsAdmin                         bool
+	Groups                          []string
 }
+
+func (u user) admin() bool { return slices.Contains(u.Groups, "admin") }
 
 // A fresh instance needs the setup token for its first admin, who then
 // invites people; invites work once, can be revoked, and sessions end on
@@ -255,7 +272,7 @@ func TestJourneyAccounts(t *testing.T) {
 	want(t, "second setup", anon.do("POST", "/api/auth/setup",
 		map[string]string{"setupToken": setupToken, "email": "x@kipitfit.test", "name": "X", "password": password}, nil), http.StatusBadRequest, "setup_done")
 	admin.do("GET", "/api/auth/state", nil, &state)
-	if state.SetupRequired || state.User == nil || !state.User.IsAdmin {
+	if state.SetupRequired || state.User == nil || !state.User.admin() {
 		t.Fatalf("admin state = %+v", state)
 	}
 
@@ -270,7 +287,7 @@ func TestJourneyAccounts(t *testing.T) {
 
 	var me user
 	ana.do("GET", "/api/me", nil, &me)
-	if me.Email != "ana@kipitfit.test" || me.Name != "Ana" || me.IsAdmin || me.Unit != "kg" {
+	if me.Email != "ana@kipitfit.test" || me.Name != "Ana" || me.admin() || me.Unit != "kg" {
 		t.Fatalf("me = %+v", me)
 	}
 	want(t, "profile", ana.do("PATCH", "/api/me", map[string]string{"unit": "lb", "language": "fr"}, &me), http.StatusOK)
@@ -336,7 +353,7 @@ func TestJourneyRegistration(t *testing.T) {
 	want(t, "register", zoe.do("POST", "/api/auth/register", body, nil), http.StatusCreated)
 	var me user
 	want(t, "me", zoe.do("GET", "/api/me", nil, &me), http.StatusOK)
-	if me.Email != "zoe@kipitfit.test" || me.Name != "Zoé" || me.IsAdmin {
+	if me.Email != "zoe@kipitfit.test" || me.Name != "Zoé" || me.admin() {
 		t.Errorf("me = %+v", me)
 	}
 	want(t, "register twice", open.client(t).do("POST", "/api/auth/register", body, nil), http.StatusConflict, "email_taken")

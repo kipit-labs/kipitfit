@@ -1,13 +1,20 @@
 package main
 
 import (
+	"context"
 	"net/http"
 	"slices"
 	"strings"
 	"testing"
 
+	"github.com/kipit-labs/kipitid/accounts"
+	"github.com/kipit-labs/kipitid/accounts/accountshttp"
 	"github.com/kipit-labs/kipitid/client/clienttest"
 	"github.com/kipit-labs/kipitid/social/socialhttp"
+
+	"github.com/kipit-labs/kipitfit/internal/config"
+	"github.com/kipit-labs/kipitfit/internal/domain"
+	"github.com/kipit-labs/kipitfit/internal/infrastructure/smtp/smtptest"
 )
 
 type access int
@@ -19,42 +26,48 @@ const (
 	admin
 )
 
-// routeAccess is every API route and who may call it.
-var routeAccess = map[string]access{
+// routeAccess is every API route and who may call it: kipitfit's own, and the accounts module's as accountshttp
+// declares them (public, or under /api/admin for admins, else members).
+var routeAccess = func() map[string]access {
+	m := map[string]access{}
+	for _, route := range accountsRoutes() {
+		_, path, _ := strings.Cut(route, " ")
+		switch {
+		case accountshttp.Public(route):
+			m[route] = public
+		case strings.HasPrefix(path, "/api/admin/"):
+			m[route] = admin
+		default:
+			m[route] = member
+		}
+	}
+	for route, who := range ownRoutes {
+		m[route] = who
+	}
+	return m
+}()
+
+// accountsRoutes are the accounts module's routes as kipitfit mounts them connected to a provider: no outside
+// providers, its home provider's link step.
+func accountsRoutes() []string {
+	return accountshttp.Options[domain.User]{ProvidersOff: true, Home: noHome{},
+		UpdateMe: func(context.Context, domain.User, func(any) error) (domain.User, error) { return domain.User{}, nil }}.Routes()
+}
+
+type noHome struct{}
+
+func (noHome) Pending(*http.Request) (accounts.Identity, bool) { return accounts.Identity{}, false }
+func (noHome) Claim(*http.Request) (accounts.Identity, func(bool), bool) {
+	return accounts.Identity{}, nil, false
+}
+func (noHome) Drop(http.ResponseWriter, *http.Request) {}
+
+// ownRoutes are kipitfit's own API routes and who may call them.
+var ownRoutes = map[string]access{
 	"GET /api/health":                                public,
-	"GET /api/auth/state":                            public,
-	"POST /api/auth/setup":                           public,
-	"POST /api/auth/login":                           public,
-	"POST /api/auth/passkey/begin":                   public,
-	"POST /api/auth/passkey/finish":                  public,
-	"POST /api/auth/forgot":                          public,
-	"POST /api/auth/reset":                           public,
-	"POST /api/auth/register":                        public,
-	"POST /api/auth/logout":                          public,
 	"GET /api/auth/oidc/start":                       public,
 	"GET /api/auth/oidc/callback":                    public,
-	"GET /api/auth/oidc/link":                        public,
-	"POST /api/auth/oidc/link":                       public,
-	"DELETE /api/auth/oidc/link":                     public,
-	"POST /api/auth/oidc/link/passkey/begin":         public,
-	"POST /api/auth/oidc/link/passkey":               public,
 	"POST /api/kipitid/poke":                         public,
-	"POST /api/invites/accept":                       public,
-	"GET /api/me":                                    member,
-	"PATCH /api/me":                                  member,
-	"DELETE /api/me":                                 member,
-	"GET /api/sessions":                              member,
-	"DELETE /api/sessions/{id}":                      member,
-	"DELETE /api/sessions":                           member,
-	"GET /api/passkeys":                              member,
-	"POST /api/passkeys/begin":                       member,
-	"POST /api/passkeys":                             member,
-	"DELETE /api/passkeys/{id}":                      member,
-	"GET /api/admin/invites":                         admin,
-	"POST /api/admin/invites":                        admin,
-	"DELETE /api/admin/invites/{id}":                 admin,
-	"GET /api/admin/users":                           admin,
-	"PUT /api/admin/users/{id}/admin":                admin,
 	"GET /api/exercises":                             member,
 	"POST /api/exercises":                            member,
 	"GET /api/exercises/{id}":                        member,
@@ -121,10 +134,14 @@ func path(pattern string) string {
 	return strings.NewReplacer("{id}", "01JDZ0000000000000000000ZZ", "{commentId}", "01JDZ0000000000000000000ZY", "{key...}", "packs/test/1/x.webp").Replace(pattern)
 }
 
-// Signed out, only public and optional routes answer; members are refused admin routes. Connected to kipitid, so
-// its routes are there too.
+// Signed out, only public and optional routes answer; members are refused admin routes. Connected to kipitid and
+// sending email, so their routes are there too.
 func TestRoutesRefuseWhoMayNotCallThem(t *testing.T) {
-	app := newTestAppWith(t, nil, withOIDC(clienttest.NewKipitid(t, "kipitfit", oidcSecret).Provider, false))
+	srv := smtptest.NewServer(t)
+	app := newTestAppWith(t, nil, func(c *config.Config) {
+		withOIDC(clienttest.NewKipitid(t, "kipitfit", oidcSecret).Provider, false)(c)
+		c.SMTPHost, c.SMTPPort, c.SMTPSecurity, c.SMTPFrom = "127.0.0.1", srv.Port, "none", "fit@kipitfit.test"
+	})
 	adm := app.setUp(t)
 	mem := app.join(t, adm, "member@kipitfit.test", "Member")
 	anon := app.client(t)
