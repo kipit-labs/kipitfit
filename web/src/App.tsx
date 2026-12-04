@@ -99,7 +99,7 @@ export function App() {
 function Screen() {
   const { t } = useTranslation();
   const auth = useQuery(authQuery);
-  const { pathname, search } = useLocation();
+  const { pathname } = useLocation();
   const language = auth.data?.user?.language;
   // The account's language follows the user across devices.
   useEffect(() => {
@@ -128,9 +128,6 @@ function Screen() {
     if (pathname === "/forgot-password") return <ForgotPassword />;
     if (pathname === "/register" && registrationOpen) return <Register />;
     if (publicPage.test(pathname)) return <PublicLayout />;
-    // The provider's callback says why a sign-in failed in ?error=, the package reads ?external_error=.
-    const failed = new URLSearchParams(search).get("error");
-    if (failed) return <Navigate to={`/?external_error=${encodeURIComponent(failed)}`} replace />;
     return <SignIn />;
   }
   if (signedOutPaths.includes(pathname)) return <Navigate to="/" replace />;
