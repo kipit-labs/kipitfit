@@ -67,7 +67,7 @@ func (f *fakeUsers) ListIdentities(_ context.Context, id string) ([]accounts.Ext
 
 func (f *fakeUsers) LeaveUser(_ context.Context, id string) error {
 	f.left = append(f.left, id)
-	return nil
+	return f.err
 }
 
 func (f *fakeUsers) DeleteUser(_ context.Context, id string) error {
@@ -174,19 +174,16 @@ func TestNotJoined(t *testing.T) {
 	}
 }
 
-// Connected, deleting an account linked to kipitid leaves kipitfit; any other account is deleted.
+// Connected, deleting an account goes through LeaveUser, which leaves kipitfit for one linked to kipitid (the store
+// tells, in its transaction); else the account is deleted.
 func TestRepoDeleteUser(t *testing.T) {
 	users := newFake()
-	users.identities["ana"] = true
 	for _, connected := range []bool{true, false} {
-		r := Repo{AccountRepository: users, Connected: connected}
-		for _, id := range []string{"ana", "lo"} {
-			if err := r.DeleteUser(ctx, id); err != nil {
-				t.Fatal(err)
-			}
+		if err := (Repo{AccountRepository: users, Connected: connected}).DeleteUser(ctx, "ana"); err != nil {
+			t.Fatal(err)
 		}
 	}
-	if !slices.Equal(users.left, []string{"ana"}) || !slices.Equal(users.deleted, []string{"lo", "ana", "lo"}) {
+	if !slices.Equal(users.left, []string{"ana"}) || !slices.Equal(users.deleted, []string{"ana"}) {
 		t.Errorf("left %v, deleted %v", users.left, users.deleted)
 	}
 	users.err = errors.New("db down")
