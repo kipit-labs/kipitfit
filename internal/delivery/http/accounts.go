@@ -85,43 +85,6 @@ func (a *API) user(r *http.Request) domain.User {
 	return u
 }
 
-// signOutAtProvider answers a sign-out of a session signed in at the provider with where to send the browser to sign
-// out there too ({"redirect"}), instead of the module's 204.
-// shortcut: the accounts module's sign-out has no hook for the provider's sign-out, so this reads the session before
-// the module ends it; drop it once accountshttp signs out at the home provider itself.
-func (a *API) signOutAtProvider(next http.Handler) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if a.oidc == nil || r.Method != http.MethodPost || r.URL.Path != "/api/auth/logout" {
-			next.ServeHTTP(w, r)
-			return
-		}
-		_, sess, err := a.accounts.Authenticate(r.Context(), a.acc.SessionToken(r))
-		if err != nil || sess.IDToken == "" {
-			next.ServeHTTP(w, r)
-			return
-		}
-		to, err := a.oidc.SignOutURL(r.Context(), sess.IDToken)
-		if err != nil {
-			a.log.Warn("sign out at the provider", "err", err)
-		}
-		next.ServeHTTP(&redirectWriter{ResponseWriter: w, to: to}, r)
-	})
-}
-
-// redirectWriter turns a 204 into 200 {"redirect": to}, when there is somewhere to go.
-type redirectWriter struct {
-	http.ResponseWriter
-	to string
-}
-
-func (w *redirectWriter) WriteHeader(code int) {
-	if code == http.StatusNoContent && w.to != "" {
-		writeJSON(w.ResponseWriter, http.StatusOK, map[string]string{"redirect": w.to})
-		return
-	}
-	w.ResponseWriter.WriteHeader(code)
-}
-
 // notJoined lists the signed-in user's friends and requests not on kipitfit yet.
 func (a *API) notJoined(w http.ResponseWriter, r *http.Request) {
 	ids, err := a.users.NotJoined(r.Context(), a.user(r))

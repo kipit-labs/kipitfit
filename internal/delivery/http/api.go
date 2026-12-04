@@ -148,7 +148,7 @@ func New(s Services, cfg config.Config, log *slog.Logger) *API {
 	mux.HandleFunc("/api/", func(w http.ResponseWriter, _ *http.Request) {
 		writeError(w, http.StatusNotFound, accountshttp.CodeNotFound, "no such endpoint", nil)
 	})
-	a.handler = a.signOutAtProvider(a.acc.Protect(mux))
+	a.handler = a.acc.Protect(mux)
 	return a
 }
 
