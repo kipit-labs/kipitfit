@@ -11,6 +11,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/kipit-labs/kipitid/accounts"
 	"github.com/kipit-labs/kipitid/client"
 	"github.com/kipit-labs/kipitid/client/clienttest"
 	"github.com/kipit-labs/kipitid/social"
@@ -74,7 +75,11 @@ func newWorld(t *testing.T) world {
 
 func (w world) user(t *testing.T, subject string) domain.User {
 	t.Helper()
-	u, err := w.st.GetUserBySubject(t.Context(), w.k.URL, subject)
+	id, err := w.st.People(w.k.URL).UserID(t.Context(), subject)
+	if err != nil {
+		t.Fatalf("%s: %v", subject, err)
+	}
+	u, err := w.st.GetUser(t.Context(), id)
 	if err != nil {
 		t.Fatalf("%s: %v", subject, err)
 	}
@@ -96,7 +101,7 @@ func TestLinkDuringSyncKeepsFriendships(t *testing.T) {
 		t.Fatal(err)
 	}
 	bo := w.user(t, "sub-bo")
-	ana, err := w.st.CreateUser(ctx, domain.User{Email: "ana@b.c", Name: "Ana", PasswordHash: "h"})
+	ana, err := w.st.CreateUser(ctx, domain.User{Account: accounts.Account{Email: "ana@b.c", Name: "Ana", PasswordHash: "h"}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -106,7 +111,7 @@ func TestLinkDuringSyncKeepsFriendships(t *testing.T) {
 	synced := make(chan error, 1)
 	go func() { synced <- w.puller.Sync(context.WithoutCancel(ctx)) }()
 	<-w.hold.entered
-	if err := w.st.LinkSubject(ctx, ana.ID, w.k.URL, "sub-ana", true); err != nil {
+	if err := w.st.HandOver(ctx, accounts.ExternalIdentity{UserID: ana.ID, Issuer: w.k.URL, Subject: "sub-ana"}); err != nil {
 		t.Fatal(err)
 	}
 	linked := make(chan error, 1)
@@ -145,8 +150,8 @@ func TestOwedLinkDoesNotBringBackRemovals(t *testing.T) {
 		t.Fatal(err)
 	}
 	bo := w.user(t, "sub-bo")
-	ana, _ := w.st.CreateUser(ctx, domain.User{Email: "ana@b.c", Name: "Ana", PasswordHash: "h"})
-	if err := w.st.LinkSubject(ctx, ana.ID, w.k.URL, "sub-ana", true); err != nil {
+	ana, _ := w.st.CreateUser(ctx, domain.User{Account: accounts.Account{Email: "ana@b.c", Name: "Ana", PasswordHash: "h"}})
+	if err := w.st.HandOver(ctx, accounts.ExternalIdentity{UserID: ana.ID, Issuer: w.k.URL, Subject: "sub-ana"}); err != nil {
 		t.Fatal(err)
 	}
 	k := Kipitid{Puller: w.puller}
@@ -185,7 +190,7 @@ func TestFriendsRemovesLocalFriendships(t *testing.T) {
 		t.Fatal(err)
 	}
 	ana, bo := w.user(t, "sub-ana"), w.user(t, "sub-bo")
-	lo, _ := w.st.CreateUser(ctx, domain.User{Email: "lo@b.c", Name: "Lo", PasswordHash: "h"})
+	lo, _ := w.st.CreateUser(ctx, domain.User{Account: accounts.Account{Email: "lo@b.c", Name: "Lo", PasswordHash: "h"}})
 	if err := w.st.CreateFriendship(ctx, social.Friendship{RequesterID: lo.ID, AddresseeID: ana.ID, CreatedAt: time.Now()}); err != nil {
 		t.Fatal(err)
 	}
@@ -218,7 +223,7 @@ func TestLinkedPullsWhileOwed(t *testing.T) {
 		t.Fatal(err)
 	}
 	lib, _ := w.st.ListExercises(ctx, "")
-	ana, _ := w.st.CreateUser(ctx, domain.User{Email: "ana@b.c", Name: "Ana", PasswordHash: "h", Visibility: social.VisibilityFriends})
+	ana, _ := w.st.CreateUser(ctx, domain.User{Account: accounts.Account{Email: "ana@b.c", Name: "Ana", PasswordHash: "h"}, Visibility: social.VisibilityFriends})
 	at := time.Date(2026, 11, 20, 18, 0, 0, 0, time.UTC)
 	reps := 5
 	wk, err := w.st.PutWorkout(ctx, domain.Workout{ID: ids.New(), UserID: ana.ID, Title: "W", StartedAt: at, EndedAt: at,
@@ -226,7 +231,7 @@ func TestLinkedPullsWhileOwed(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := w.st.LinkSubject(ctx, ana.ID, w.k.URL, "sub-ana", true); err != nil {
+	if err := w.st.HandOver(ctx, accounts.ExternalIdentity{UserID: ana.ID, Issuer: w.k.URL, Subject: "sub-ana"}); err != nil {
 		t.Fatal(err)
 	}
 	w.k.SetUser(client.User{Subject: "sub-ana", Name: "Ana", Visibility: social.VisibilityPublic})
@@ -241,5 +246,12 @@ func TestLinkedPullsWhileOwed(t *testing.T) {
 	}
 	if got := w.user(t, "sub-ana"); got.Visibility != social.VisibilityPublic {
 		t.Errorf("ana = %+v", got)
+	}
+}
+
+func TestSynced(t *testing.T) {
+	at := time.Now()
+	if revoked, banned := (Kipitid{}).Synced(domain.User{SessionsRevokedAt: &at, KipitidBanned: true}); revoked != &at || !banned {
+		t.Errorf("synced = %v, %v", revoked, banned)
 	}
 }

@@ -7,7 +7,6 @@ import (
 	"crypto/elliptic"
 	"crypto/sha256"
 	"encoding/json"
-	"errors"
 	"io"
 	"math/big"
 	"net/http"
@@ -93,11 +92,11 @@ func TestSend(t *testing.T) {
 	}
 
 	status = http.StatusGone
-	if err := s.Send(context.Background(), v, "https://fit.example", sub, m); !errors.Is(err, domain.ErrPushGone) {
+	if err := s.Send(context.Background(), v, "https://fit.example", sub, m); !domain.IsKind(err, domain.ErrPushGone) {
 		t.Fatalf("gone: %v", err)
 	}
 	status = http.StatusBadRequest
-	if err := s.Send(context.Background(), v, "https://fit.example", sub, m); err == nil || errors.Is(err, domain.ErrPushGone) {
+	if err := s.Send(context.Background(), v, "https://fit.example", sub, m); err == nil || domain.IsKind(err, domain.ErrPushGone) {
 		t.Fatalf("bad request: %v", err)
 	}
 	// Broken keys, on either side, or no push service: an error, nothing sent.
