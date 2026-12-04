@@ -59,11 +59,11 @@ func TestJourneyOIDC(t *testing.T) {
 	admin := app.setUp(t)
 
 	var state struct {
-		OIDC       string
-		LocalLogin bool
+		OIDC     string
+		LocalOff bool
 	}
 	app.client(t).do("GET", "/api/auth/state", nil, &state)
-	if !state.LocalLogin || !strings.HasPrefix(state.OIDC, "http://127.0.0.1:") {
+	if state.LocalOff || !strings.HasPrefix(state.OIDC, "http://127.0.0.1:") {
 		t.Errorf("state = %+v", state)
 	}
 
@@ -75,7 +75,7 @@ func TestJourneyOIDC(t *testing.T) {
 	}
 	var me user
 	want(t, "me", b.do("GET", "/api/me", nil, &me), http.StatusOK)
-	if me.Email != "ana@kipitfit.test" || me.Name != "Ana" || me.IsAdmin {
+	if me.Email != "ana@kipitfit.test" || me.Name != "Ana" || me.admin() {
 		t.Fatalf("me = %+v", me)
 	}
 	want(t, "no password", b.do("POST", "/api/auth/login", map[string]string{"email": "ana@kipitfit.test", "password": ""}, nil),
@@ -87,7 +87,7 @@ func TestJourneyOIDC(t *testing.T) {
 	phone.visit(kipitid.StartPath)
 	var again user
 	want(t, "me on the phone", phone.do("GET", "/api/me", nil, &again), http.StatusOK)
-	if again.ID != me.ID || !again.IsAdmin {
+	if again.ID != me.ID || !again.admin() {
 		t.Errorf("signed in again as %+v", again)
 	}
 	var members []user
@@ -114,26 +114,26 @@ func TestJourneyOIDC(t *testing.T) {
 	want(t, "eve, not linked", eve.do("GET", "/api/me", nil, nil), http.StatusUnauthorized, "signed_out")
 }
 
-// With local login off, the provider is the only way in: no setup token, its admins are the app's, and passwords,
-// invites and resets are refused by the server.
+// With local login off, the provider is the only way in: no setup token, its admins (past its second factor) are the
+// app's, and the server serves no password, passkey sign-in or invite routes.
 func TestJourneyOIDCOnly(t *testing.T) {
 	idp := clienttest.New(t, "kipitfit", oidcSecret)
 	app := newTestAppWith(t, nil, withOIDC(idp, true))
 	anon := app.client(t)
-	var state struct{ SetupRequired, LocalLogin, RegistrationOpen, Passkeys bool }
+	var state struct{ SetupRequired, LocalOff, RegistrationOpen, Passkeys bool }
 	anon.do("GET", "/api/auth/state", nil, &state)
-	if state.SetupRequired || state.LocalLogin || state.RegistrationOpen || state.Passkeys {
+	if state.SetupRequired || !state.LocalOff || state.RegistrationOpen || state.Passkeys {
 		t.Errorf("state = %+v", state)
 	}
 	want(t, "setup", anon.do("POST", "/api/auth/setup",
-		map[string]string{"setupToken": setupToken, "email": "x@kipitfit.test", "name": "X", "password": password}, nil), http.StatusForbidden, "local_login_off")
+		map[string]string{"setupToken": setupToken, "email": "x@kipitfit.test", "name": "X", "password": password}, nil), http.StatusUnauthorized, "signed_out")
 
-	idp.SignIn(&clienttest.User{Subject: "sub-admin", Email: "admin@kipitfit.test", Groups: []string{"admin"}})
+	idp.SignIn(&clienttest.User{Subject: "sub-admin", Email: "admin@kipitfit.test", Groups: []string{"admin"}, AMR: []string{"pwd", "mfa"}})
 	admin := app.browser(t)
 	admin.visit(kipitid.StartPath)
 	want(t, "members", admin.do("GET", "/api/admin/users", nil, nil), http.StatusOK)
-	want(t, "invite", admin.do("POST", "/api/admin/invites", map[string]string{"email": "bo@kipitfit.test"}, nil), http.StatusForbidden, "local_login_off")
+	want(t, "invite", admin.do("POST", "/api/admin/invites", map[string]string{"email": "bo@kipitfit.test"}, nil), http.StatusNotFound, "not_found")
 	want(t, "login", anon.do("POST", "/api/auth/login", map[string]string{"email": "admin@kipitfit.test", "password": password}, nil),
-		http.StatusForbidden, "local_login_off")
-	want(t, "passkey", anon.do("POST", "/api/auth/passkey/begin", nil, nil), http.StatusForbidden, "local_login_off")
+		http.StatusUnauthorized, "signed_out")
+	want(t, "passkey", anon.do("POST", "/api/auth/passkey/options", nil, nil), http.StatusUnauthorized, "signed_out")
 }

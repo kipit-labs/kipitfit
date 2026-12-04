@@ -17,12 +17,12 @@ type passkeyPrompt struct {
 func passkeySignIn(t *testing.T, c *client, key *passkeystest.Authenticator) response {
 	t.Helper()
 	var p passkeyPrompt
-	want(t, "begin sign-in", c.do("POST", "/api/auth/passkey/begin", map[string]string{}, &p), http.StatusOK)
+	want(t, "begin sign-in", c.do("POST", "/api/auth/passkey/options", map[string]string{}, &p), http.StatusOK)
 	answer, err := key.Get(p.Options)
 	if err != nil {
 		t.Fatal(err)
 	}
-	return c.do("POST", "/api/auth/passkey/finish", map[string]any{"ceremony": p.Ceremony, "credential": json.RawMessage(answer)}, nil)
+	return c.do("POST", "/api/auth/passkey", map[string]any{"ceremony": p.Ceremony, "credential": json.RawMessage(answer)}, nil)
 }
 
 // Ana adds a passkey on her phone with her password, then signs in with it alone on a fresh browser; once she leaves,
@@ -33,14 +33,14 @@ func TestJourneyPasskeys(t *testing.T) {
 	ana := app.join(t, admin, "ana@kipitfit.test", "Ana")
 
 	var p passkeyPrompt
-	want(t, "begin", ana.do("POST", "/api/passkeys/begin", map[string]string{"password": password}, &p), http.StatusOK)
-	key := passkeystest.New("http://kipitfit.test")
+	want(t, "begin", ana.do("POST", "/api/me/passkeys/options", map[string]string{"password": password}, &p), http.StatusOK)
+	key := &passkeystest.Authenticator{Origin: "http://kipitfit.test"}
 	answer, err := key.Create(p.Options)
 	if err != nil {
 		t.Fatal(err)
 	}
 	var added struct{ ID, Name string }
-	want(t, "add", ana.do("POST", "/api/passkeys", map[string]any{"ceremony": p.Ceremony, "name": "iPhone", "credential": json.RawMessage(answer)}, &added),
+	want(t, "add", ana.do("POST", "/api/me/passkeys", map[string]any{"ceremony": p.Ceremony, "name": "iPhone", "credential": json.RawMessage(answer)}, &added),
 		http.StatusCreated)
 
 	fresh := app.client(t)
@@ -49,16 +49,18 @@ func TestJourneyPasskeys(t *testing.T) {
 		t.Fatalf("passkey sign-in: %d %s", r.status, r)
 	}
 	var sessions []signedIn
-	want(t, "her sessions", fresh.do("GET", "/api/sessions", nil, &sessions), http.StatusOK)
+	want(t, "her sessions", fresh.do("GET", "/api/me/sessions", nil, &sessions), http.StatusOK)
 	if len(sessions) != 2 {
 		t.Errorf("sessions = %+v", sessions)
 	}
-	var keys []struct{ Name, LastUsedAt string }
-	want(t, "her passkeys", fresh.do("GET", "/api/passkeys", nil, &keys), http.StatusOK)
-	if len(keys) != 1 || keys[0].Name != "iPhone" || keys[0].LastUsedAt == "" {
-		t.Errorf("passkeys = %+v", keys)
+	var mfa struct {
+		Passkeys []struct{ Name, LastUsedAt string }
+	}
+	want(t, "her passkeys", fresh.do("GET", "/api/me/mfa", nil, &mfa), http.StatusOK)
+	if len(mfa.Passkeys) != 1 || mfa.Passkeys[0].Name != "iPhone" || mfa.Passkeys[0].LastUsedAt == "" {
+		t.Errorf("passkeys = %+v", mfa.Passkeys)
 	}
 
 	want(t, "she leaves", fresh.do("DELETE", "/api/me", map[string]string{"password": password}, nil), http.StatusNoContent)
-	want(t, "her passkey after", passkeySignIn(t, app.client(t), key), http.StatusUnauthorized, "passkey_unknown")
+	want(t, "her passkey after", passkeySignIn(t, app.client(t), key), http.StatusBadRequest, "passkey_refused")
 }

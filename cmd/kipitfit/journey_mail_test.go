@@ -33,45 +33,61 @@ func linkIn(t *testing.T, body string) string {
 	return strings.Fields(body[i:])[0]
 }
 
-// With an SMTP server: the admin's invite reaches Bo by email, and Bo, having forgotten his password, resets it from
-// the emailed link, which signs his other browser out.
+// With an SMTP server: the admin's invite reaches Bo by email; Zoé signs up and verifies her email from the emailed
+// link; Bo, having forgotten his password, resets it from the emailed link, which signs his other browser out.
 func TestJourneyMail(t *testing.T) {
 	srv := smtptest.NewServer(t)
 	app := newTestAppWith(t, nil, func(c *config.Config) {
 		c.SMTPHost, c.SMTPPort, c.SMTPSecurity, c.SMTPFrom = "127.0.0.1", srv.Port, "none", "kipitfit <fit@kipitfit.test>"
+		c.RegistrationEnabled = true
 	})
 	admin := app.setUp(t)
-	var st struct{ Mail bool }
+	var st struct{ EmailEnabled bool }
 	want(t, "state", app.client(t).do("GET", "/api/auth/state", nil, &st), http.StatusOK)
-	if !st.Mail {
+	if !st.EmailEnabled {
 		t.Error("mail off with an SMTP server")
 	}
 
 	var inv struct {
-		Link    string
-		Emailed bool
+		Link      string
+		EmailSent bool
 	}
-	want(t, "invite", admin.do("POST", "/api/admin/invites", map[string]string{"email": "bo@kipitfit.test"}, &inv), http.StatusCreated)
+	want(t, "invite", admin.do("POST", "/api/admin/invites", map[string]any{"email": "bo@kipitfit.test", "send": true}, &inv), http.StatusCreated)
 	to, subject, body := text(t, <-srv.Messages)
-	if !inv.Emailed || to != "<bo@kipitfit.test>" || subject != "Admin invites you to kipitfit" || linkIn(t, body) != inv.Link {
+	if !inv.EmailSent || to != "<bo@kipitfit.test>" || subject != "You're invited to kipitfit" || linkIn(t, body) != inv.Link {
 		t.Fatalf("invite %+v emailed to %q: %q %q", inv, to, subject, body)
 	}
 	_, token, _ := strings.Cut(inv.Link, "token=")
 	bo := app.client(t)
 	want(t, "accept", bo.do("POST", "/api/invites/accept", map[string]string{"token": token, "name": "Bo", "password": password}, nil), http.StatusCreated)
 
+	// A sign-up waits for its email to be verified.
+	zoe := app.client(t)
+	want(t, "sign up", zoe.do("POST", "/api/auth/register", map[string]string{"email": "zoe@kipitfit.test", "name": "Zoé", "password": password}, nil),
+		http.StatusAccepted)
+	app.wait()
+	_, _, body = text(t, <-srv.Messages)
+	verify := linkIn(t, body)
+	if !strings.HasPrefix(verify, "http://kipitfit.test/verify-email#token=") {
+		t.Fatalf("sign-up email: %q", body)
+	}
+	_, token, _ = strings.Cut(verify, "token=")
+	want(t, "not yet", zoe.do("POST", "/api/auth/login", map[string]string{"email": "zoe@kipitfit.test", "password": password}, nil), http.StatusUnauthorized)
+	want(t, "verify", zoe.do("POST", "/api/auth/register/verify", map[string]string{"token": token}, nil), http.StatusCreated)
+	want(t, "zoé signed in", zoe.do("GET", "/api/me", nil, nil), http.StatusOK)
+
 	phone := app.client(t)
-	want(t, "forgot", phone.do("POST", "/api/auth/forgot", map[string]string{"email": "bo@kipitfit.test"}, nil), http.StatusNoContent)
+	want(t, "forgot", phone.do("POST", "/api/auth/password/forgot", map[string]string{"email": "bo@kipitfit.test"}, nil), http.StatusNoContent)
 	app.wait()
 	_, subject, body = text(t, <-srv.Messages)
 	reset := linkIn(t, body)
-	if subject != "Reset your kipitfit password" || !strings.HasPrefix(reset, "http://kipitfit.test/reset?token=") || !strings.Contains(body, "Hello Bo,") {
+	if subject != "Reset your password" || !strings.HasPrefix(reset, "http://kipitfit.test/reset-password#token=") {
 		t.Fatalf("reset email: %q %q", subject, body)
 	}
 	_, token, _ = strings.Cut(reset, "token=")
-	want(t, "new password", phone.do("POST", "/api/auth/reset", map[string]string{"token": token, "password": "a brand new password"}, nil), http.StatusOK)
+	want(t, "new password", phone.do("POST", "/api/auth/password/reset", map[string]string{"token": token, "password": "a brand new password"}, nil), http.StatusOK)
 	want(t, "signed in", phone.do("GET", "/api/me", nil, nil), http.StatusOK)
 	want(t, "the other browser out", bo.do("GET", "/api/me", nil, nil), http.StatusUnauthorized)
-	want(t, "link used", phone.do("POST", "/api/auth/reset", map[string]string{"token": token, "password": "yet another password"}, nil),
+	want(t, "link used", phone.do("POST", "/api/auth/password/reset", map[string]string{"token": token, "password": "yet another password"}, nil),
 		http.StatusBadRequest, "invalid_reset")
 }

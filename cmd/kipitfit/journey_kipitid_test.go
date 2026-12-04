@@ -11,12 +11,15 @@ import (
 	"testing"
 	"time"
 
+	"github.com/kipit-labs/kipitid/accounts"
 	kipitid "github.com/kipit-labs/kipitid/client"
 	"github.com/kipit-labs/kipitid/client/clienttest"
 	"github.com/kipit-labs/kipitid/social"
 
 	"github.com/kipit-labs/kipitfit/internal/config"
+	"github.com/kipit-labs/kipitfit/internal/domain"
 	"github.com/kipit-labs/kipitfit/internal/ids"
+	"github.com/kipit-labs/kipitfit/internal/infrastructure/sqlite"
 )
 
 type world struct {
@@ -70,6 +73,21 @@ func (w *world) signInFrom(u *clienttest.User) *client {
 		w.t.Fatalf("%s signed in to %s", subject, at)
 	}
 	return b
+}
+
+// bySubject is the user kipitid's subject is here.
+func (w *world) bySubject(subject string) (domain.User, error) {
+	id, err := w.app.st.People(w.k.URL).UserID(context.Background(), subject)
+	if err != nil {
+		return domain.User{}, err
+	}
+	return w.app.st.GetUser(context.Background(), id)
+}
+
+// linkOwed links account id to subject at issuer, owing the link, as linking at a provider not kipitid yet did.
+func linkOwed(st *sqlite.Store, id, issuer, subject string) error {
+	_, err := st.LinkOwedIdentity(context.Background(), accounts.ExternalIdentity{UserID: id, Issuer: issuer, Subject: subject})
+	return err
 }
 
 // pull is kipitid poking the app, and the app done pulling.
@@ -211,7 +229,7 @@ func TestJourneyKipitidSignOutsAndDeletion(t *testing.T) {
 	w.k.SetUser(kipitid.User{Subject: "sub-ana", Name: "Ana", Unit: "kg", Visibility: social.VisibilityFriends, Banned: true})
 	w.pull()
 	want(t, "ana, banned", again.do("GET", "/api/me", nil, nil), http.StatusUnauthorized, "signed_out")
-	if u, err := w.app.st.GetUserBySubject(context.Background(), w.k.URL, "sub-ana"); err != nil || !u.Banned {
+	if u, err := w.bySubject("sub-ana"); err != nil || !u.KipitidBanned {
 		t.Errorf("ana's ban = %+v, %v", u, err)
 	}
 	w.k.SetUser(kipitid.User{Subject: "sub-ana", Name: "Ana", Unit: "kg", Visibility: social.VisibilityFriends})
@@ -223,10 +241,10 @@ func TestJourneyKipitidSignOutsAndDeletion(t *testing.T) {
 	w.k.NewEpoch()
 	w.pull()
 	want(t, "bo, deleted", bo.do("GET", "/api/me", nil, nil), http.StatusUnauthorized, "signed_out")
-	if _, err := w.app.st.GetUserBySubject(context.Background(), w.k.URL, "sub-bo"); err == nil {
+	if _, err := w.bySubject("sub-bo"); err == nil {
 		t.Error("bo is still here")
 	}
-	if _, err := w.app.st.GetUserBySubject(context.Background(), w.k.URL, "sub-ana"); err != nil {
+	if _, err := w.bySubject("sub-ana"); err != nil {
 		t.Errorf("ana: %v", err)
 	}
 }
@@ -310,7 +328,7 @@ func TestJourneyKipitidImport(t *testing.T) {
 	k := clienttest.NewKipitid(t, "kipitfit", oidcSecret)
 	ctx := context.Background()
 	for id, subject := range map[string]string{anaID: "sub-ana", boID: "sub-bo"} {
-		if err := alone.st.LinkSubject(ctx, id, k.URL, subject, false); err != nil {
+		if err := linkOwed(alone.st, id, k.URL, subject); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -372,26 +390,30 @@ func TestJourneyKipitidHeldLink(t *testing.T) {
 	w.pull()
 	ctx := context.Background()
 
-	held := func() *client {
-		k.SignIn(&clienttest.User{Subject: "sub-cy", Email: "cy@kipitfit.test", Name: "Cy", AuthTime: time.Now().Add(-time.Minute)})
+	// at is when Cy signed in at kipitid; zero for kipitid not saying.
+	held := func(at time.Time) *client {
+		k.SignIn(&clienttest.User{Subject: "sub-cy", Email: "cy@kipitfit.test", Name: "Cy", AuthTime: at})
 		b := w.app.browser(t)
 		if at := b.visit(kipitid.StartPath); at.String() != appURL+"/link-account" {
 			t.Fatalf("cy landed on %s", at)
 		}
 		return b
 	}
-	b := held()
-	k.SetUser(kipitid.User{Subject: "sub-cy", Name: "Cy", Unit: "kg", Visibility: social.VisibilityFriends, Banned: true})
-	w.pull()
-	want(t, "link, banned", b.do("POST", kipitid.LinkPath, map[string]string{"password": password}, nil), http.StatusUnauthorized, "sign_in_revoked")
-	k.SetUser(kipitid.User{Subject: "sub-cy", Name: "Cy", Unit: "kg", Visibility: social.VisibilityFriends})
-	w.pull()
-	b = held()
+	b := held(time.Now().Add(-time.Minute))
 	k.SignOutEverywhere("sub-cy")
 	w.pull()
 	want(t, "link, signed out everywhere", b.do("POST", kipitid.LinkPath, map[string]string{"password": password}, nil), http.StatusUnauthorized, "sign_in_revoked")
-	if u, _ := w.app.st.GetUser(ctx, cyID); u.Subject != "" || u.PasswordHash == "" {
+	b = held(time.Time{})
+	k.SetUser(kipitid.User{Subject: "sub-cy", Name: "Cy", Unit: "kg", Visibility: social.VisibilityFriends, Banned: true})
+	w.pull()
+	want(t, "link, banned", b.do("POST", kipitid.LinkPath, map[string]string{"password": password}, nil), http.StatusForbidden, "banned")
+	k.SetUser(kipitid.User{Subject: "sub-cy", Name: "Cy", Unit: "kg", Visibility: social.VisibilityFriends})
+	w.pull()
+	if u, _ := w.app.st.GetUser(ctx, cyID); u.PasswordHash == "" {
 		t.Errorf("cy = %+v", u)
+	}
+	if ids, _ := w.app.st.ListIdentities(ctx, cyID); len(ids) != 0 {
+		t.Errorf("cy linked anyway: %+v", ids)
 	}
 
 	k.SignIn(&clienttest.User{Subject: "sub-cy", Email: "cy@kipitfit.test", Name: "Cy"})
@@ -416,7 +438,7 @@ func TestJourneyKipitidRemoveLocalFriend(t *testing.T) {
 	anaID, loID := me(t, ana).ID, me(t, lo).ID
 	want(t, "lo asks ana", lo.do("PUT", "/api/social/friends/"+anaID, nil, nil), http.StatusOK)
 	k := clienttest.NewKipitid(t, "kipitfit", oidcSecret)
-	if err := alone.st.LinkSubject(context.Background(), anaID, k.URL, "sub-ana", false); err != nil {
+	if err := linkOwed(alone.st, anaID, k.URL, "sub-ana"); err != nil {
 		t.Fatal(err)
 	}
 	k.SetUser(kipitid.User{Subject: "sub-ana", Name: "Ana", Unit: "kg", Visibility: social.VisibilityFriends})
@@ -461,7 +483,7 @@ func TestJourneyKipitidImportKeepsRequester(t *testing.T) {
 	want(t, "ana accepts", ana.do("PUT", "/api/social/friends/"+boID, nil, nil), http.StatusOK)
 	k := clienttest.NewKipitid(t, "kipitfit", oidcSecret)
 	for id, subject := range map[string]string{anaID: "sub-ana", boID: "sub-bo"} {
-		if err := alone.st.LinkSubject(context.Background(), id, k.URL, subject, false); err != nil {
+		if err := linkOwed(alone.st, id, k.URL, subject); err != nil {
 			t.Fatal(err)
 		}
 		k.SetUser(kipitid.User{Subject: subject, Name: subject, Unit: "kg", Visibility: social.VisibilityFriends})
