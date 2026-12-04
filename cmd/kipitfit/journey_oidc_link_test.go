@@ -66,6 +66,10 @@ func TestJourneyOIDCLink(t *testing.T) {
 	want(t, "password sign-in", app.client(t).do("POST", "/api/auth/login", map[string]string{"email": "bo@kipitfit.test", "password": password}, nil),
 		http.StatusUnauthorized, "invalid_credentials")
 	want(t, "passkeys", b.do("POST", "/api/me/passkeys/options", map[string]string{"password": password}, nil), http.StatusForbidden, "at_provider")
+	var st struct{ AtProvider bool }
+	if want(t, "state", b.do("GET", "/api/auth/state", nil, &st), http.StatusOK); !st.AtProvider {
+		t.Error("the state doesn't say the account signs in at kipitid")
+	}
 
 	// Signing out signs out of kipitid too; his next sign-in there finds his account at once.
 	var out struct{ Redirect string }
