@@ -21,8 +21,6 @@ import (
 	"strconv"
 	"strings"
 	"time"
-
-	"github.com/kipit-labs/kipitfit/internal/domain"
 )
 
 // How the connection to the server is encrypted.
@@ -43,7 +41,7 @@ type Config struct {
 	From string
 }
 
-// Mailer implements domain.Mailer.
+// Mailer implements accounts.Mailer.
 type Mailer struct {
 	cfg   Config
 	from  *mail.Address
@@ -71,13 +69,13 @@ func New(cfg Config) (*Mailer, error) {
 	return &Mailer{cfg: cfg, from: from}, nil
 }
 
-// Send delivers m; ctx bounds the whole exchange.
-func (s *Mailer) Send(ctx context.Context, m domain.Mail) error {
-	to, err := mail.ParseAddress(m.To)
+// Send delivers a plain-text email; ctx bounds the whole exchange.
+func (s *Mailer) Send(ctx context.Context, recipient, subject, text string) error {
+	to, err := mail.ParseAddress(recipient)
 	if err != nil {
-		return fmt.Errorf("smtp: the recipient %q is not an email address", m.To)
+		return fmt.Errorf("smtp: the recipient %q is not an email address", recipient)
 	}
-	body, err := build(s.from, to, m, time.Now())
+	body, err := build(s.from, to, subject, text, time.Now())
 	if err != nil {
 		return err
 	}
@@ -191,13 +189,13 @@ func (a loginAuth) Next(fromServer []byte, more bool) ([]byte, error) {
 	return nil, fmt.Errorf("unexpected LOGIN challenge %q", fromServer)
 }
 
-// build renders m as a plain-text MIME message with CRLF line endings.
-func build(from, to *mail.Address, m domain.Mail, now time.Time) ([]byte, error) {
+// build renders the email as a plain-text MIME message with CRLF line endings.
+func build(from, to *mail.Address, subject, text string, now time.Time) ([]byte, error) {
 	var b bytes.Buffer
 	for _, h := range [][2]string{
 		{"From", from.String()},
 		{"To", to.String()},
-		{"Subject", mime.QEncoding.Encode("utf-8", strings.Join(strings.Fields(m.Subject), " "))},
+		{"Subject", mime.QEncoding.Encode("utf-8", strings.Join(strings.Fields(subject), " "))},
 		{"Date", now.Format(time.RFC1123Z)},
 		{"Message-ID", messageID(from.Address)},
 		{"MIME-Version", "1.0"},
@@ -209,7 +207,7 @@ func build(from, to *mail.Address, m domain.Mail, now time.Time) ([]byte, error)
 	}
 	b.WriteString("\r\n")
 	qw := quotedprintable.NewWriter(&b)
-	if _, err := io.WriteString(qw, strings.ReplaceAll(m.Text, "\r\n", "\n")); err != nil {
+	if _, err := io.WriteString(qw, strings.ReplaceAll(text, "\r\n", "\n")); err != nil {
 		return nil, err
 	}
 	if err := qw.Close(); err != nil {

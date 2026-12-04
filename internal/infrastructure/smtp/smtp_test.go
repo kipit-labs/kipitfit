@@ -10,7 +10,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kipit-labs/kipitfit/internal/domain"
 	"github.com/kipit-labs/kipitfit/internal/infrastructure/smtp/smtptest"
 )
 
@@ -23,7 +22,7 @@ func TestSend(t *testing.T) {
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
-	if err := m.Send(ctx, domain.Mail{To: "ana@example.com", Subject: "Réinitialiser\nvotre mot de passe", Text: "Bonjour Ana,\nhttps://fit.example/reset?token=abc\n"}); err != nil {
+	if err := m.Send(ctx, "ana@example.com", "Réinitialiser\nvotre mot de passe", "Bonjour Ana,\nhttps://fit.example/reset?token=abc\n"); err != nil {
 		t.Fatal(err)
 	}
 	got := <-srv.Messages
@@ -59,7 +58,7 @@ func TestConfigRefused(t *testing.T) {
 func TestStartTLSRequired(t *testing.T) {
 	srv := smtptest.NewServer(t)
 	m, _ := New(Config{Host: "127.0.0.1", Port: srv.Port, Security: StartTLS, From: "fit@example.com"})
-	if err := m.Send(context.Background(), domain.Mail{To: "ana@example.com", Subject: "x", Text: "x"}); err == nil || !strings.Contains(err.Error(), "STARTTLS") {
+	if err := m.Send(context.Background(), "ana@example.com", "x", "x"); err == nil || !strings.Contains(err.Error(), "STARTTLS") {
 		t.Errorf("err = %v", err)
 	}
 }
@@ -76,7 +75,7 @@ func TestSignIn(t *testing.T) {
 		if trust {
 			m.roots = srv.Roots
 		}
-		return m.Send(context.Background(), domain.Mail{To: "ana@example.com", Subject: "x", Text: "x"})
+		return m.Send(context.Background(), "ana@example.com", "x", "x")
 	}
 	if err := send("fit", "secret", true); err != nil {
 		t.Fatal(err)
@@ -115,19 +114,19 @@ func TestSendFails(t *testing.T) {
 	srv := smtptest.NewServer(t)
 	m, _ := New(Config{Host: "127.0.0.1", Port: srv.Port, Security: None, From: "fit@example.com"})
 	ctx := context.Background()
-	if err := m.Send(ctx, domain.Mail{To: "not an address", Subject: "x", Text: "x"}); err == nil {
+	if err := m.Send(ctx, "not an address", "x", "x"); err == nil {
 		t.Error("sent to a bad address")
 	}
 	tlsToPlain, _ := New(Config{Host: "127.0.0.1", Port: srv.Port, Security: TLS, From: "fit@example.com"})
-	if err := tlsToPlain.Send(ctx, domain.Mail{To: "ana@example.com", Subject: "x", Text: "x"}); err == nil {
+	if err := tlsToPlain.Send(ctx, "ana@example.com", "x", "x"); err == nil {
 		t.Error("TLS to a plain server")
 	}
 	gone, _ := New(Config{Host: "127.0.0.1", Port: 1, Security: None, From: "fit@example.com"})
-	if err := gone.Send(ctx, domain.Mail{To: "ana@example.com", Subject: "x", Text: "x"}); err == nil || !strings.Contains(err.Error(), "cannot connect") {
+	if err := gone.Send(ctx, "ana@example.com", "x", "x"); err == nil || !strings.Contains(err.Error(), "cannot connect") {
 		t.Errorf("no server: %v", err)
 	}
 	signIn, _ := New(Config{Host: "127.0.0.1", Port: srv.Port, Security: StartTLS, Username: "u", From: "fit@example.com"})
-	if err := signIn.Send(ctx, domain.Mail{To: "ana@example.com", Subject: "x", Text: "x"}); err == nil {
+	if err := signIn.Send(ctx, "ana@example.com", "x", "x"); err == nil {
 		t.Error("STARTTLS to a server without it")
 	}
 }

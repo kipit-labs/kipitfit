@@ -2,7 +2,7 @@ package security
 
 import "golang.org/x/crypto/bcrypt"
 
-// BcryptHasher is the domain.PasswordHasher: bcrypt ignores everything past
+// BcryptHasher is the accounts.Hasher: bcrypt ignores everything past
 // 72 bytes, so callers refuse longer passwords.
 type BcryptHasher struct {
 	cost int

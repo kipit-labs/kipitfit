@@ -1,7 +1,6 @@
 package importer
 
 import (
-	"errors"
 	"strings"
 	"testing"
 	"time"
@@ -106,12 +105,12 @@ func TestStrongClassic(t *testing.T) {
 
 func TestNotAnExport(t *testing.T) {
 	for _, csv := range []string{"", "a,b,c\n1,2,3\n", "\x00\x01binary"} {
-		if _, err := (Parser{}).ParseWorkouts([]byte(csv), domain.UnitKg, time.UTC); !errors.Is(err, domain.ErrImportFormat) {
+		if _, err := (Parser{}).ParseWorkouts([]byte(csv), domain.UnitKg, time.UTC); !domain.IsKind(err, domain.ErrImportFormat) {
 			t.Errorf("%q: %v", csv, err)
 		}
 	}
 	bad := "Date,Workout Name,Duration,Exercise Name,Set Order,Weight,Reps\nyesterday,Legs,1h,Squat,1,100,5\n"
-	if _, err := (Parser{}).ParseWorkouts([]byte(bad), domain.UnitKg, time.UTC); !errors.Is(err, domain.ErrImportFormat) {
+	if _, err := (Parser{}).ParseWorkouts([]byte(bad), domain.UnitKg, time.UTC); !domain.IsKind(err, domain.ErrImportFormat) {
 		t.Errorf("bad date: %v", err)
 	}
 }
@@ -139,7 +138,7 @@ func TestBadNumber(t *testing.T) {
 		"2026-11-21 18:00:00,Legs,1h,Squat,1,100,5\n" +
 		"2026-11-21 18:00:00,Legs,1h,Squat,2,heavy,5\n"
 	_, err := Parser{}.ParseWorkouts([]byte(csv), domain.UnitKg, time.UTC)
-	if !errors.Is(err, domain.ErrImportFormat) || !strings.Contains(err.Error(), "line 3") {
+	if !domain.IsKind(err, domain.ErrImportFormat) || !strings.Contains(err.Error(), "line 3") {
 		t.Errorf("err = %v", err)
 	}
 }
