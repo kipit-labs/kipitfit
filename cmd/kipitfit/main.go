@@ -277,6 +277,7 @@ func wire(ctx context.Context, cfg config.Config, st *sqlite.Store, m domain.Med
 		Social:       soc,
 		Interactions: inter,
 		Workouts:     wk,
+		PasskeysOff:  opts.Passkeys == nil,
 	}
 	app := wired{lib: lib, wait: func() {
 		ps.Wait()
