@@ -128,11 +128,11 @@ function Screen() {
   if (moved) return <Navigate to={moved} replace />;
   // An emailed link works signed in too: it may be another account's, or the person's on a shared device.
   if (pathname === "/reset-password") return <ResetPassword />;
+  if (pathname === "/verify-email") return <VerifyEmail />;
   if (!user) {
     if (setupRequired) return <Setup />;
     if (mfa?.length) return <SecondStep methods={mfa} />;
     if (pathname === "/invite") return <AcceptInvite />;
-    if (pathname === "/verify-email") return <VerifyEmail />;
     if (pathname === "/link-account") return <LinkAccount />;
     if (pathname === "/forgot-password") return <ForgotPassword />;
     if (pathname === "/register" && registrationOpen) return <Register />;

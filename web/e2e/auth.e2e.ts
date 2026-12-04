@@ -65,6 +65,23 @@ test("anyone signs up when registration is on", async ({ page }) => {
   await expect(page).toHaveURL(/\/workout$/);
 });
 
+// The emailed link may be opened on a device signed in to another account: it still makes the account and signs in
+// with it.
+test("a sign-up link opened while signed in makes that account", async ({ page, account }) => {
+  const email = `e2e-${crypto.randomUUID()}@e2e.test`;
+  const sent = await page.request.post("/api/auth/register", { data: { email, name: "Zoé", password: PASSWORD } });
+  expect(sent.ok()).toBe(true);
+
+  const link = linkIn(await mailTo(email));
+  await page.goto(link.pathname + link.search + link.hash);
+  await expect(page.getByRole("heading", { name: "Confirm your email" })).toBeVisible();
+  await page.getByRole("button", { name: "Confirm and sign in" }).click();
+  await expect(tab(page, "Workout")).toBeVisible();
+  const state = await (await page.request.get("/api/auth/state")).json();
+  expect(state.user.email).not.toBe(account.email);
+  expect(state.user.email).toBe(email);
+});
+
 test("the profile keeps its weight unit", async ({ page, account: _ }) => {
   await tab(page, "Settings").click();
   await page.getByRole("radio", { name: "lb" }).click();
