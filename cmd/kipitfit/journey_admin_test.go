@@ -5,6 +5,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/kipit-labs/kipitfit/internal/domain"
 	"github.com/kipit-labs/kipitfit/internal/ids"
 )
 
@@ -77,4 +78,39 @@ func TestJourneyDeleteAccount(t *testing.T) {
 	want(t, "the only admin", admin.do("DELETE", "/api/me", map[string]string{"password": password}, nil), http.StatusConflict, "last_admin")
 	want(t, "make Ana admin", admin.do("PUT", "/api/admin/users/"+anaMe.ID+"/groups/admin", nil, nil), http.StatusNoContent)
 	want(t, "then the admin can go", admin.do("DELETE", "/api/me", map[string]string{"password": password}, nil), http.StatusNoContent)
+}
+
+// The admin signs Bo out of his devices, which doesn't keep him out, then deletes his account, his workouts with it;
+// not their own, from the members page.
+func TestJourneyAdminEndsSessionsAndDeletes(t *testing.T) {
+	app := newTestApp(t, nil)
+	admin := app.setUp(t)
+	bo := app.join(t, admin, "bo@kipitfit.test", "Bo")
+	var me, adminMe user
+	bo.do("GET", "/api/me", nil, &me)
+	admin.do("GET", "/api/me", nil, &adminMe)
+	workout := ids.New()
+	finish(t, bo, workout, "", libraryExercise(t, bo, "Barbell Squat").ID, time.Date(2026, 11, 21, 18, 0, 0, 0, time.UTC), set(80000, 5))
+
+	var sessions []struct{ ID string }
+	want(t, "Bo's devices", admin.do("GET", "/api/admin/users/"+me.ID+"/sessions", nil, &sessions), http.StatusOK)
+	if len(sessions) != 1 {
+		t.Fatalf("sessions = %+v", sessions)
+	}
+	want(t, "sign Bo out everywhere", admin.do("DELETE", "/api/admin/users/"+me.ID+"/sessions", nil, nil), http.StatusNoContent)
+	want(t, "Bo signed out", bo.do("GET", "/api/me", nil, nil), http.StatusUnauthorized, "signed_out")
+	want(t, "Bo signs in again", bo.do("POST", "/api/auth/login", map[string]string{"email": "bo@kipitfit.test", "password": password}, nil),
+		http.StatusOK)
+
+	want(t, "the admin's own account", admin.do("DELETE", "/api/admin/users/"+adminMe.ID, nil, nil), http.StatusBadRequest, "self")
+	want(t, "delete Bo", admin.do("DELETE", "/api/admin/users/"+me.ID, nil, nil), http.StatusNoContent)
+	want(t, "Bo gone", bo.do("GET", "/api/me", nil, nil), http.StatusUnauthorized, "signed_out")
+	var members []user
+	want(t, "members", admin.do("GET", "/api/admin/users", nil, &members), http.StatusOK)
+	if len(members) != 1 {
+		t.Errorf("members = %+v", members)
+	}
+	if _, err := app.st.FindWorkout(t.Context(), workout); !domain.IsKind(err, domain.ErrNotFound) {
+		t.Errorf("Bo's workout: %v", err)
+	}
 }
