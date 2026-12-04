@@ -50,7 +50,7 @@ func (a *API) previewImport(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	p, err := a.imports.Preview(r.Context(), user(r), f)
+	p, err := a.imports.Preview(r.Context(), a.user(r), f)
 	reply(a, w, http.StatusOK, p, err)
 }
 
@@ -68,6 +68,6 @@ func (a *API) runImport(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	res, err := a.imports.Import(r.Context(), user(r), f, pick)
+	res, err := a.imports.Import(r.Context(), a.user(r), f, pick)
 	reply(a, w, http.StatusOK, res, err)
 }

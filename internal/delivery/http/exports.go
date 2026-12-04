@@ -25,7 +25,7 @@ func (a *API) exportCSV(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var buf bytes.Buffer
-	if err := a.exports.CSV(r.Context(), user(r), &buf, loc); err != nil {
+	if err := a.exports.CSV(r.Context(), a.user(r), &buf, loc); err != nil {
 		a.fail(w, err)
 		return
 	}
@@ -33,7 +33,7 @@ func (a *API) exportCSV(w http.ResponseWriter, r *http.Request) {
 }
 
 func (a *API) exportJSON(w http.ResponseWriter, r *http.Request) {
-	d, err := a.exports.JSON(r.Context(), user(r))
+	d, err := a.exports.JSON(r.Context(), a.user(r))
 	if err != nil {
 		a.fail(w, err)
 		return

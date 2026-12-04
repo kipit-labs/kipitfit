@@ -2,23 +2,28 @@ package main
 
 import (
 	"context"
+	"crypto/rand"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"log/slog"
 	"net"
 	"net/http"
+	"net/url"
 	"os"
 	"os/signal"
 	"syscall"
 	"time"
 	_ "time/tzdata" // the phone's zone for imports, wherever the server runs
 
+	"github.com/kipit-labs/kipitid/accounts"
 	kipitidclient "github.com/kipit-labs/kipitid/client"
 	"github.com/kipit-labs/kipitid/social"
 
 	"github.com/kipit-labs/kipitfit/internal/config"
 	httpdelivery "github.com/kipit-labs/kipitfit/internal/delivery/http"
 	"github.com/kipit-labs/kipitfit/internal/domain"
+	"github.com/kipit-labs/kipitfit/internal/ids"
 	"github.com/kipit-labs/kipitfit/internal/infrastructure/exercisedb"
 	"github.com/kipit-labs/kipitfit/internal/infrastructure/importer"
 	"github.com/kipit-labs/kipitfit/internal/infrastructure/kipitid"
@@ -29,7 +34,6 @@ import (
 	"github.com/kipit-labs/kipitfit/internal/infrastructure/smtp"
 	"github.com/kipit-labs/kipitfit/internal/infrastructure/sqlite"
 	"github.com/kipit-labs/kipitfit/internal/infrastructure/webpush"
-	"github.com/kipit-labs/kipitfit/internal/usecase/auth"
 	"github.com/kipit-labs/kipitfit/internal/usecase/exercises"
 	"github.com/kipit-labs/kipitfit/internal/usecase/exports"
 	"github.com/kipit-labs/kipitfit/internal/usecase/imports"
@@ -38,6 +42,7 @@ import (
 	"github.com/kipit-labs/kipitfit/internal/usecase/push"
 	"github.com/kipit-labs/kipitfit/internal/usecase/records"
 	"github.com/kipit-labs/kipitfit/internal/usecase/routines"
+	"github.com/kipit-labs/kipitfit/internal/usecase/users"
 	"github.com/kipit-labs/kipitfit/internal/usecase/workouts"
 	"github.com/kipit-labs/kipitfit/web"
 )
@@ -141,19 +146,19 @@ type wired struct {
 }
 
 // connect is kipitid's sync, when cfg's provider is kipitid: its friends' service in place of the app's, and the
-// Kipitid the auth service sends links to. Nothing when the provider isn't kipitid, or there is none; an
+// puller the accounts module's links go through. Nothing when the provider isn't kipitid, or there is none; an
 // error when it can't be told (waiting for the issuer first), or when kipitid's sync wrote the database, so the app doesn't run on the wrong copy of
 // its friends.
-func connect(ctx context.Context, cfg config.Config, st *sqlite.Store, friendships social.Repo, log *slog.Logger) (*kipitidclient.Puller, domain.Kipitid, error) {
+func connect(ctx context.Context, cfg config.Config, st *sqlite.Store, friendships social.Repo, log *slog.Logger) (*kipitidclient.Puller, error) {
 	people := st.People(cfg.OIDCIssuer)
 	// A database kipitid's sync wrote holds its people and friendships: they'd go stale, and diverge, without it.
-	disconnected := func() (*kipitidclient.Puller, domain.Kipitid, error) {
+	disconnected := func() (*kipitidclient.Puller, error) {
 		if cur, err := people.Cursor(ctx); err != nil {
-			return nil, nil, err
+			return nil, err
 		} else if cur != (kipitidclient.Cursor{}) {
-			return nil, nil, errors.New("this database holds kipitid's people and friendships: it runs connected to kipitid only")
+			return nil, errors.New("this database holds kipitid's people and friendships: it runs connected to kipitid only")
 		}
-		return nil, nil, nil
+		return nil, nil
 	}
 	if cfg.OIDCIssuer == "" {
 		return disconnected()
@@ -167,7 +172,7 @@ func connect(ctx context.Context, cfg config.Config, st *sqlite.Store, friendshi
 		return c.IsKipitid(ctx)
 	}, sleep, log)
 	if err != nil {
-		return nil, nil, fmt.Errorf("can't tell whether the provider is kipitid: %w", err)
+		return nil, fmt.Errorf("can't tell whether the provider is kipitid: %w", err)
 	}
 	if !ok {
 		return disconnected()
@@ -175,42 +180,76 @@ func connect(ctx context.Context, cfg config.Config, st *sqlite.Store, friendshi
 	puller := c.Puller(people, friendships)
 	puller.Log = log
 	log.Info("connected to kipitid: people and friends come from it")
-	return puller, kipitid.Kipitid{Puller: puller}, nil
+	return puller, nil
+}
+
+// deviceKeySetting holds the key signing the known-device cookies, hex, made on first start: a restart doesn't forget
+// the devices (and lock their owners out behind the per-email sign-in lock).
+const deviceKeySetting = "device_key"
+
+func deviceKey(ctx context.Context, st *sqlite.Store) ([]byte, error) {
+	v, err := st.Setting(ctx, deviceKeySetting)
+	if err != nil {
+		return nil, err
+	}
+	if v == "" {
+		key := make([]byte, 32)
+		_, _ = rand.Read(key) // crypto/rand never fails
+		v = hex.EncodeToString(key)
+		if err := st.SetSetting(ctx, deviceKeySetting, v); err != nil {
+			return nil, err
+		}
+	}
+	return hex.DecodeString(v)
 }
 
 // wire builds the app on an open store: the use cases, the API and the web
 // app behind the real-IP and security-header middleware. m is nil when media
 // is off; sender delivers Web Push. Connected to kipitid, its sync runs until ctx ends.
 func wire(ctx context.Context, cfg config.Config, st *sqlite.Store, m domain.MediaStore, sender domain.PushSender, log *slog.Logger) (wired, error) {
-	var verifier domain.PasskeyVerifier // a nil interface, not a nil *passkeys.Verifier: passkeys off
+	opts := accounts.Options[domain.User]{Account: func(u *domain.User) *accounts.Account { return &u.Account },
+		Hasher: security.NewBcryptHasher(0), Log: log, NewID: ids.New, Name: "kipitfit", KeyName: "KIPITFIT_SECRET_KEY",
+		SetupToken: cfg.SetupToken, SetupTokenName: "KIPITFIT_SETUP_TOKEN", AppURL: cfg.AppURL, Registration: cfg.RegistrationEnabled,
+		LocalOff: cfg.LocalLoginOff}
 	if v, err := passkeys.New(cfg.AppURL); err != nil {
 		log.Info("passkeys off", "err", err)
 	} else {
-		verifier = v
+		opts.Passkeys = v
 	}
-	var mailer domain.Mailer // nil without an SMTP server: no email
-	if cfg.SMTPHost != "" {
+	if cfg.SMTPHost != "" { // else no email
 		sm, err := smtp.New(smtp.Config{Host: cfg.SMTPHost, Port: cfg.SMTPPort, Security: cfg.SMTPSecurity, Username: cfg.SMTPUsername,
 			Password: cfg.SMTPPassword, From: cfg.SMTPFrom})
 		if err != nil {
 			return wired{}, err
 		}
-		mailer = sm
+		opts.Mailer = sm
 	}
-	ps := push.NewService(st, st, st, sender, cfg.AppURL, log)
-	// The social rules write through these, which push kudos, comments and friend requests once stored. Connected to
-	// kipitid, its sync writes the friendships, made in any app.
-	friendships := push.Friendships{Repo: st, Push: ps}
-	puller, kipitidSvc, err := connect(ctx, cfg, st, friendships, log)
+	var err error
+	if cfg.SecretKey == "" {
+		log.Info("authenticator apps off: no KIPITFIT_SECRET_KEY to seal their keys with; passkeys still serve as a second factor")
+	} else if opts.Secrets, err = security.NewSecrets(cfg.SecretKey); err != nil {
+		return wired{}, err
+	}
+	key, err := deviceKey(ctx, st)
 	if err != nil {
 		return wired{}, err
 	}
-	authSvc := auth.NewService(st, security.NewBcryptHasher(0), st, verifier, mailer, cfg.SetupToken, cfg.AppURL, cfg.RegistrationEnabled,
-		auth.OIDC{Provider: cfg.OIDCIssuer, ClientID: cfg.OIDCClientID, LocalOff: cfg.LocalLoginOff, Kipitid: kipitidSvc}, log)
+	opts.DeviceKey = key
+	ps := push.NewService(st, st, st, sender, cfg.AppURL, log)
+	friendships := push.Friendships{Repo: st, Push: ps}
+	puller, err := connect(ctx, cfg, st, friendships, log)
+	if err != nil {
+		return wired{}, err
+	}
 	if cfg.OIDCIssuer != "" {
+		opts.Home = &accounts.Provider{Name: hostOf(cfg.OIDCIssuer), Issuer: cfg.OIDCIssuer}
 		log.Info("OpenID Connect sign-in on", "issuer", cfg.OIDCIssuer, "local_login", !cfg.LocalLoginOff)
 	}
-	if err := authSvc.InitAuth(ctx); err != nil {
+	if puller != nil {
+		opts.Kipitid = kipitid.Kipitid{Puller: puller, Links: st}
+	}
+	acc := accounts.New[domain.User](users.Repo{AccountRepository: st, Connected: puller != nil}, opts)
+	if err := acc.InitAuth(ctx); err != nil {
 		return wired{}, err
 	}
 	lib := librarysvc.NewService(st, st, exercisedb.Dataset{}, m, log)
@@ -224,7 +263,8 @@ func wire(ctx context.Context, cfg config.Config, st *sqlite.Store, m domain.Med
 	wk := workouts.NewService(st, st, st, ogimage.Renderer{}, ex, rec, soc, inter)
 	rt, ms := routines.NewService(st, ex, wk), measurements.NewService(st)
 	services := httpdelivery.Services{
-		Auth:         authSvc,
+		Accounts:     acc,
+		Users:        users.NewService(st, puller != nil),
 		Exercises:    ex,
 		Exports:      exports.NewService(st, importer.Writer{}, ex, rt, ms),
 		Imports:      imports.NewService(importer.Parser{}, st, st, ex, wk),
@@ -239,7 +279,7 @@ func wire(ctx context.Context, cfg config.Config, st *sqlite.Store, m domain.Med
 	}
 	app := wired{lib: lib, wait: func() {
 		ps.Wait()
-		authSvc.Wait()
+		acc.Wait()
 	}}
 	if puller != nil {
 		// A sync, then the links kipitid didn't take yet: they need kipitid's people here first.
@@ -247,10 +287,11 @@ func wire(ctx context.Context, cfg config.Config, st *sqlite.Store, m domain.Med
 			if err := puller.Sync(ctx); err != nil {
 				return err
 			}
-			return authSvc.FinishLinks(ctx)
+			return acc.FinishLinks(ctx)
 		}
 		services.Social = kipitid.Friends{Friends: puller.Friends(soc), Local: soc, People: st.People(cfg.OIDCIssuer)}
 		services.Poke = puller.Poke
+		services.Kipitid = true
 		go func() {
 			if err := app.sync(ctx); err != nil && ctx.Err() == nil {
 				log.Warn("kipitid's first sync", "err", err)
@@ -265,4 +306,12 @@ func wire(ctx context.Context, cfg config.Config, st *sqlite.Store, m domain.Med
 	mux.Handle("/", web.Handler())
 	app.handler = httpdelivery.RealIP(cfg.RealIPHeader, cfg.TrustedProxies)(httpdelivery.SecureHeaders(mux, cfg.CookieSecure))
 	return app, nil
+}
+
+// hostOf is the provider's host, as the sign-in pages name it.
+func hostOf(issuer string) string {
+	if u, err := url.Parse(issuer); err == nil && u.Host != "" {
+		return u.Host
+	}
+	return issuer
 }
