@@ -8,6 +8,14 @@ export const authQuery = { queryKey: ["auth"], queryFn: api.authState, staleTime
 /** Pages only for the signed out: App shows them instead of the router's. */
 export const signedOutPaths = ["/invite", "/register", "/verify-email", "/forgot-password", "/link-account"];
 
+/** Where a link emailed before the accounts package (/reset?token=, /invite?token=) opens now: its pages read the token
+ * after #. null for any other address. */
+export function movedLink(pathname: string, search: string): string | null {
+  const token = new URLSearchParams(search).get("token");
+  const to = pathname === "/reset" ? "/reset-password" : pathname === "/invite" ? "/invite" : null;
+  return token && to ? `${to}#token=${encodeURIComponent(token)}` : null;
+}
+
 /** Who reads a public page while signed out: no id, the default unit. */
 const guest: User = {
   id: "",
