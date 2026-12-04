@@ -230,6 +230,7 @@ func wire(ctx context.Context, cfg config.Config, st *sqlite.Store, m domain.Med
 	} else if opts.Secrets, err = security.NewSecrets(cfg.SecretKey); err != nil {
 		return wired{}, err
 	}
+	noSecondFactor(opts, log)
 	key, err := deviceKey(ctx, st)
 	if err != nil {
 		return wired{}, err
@@ -306,6 +307,16 @@ func wire(ctx context.Context, cfg config.Config, st *sqlite.Store, m domain.Med
 	mux.Handle("/", web.Handler())
 	app.handler = httpdelivery.RealIP(cfg.RealIPHeader, cfg.TrustedProxies)(httpdelivery.SecureHeaders(mux, cfg.CookieSecure))
 	return app, nil
+}
+
+// noSecondFactor logs, as an error, a server where admins can't open the admin pages: they need a second factor, and
+// none can be set up here. kipitfit starts all the same, as kipitid does: members aren't held back. With local login
+// off, admins are the provider's, and its second factor counts.
+func noSecondFactor(opts accounts.Options[domain.User], log *slog.Logger) {
+	if opts.Secrets == nil && opts.Passkeys == nil && !opts.LocalOff {
+		log.Error("admins can't open the admin pages: they need a second factor and none can be set up. Set KIPITFIT_SECRET_KEY " +
+			"(authenticator apps), or KIPITFIT_APP_URL at a host name over HTTPS (passkeys)")
+	}
 }
 
 // hostOf is the provider's host, as the sign-in pages name it.

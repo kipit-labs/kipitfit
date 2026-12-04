@@ -74,7 +74,7 @@ Environment variables, all optional:
 | `KIPITFIT_COOKIE_SECURE` | `false` | `true` behind HTTPS: Secure session cookie and HSTS. |
 | `KIPITFIT_REGISTRATION_ENABLED` | `false` | `true` lets anyone create an account once the admin exists; invites work either way. With email on, a sign-up confirms its address by a link first. |
 | `KIPITFIT_SETUP_TOKEN` | random | Token required to create the first admin, instead of the one printed in the logs. |
-| `KIPITFIT_SECRET_KEY` | none | Any long random string: it seals the authenticator apps' keys in the database. Unset, no one can turn an authenticator app on (passkeys still serve as a second factor). Keep it: changing it breaks the authenticator apps turned on. |
+| `KIPITFIT_SECRET_KEY` | none | Needed by admins: any long random string, sealing the authenticator apps' keys in the database. Admin pages need a second factor; without this key only a passkey can be one, and passkeys need `KIPITFIT_APP_URL` at a host name (HTTPS or localhost). With neither, kipitfit logs an error at start and no admin can open the admin pages. Keep it: changing it breaks the authenticator apps turned on. |
 | `KIPITFIT_REAL_IP_HEADER` | none | Header a reverse proxy puts the client IP in (`CF-Connecting-IP`, `X-Forwarded-For`). Needs `KIPITFIT_TRUSTED_PROXIES`. |
 | `KIPITFIT_TRUSTED_PROXIES` | none | Comma-separated CIDRs or IPs allowed to set that header, e.g. the cluster's pod network. |
 | `KIPITFIT_S3_ENDPOINT` | none | S3-compatible endpoint for exercise pictures, e.g. `http://rustfs:9000`. Without it, media is off: equipment icons. |
