@@ -1,13 +1,14 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@kipit-labs/kipitidy/button";
 import { FloatingInput } from "@kipit-labs/kipitidy/floating-input";
+import { useSetMe } from "@kipit-labs/accounts";
 import { Section } from "@kipit-labs/kipitidy/section";
 import { cn } from "cn";
 
-import { api, type AuthState, type Plates } from "@/lib/api";
-import { authQuery, useMe } from "@/lib/auth";
+import { api, type Plates } from "@/lib/api";
+import { useMe } from "@/lib/auth";
 import { plateSizes, usePlates } from "@/lib/plates";
 import { formatWeight, parseWeight } from "@/lib/units";
 
@@ -16,12 +17,12 @@ export function PlatesSetting() {
   const { t } = useTranslation();
   const { unit } = useMe();
   const plates = usePlates();
-  const qc = useQueryClient();
+  const setMe = useSetMe();
   const [bar, setBar] = useState(formatWeight(plates.barG, unit, true));
   const save = useMutation({
     meta: { error: t("me.saveFailed") },
     mutationFn: (p: Plates) => api.updateMe({ plates: p }),
-    onSuccess: (user) => qc.setQueryData(authQuery.queryKey, (old?: AuthState) => ({ registrationOpen: false, ...old, setupRequired: false, user })),
+    onSuccess: setMe,
   });
   const saveBar = () => {
     const barG = parseWeight(bar, unit);

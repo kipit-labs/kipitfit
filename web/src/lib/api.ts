@@ -1,5 +1,8 @@
+import type { Account, AuthState as AccountsState } from "@kipit-labs/accounts";
+
 import type { LoggedSet, WorkoutBody } from "@/features/live/model";
-import { createPasskey, getPasskey, type CreationOptionsJSON, type RequestOptionsJSON } from "@/lib/webauthn";
+
+export { isAdmin } from "@kipit-labs/accounts";
 
 export class ApiError extends Error {
   readonly status: number;
@@ -49,22 +52,14 @@ export type Person = { id: string; name: string };
 /** A bar's weight and the plate sizes on hand, in grams, heaviest first. */
 export type Plates = { barG: number; platesG: number[] };
 
-export type User = {
-  id: string;
-  email: string;
-  /** Who the user is at the provider, for an account it made: their passkeys and password are there. */
-  subject?: string;
-  name: string;
-  isAdmin: boolean;
-  /** "" until the user picks one. */
-  language: "" | "en" | "fr";
+/** The account of the accounts module, with kipitfit's own settings. */
+export type User = Account & {
   unit: Unit;
   visibility: Visibility;
   /** null: the standard set of the unit. */
   plates: Plates | null;
   /** The notification kinds turned off; null for none. */
   pushMuted: PushKind[] | null;
-  createdAt: string;
 };
 
 export type PushKind = "rest" | "kudos" | "comment" | "friend";
@@ -72,32 +67,9 @@ export type PushKind = "rest" | "kudos" | "comment" | "friend";
 /** A browser that gets the user's notifications. */
 export type PushDevice = { name: string; endpoint: string; createdAt: string };
 
-/** registrationOpen: anyone may sign up (else only invites let people in). oidc names the provider to sign in at,
- * when there is one; localLogin is whether passwords sign in too. account is kipitid's account page, when the
- * provider is kipitid: the accounts it made edit their profile there. */
-export type AuthState = {
-  setupRequired: boolean;
-  registrationOpen: boolean;
-  passkeys?: boolean;
-  mail?: boolean;
-  oidc?: string;
-  localLogin?: boolean;
-  account?: string;
-  user?: User;
-};
-
-/** A passkey that signs me in without a password. */
-export type Passkey = { id: string; name: string; createdAt: string; lastUsedAt?: string };
-
-type Prompt<T> = { ceremony: string; options: T };
-
-/** An account as admins see it. */
-export type Member = { id: string; name: string; email: string; isAdmin: boolean; createdAt: string };
-
-/** One of my signed-in browsers. */
-export type Session = { id: string; userAgent: string; createdAt: string; lastSeenAt?: string; current: boolean };
-
-export type Invite = { id: string; email: string; createdBy: string; createdAt: string; expiresAt: string };
+/** The accounts module's state; oidc is the provider's issuer, when there is one; account its account page (kipitid's),
+ * where the accounts it signs in edit their profile. */
+export type AuthState = AccountsState<User> & { oidc?: string; account?: string };
 
 export type ExerciseKind =
   | "weight_reps"
@@ -299,16 +271,9 @@ const importForm = ({ file, unit }: ImportFile, mapping?: Record<string, string>
 
 export const api = {
   authState: () => request<AuthState>("/auth/state"),
-  setup: (b: { setupToken: string; email: string; name: string; password: string }) => send<User>("POST", "/auth/setup", b),
-  login: (b: { email: string; password: string }) => send<User>("POST", "/auth/login", b),
-  register: (b: { email: string; name: string; password: string }) => send<User>("POST", "/auth/register", b),
   /** redirect: the provider's sign-out, to send the browser to, for a session signed in there. */
   logout: () => send<{ redirect: string } | undefined>("POST", "/auth/logout"),
-  /** password is "" for an account the provider made: a fresh sign-in there confirms instead. */
-  deleteMe: (password = "") => send<void>("DELETE", "/me", { password }),
-  acceptInvite: (b: { token: string; name: string; password: string }) => send<User>("POST", "/invites/accept", b),
-  updateMe: (b: Partial<Pick<User, "name" | "language" | "unit" | "visibility"> & { plates: Plates; pushMuted: PushKind[] }>) =>
-    send<User>("PATCH", "/me", b),
+  updateMe: (b: Partial<Pick<User, "unit" | "visibility"> & { plates: Plates; pushMuted: PushKind[] }>) => send<User>("PATCH", "/me", b),
   push: () => request<{ publicKey: string; devices: PushDevice[] }>("/push"),
   subscribePush: (name: string, sub: PushSubscriptionJSON) => send<void>("PUT", "/push/subscription", { name, ...sub }),
   unsubscribePush: (endpoint: string) => send<void>("DELETE", "/push/subscription", { endpoint }),
@@ -316,38 +281,8 @@ export const api = {
   scheduleRest: (endsAt: number, endpoint: string) =>
     request<void>("/push/rest", { method: "PUT", keepalive: true, body: JSON.stringify({ endsAt: new Date(endsAt).toISOString(), endpoint }) }),
   cancelRest: () => request<void>("/push/rest", { method: "DELETE", keepalive: true }),
-  invites: () => request<Invite[]>("/admin/invites"),
-  createInvite: (email: string) => send<Invite & { link: string; emailed: boolean }>("POST", "/admin/invites", { email }),
-  forgotPassword: (email: string) => send<void>("POST", "/auth/forgot", { email }),
-  resetPassword: (b: { token: string; password: string }) => send<User>("POST", "/auth/reset", b),
-  deleteInvite: (id: string) => send<void>("DELETE", `/admin/invites/${id}`),
-  members: () => request<Member[]>("/admin/users"),
   /** The ids of my friends and requests not on kipitfit yet: people of kipitid who never signed in here. */
   notJoined: () => request<string[]>("/people/not-joined"),
-  makeAdmin: (id: string) => send<void>("PUT", `/admin/users/${id}/admin`),
-  passkeys: () => request<Passkey[]>("/passkeys"),
-  /** Takes the password, then the browser's passkey prompt. */
-  addPasskey: async (password: string, name: string) => {
-    const { ceremony, options } = await send<Prompt<CreationOptionsJSON>>("POST", "/passkeys/begin", { password });
-    return send<Passkey>("POST", "/passkeys", { ceremony, name, credential: await createPasskey(options) });
-  },
-  deletePasskey: (id: string) => send<void>("DELETE", `/passkeys/${id}`),
-  /** The browser offers the passkeys it holds for the app: no email needed. */
-  loginPasskey: async () => {
-    const { ceremony, options } = await send<Prompt<RequestOptionsJSON>>("POST", "/auth/passkey/begin", {});
-    return send<User>("POST", "/auth/passkey/finish", { ceremony, credential: await getPasskey(options) });
-  },
-  /** The email of the provider's sign-in waiting in this browser to be linked to its account here. */
-  pendingLink: () => request<{ email: string; passkeys: boolean }>("/auth/oidc/link"),
-  linkAccount: (password: string) => send<User>("POST", "/auth/oidc/link", { password }),
-  linkPasskey: async () => {
-    const { ceremony, options } = await send<Prompt<RequestOptionsJSON>>("POST", "/auth/oidc/link/passkey/begin", {});
-    return send<User>("POST", "/auth/oidc/link/passkey", { ceremony, credential: await getPasskey(options) });
-  },
-  cancelLink: () => send<void>("DELETE", "/auth/oidc/link"),
-  sessions: () => request<Session[]>("/sessions"),
-  signOutSession: (id: string) => send<void>("DELETE", `/sessions/${id}`),
-  signOutOthers: () => send<void>("DELETE", "/sessions"),
   exercises: () => request<ExerciseSummary[]>("/exercises"),
   library: () => request<Library>("/library"),
   exercise: (id: string) => request<Exercise>(`/exercises/${id}`),

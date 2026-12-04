@@ -4,6 +4,7 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { createBrowserRouter, Navigate, RouterProvider } from "react-router";
 import { toast } from "sonner";
+import { noteStepUp } from "@kipit-labs/accounts";
 import { Toaster } from "@kipit-labs/kipitidy/sonner";
 import { TooltipProvider } from "@kipit-labs/kipitidy/tooltip";
 
@@ -16,7 +17,7 @@ import { ExerciseDetail } from "./features/exercises/ExerciseDetail";
 import { Exercises } from "./features/exercises/Exercises";
 import { History } from "./features/history/History";
 import { WorkoutDetail } from "./features/history/WorkoutDetail";
-import { Admin } from "./features/admin/Admin";
+import { AdminInvites, AdminLayout, AdminMembers } from "./features/admin/Admin";
 import { Settings } from "./features/settings/Settings";
 import { Friends } from "./features/friends/Friends";
 import { Profile } from "./features/friends/Profile";
@@ -38,9 +39,11 @@ const formAndRail: PageHandle = { width: "max-w-2xl lg:max-w-5xl" };
 const listAndRail: PageHandle = { width: "max-w-3xl lg:max-w-5xl" };
 const wide: PageHandle = { width: "max-w-3xl lg:max-w-6xl" };
 
-// A 401 anywhere means the session is gone: re-check auth to show the login.
+// A 401 anywhere means the session (or the sign-in waiting for its second step) is gone: re-check auth to show the
+// sign-in. An admin action asking for a fresh second factor turns the admin pages to asking for one.
 const onError = (err: Error) => {
   if (err instanceof ApiError && err.status === 401) void queryClient.invalidateQueries({ queryKey: ["auth"] });
+  noteStepUp(queryClient, err);
 };
 declare module "@tanstack/react-query" {
   interface Register {
@@ -87,15 +90,19 @@ const router = createBrowserRouter([
       { path: "measurements", element: <Measurements />, handle: wide },
       { path: "tools", element: <ToolsPage />, handle: formAndRail },
       { path: "settings", element: <Settings />, handle: { width: "max-w-4xl" } },
-      { path: "admin", element: <Admin />, handle: form },
+      {
+        path: "admin",
+        element: <AdminLayout />,
+        children: [
+          { index: true, element: <AdminMembers />, handle: wide },
+          { path: "invites", element: <AdminInvites />, handle: form },
+        ],
+      },
       // Settings and admin were one Me page.
       { path: "me", element: <Navigate to="/settings" replace /> },
       { path: "import", element: <Import />, handle: form },
       { path: "friends", element: <Friends />, handle: list },
       { path: "users/:id", element: <Profile />, handle: list },
-      // App renders the invite and sign-up pages itself.
-      { path: "invite", element: null },
-      { path: "register", element: null },
       { path: "*", element: <Navigate to="/" replace /> },
     ],
   },
