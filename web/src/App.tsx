@@ -21,7 +21,7 @@ import { SocialProvider } from "@kipit-labs/social";
 
 import { isLanguage, setLanguage } from "@/i18n";
 import { api, socialFetcher } from "@/lib/api";
-import { authQuery, signedOutPaths } from "@/lib/auth";
+import { authQuery, movedLink, signedOutPaths } from "@/lib/auth";
 
 import { Layout } from "./features/layout/Layout";
 import { PublicLayout } from "./features/layout/PublicLayout";
@@ -99,7 +99,7 @@ export function App() {
 function Screen() {
   const { t } = useTranslation();
   const auth = useQuery(authQuery);
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
   const language = auth.data?.user?.language;
   const userId = auth.data?.user?.id;
   const qc = useQueryClient();
@@ -124,6 +124,8 @@ function Screen() {
       </div>
     );
   const { setupRequired, registrationOpen, mfa, user } = auth.data;
+  const moved = movedLink(pathname, search);
+  if (moved) return <Navigate to={moved} replace />;
   // An emailed link works signed in too: it may be another account's, or the person's on a shared device.
   if (pathname === "/reset-password") return <ResetPassword />;
   if (!user) {

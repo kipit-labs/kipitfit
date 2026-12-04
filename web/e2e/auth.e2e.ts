@@ -35,6 +35,16 @@ test("an invite link works once", async ({ page, baseURL }) => {
   await expect(tab(page, "Workout")).toHaveCount(0);
 });
 
+// Invite and reset links emailed before the accounts package carried the token in ?token=: they still open.
+test("an invite link from before still works", async ({ page, baseURL }) => {
+  const link = new URL(await inviteLink(baseURL, `e2e-${crypto.randomUUID()}@e2e.test`), "http://kipitfit");
+  await page.goto(`/invite?token=${new URLSearchParams(link.hash.slice(1)).get("token")}`);
+  await page.getByLabel("Name").fill("Bo");
+  await page.getByLabel("Password").fill(PASSWORD);
+  await page.getByRole("button", { name: "Create account" }).click();
+  await expect(tab(page, "Workout")).toBeVisible();
+});
+
 // With email on, signing up mails a link: the account is made once it's opened.
 test("anyone signs up when registration is on", async ({ page }) => {
   const email = `e2e-${crypto.randomUUID()}@e2e.test`;
@@ -193,6 +203,21 @@ test("a member who forgot the password sets a new one from the emailed link", as
   const link = linkIn(await mailTo(account.email));
   await page.goto(link.pathname + link.search + link.hash);
   await expect(page.getByRole("heading", { name: "Choose a new password" })).toBeVisible();
+  await page.getByLabel("New password").fill("a brand new password");
+  await page.getByRole("button", { name: "Save and sign in" }).click();
+  await expect(tab(page, "Workout")).toBeVisible();
+});
+
+test("a reset link from before still works", async ({ page, account }) => {
+  await tab(page, "Settings").click();
+  await page.getByRole("button", { name: "Sign out", exact: true }).click();
+  await page.getByRole("link", { name: "Forgot your password?" }).click();
+  await expect(page.getByRole("heading", { name: "Forgot your password?" })).toBeVisible();
+  await page.getByLabel("Email").fill(account.email);
+  await page.getByRole("button", { name: "Send the link" }).click();
+  await expect(page.getByRole("status")).toBeVisible();
+  const link = linkIn(await mailTo(account.email));
+  await page.goto(`/reset?token=${new URLSearchParams(link.hash.slice(1)).get("token")}`);
   await page.getByLabel("New password").fill("a brand new password");
   await page.getByRole("button", { name: "Save and sign in" }).click();
   await expect(tab(page, "Workout")).toBeVisible();
