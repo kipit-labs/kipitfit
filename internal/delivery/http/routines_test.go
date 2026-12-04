@@ -9,17 +9,11 @@ import (
 	"time"
 )
 
-// twoSessions sets up an admin, invites a friend, and returns both sessions.
+// twoSessions sets up an admin and a friend's account, and returns both sessions.
 func twoSessions(t *testing.T, a *API) (admin, friend string) {
 	t.Helper()
 	w := do(a, "POST", "/api/auth/setup", `{"setupToken":"setup","email":"admin@b.c","name":"Admin","password":"correct horse"}`, "", "")
-	admin = session(t, w)
-	w = do(a, "POST", "/api/admin/invites", `{"email":"friend@b.c"}`, admin, "")
-	var inv struct{ Link string }
-	_ = json.Unmarshal(w.Body.Bytes(), &inv)
-	token := inv.Link[strings.Index(inv.Link, "token=")+len("token="):]
-	w = do(a, "POST", "/api/invites/accept", `{"token":"`+token+`","name":"Friend","password":"correct horse"}`, "", "")
-	return admin, session(t, w)
+	return session(t, w), member(t, a, "friend@b.c", "Friend")
 }
 
 func TestRoutinesAPI(t *testing.T) {
