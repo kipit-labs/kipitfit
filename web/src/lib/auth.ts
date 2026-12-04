@@ -6,7 +6,7 @@ import { api, type User } from "./api";
 export const authQuery = { queryKey: ["auth"], queryFn: api.authState, staleTime: Infinity } as const;
 
 /** Pages only for the signed out: App shows them instead of the router's. */
-export const signedOutPaths = ["/invite", "/register", "/forgot-password", "/link-account"];
+export const signedOutPaths = ["/register", "/forgot-password", "/link-account"];
 
 /** Where a link emailed before the accounts package (/reset?token=, /invite?token=) opens now: its pages read the token
  * after #. null for any other address. */

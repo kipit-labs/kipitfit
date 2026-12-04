@@ -35,6 +35,20 @@ test("an invite link works once", async ({ page, baseURL }) => {
   await expect(tab(page, "Workout")).toHaveCount(0);
 });
 
+// An invite opened on a device signed in to another account makes the invited account and signs in with it.
+test("an invite link opened while signed in makes that account", async ({ page, baseURL, account }) => {
+  const email = `e2e-${crypto.randomUUID()}@e2e.test`;
+  await page.goto(await inviteLink(baseURL, email));
+  await expect(page.getByRole("heading", { name: "You're invited" })).toBeVisible();
+  await page.getByLabel("Name", { exact: true }).fill("Bo");
+  await page.getByLabel("Password").fill(PASSWORD);
+  await page.getByRole("button", { name: "Create account" }).click();
+  await expect(tab(page, "Workout")).toBeVisible();
+  const state = await (await page.request.get("/api/auth/state")).json();
+  expect(state.user.email).not.toBe(account.email);
+  expect(state.user.email).toBe(email);
+});
+
 // Invite and reset links emailed before the accounts package carried the token in ?token=: they still open.
 test("an invite link from before still works", async ({ page, baseURL }) => {
   const link = new URL(await inviteLink(baseURL, `e2e-${crypto.randomUUID()}@e2e.test`), "http://kipitfit");
