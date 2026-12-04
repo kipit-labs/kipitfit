@@ -72,8 +72,9 @@ Environment variables, all optional:
 | `KIPITFIT_LOG_LEVEL` | `info` | `debug`, `info`, `warn` or `error`. |
 | `KIPITFIT_APP_URL` | `http://localhost:<port>` | Public URL, used in invite links and link previews. Passkeys are bound to its host name: they are off at an IP address, and browsers need HTTPS (or localhost). |
 | `KIPITFIT_COOKIE_SECURE` | `false` | `true` behind HTTPS: Secure session cookie and HSTS. |
-| `KIPITFIT_REGISTRATION_ENABLED` | `false` | `true` lets anyone create an account once the admin exists; invites work either way. No email check yet (no mail). |
+| `KIPITFIT_REGISTRATION_ENABLED` | `false` | `true` lets anyone create an account once the admin exists; invites work either way. With email on, a sign-up confirms its address by a link first. |
 | `KIPITFIT_SETUP_TOKEN` | random | Token required to create the first admin, instead of the one printed in the logs. |
+| `KIPITFIT_SECRET_KEY` | none | Any long random string: it seals the authenticator apps' keys in the database. Unset, no one can turn an authenticator app on (passkeys still serve as a second factor). Keep it: changing it breaks the authenticator apps turned on. |
 | `KIPITFIT_REAL_IP_HEADER` | none | Header a reverse proxy puts the client IP in (`CF-Connecting-IP`, `X-Forwarded-For`). Needs `KIPITFIT_TRUSTED_PROXIES`. |
 | `KIPITFIT_TRUSTED_PROXIES` | none | Comma-separated CIDRs or IPs allowed to set that header, e.g. the cluster's pod network. |
 | `KIPITFIT_S3_ENDPOINT` | none | S3-compatible endpoint for exercise pictures, e.g. `http://rustfs:9000`. Without it, media is off: equipment icons. |
@@ -88,25 +89,26 @@ Environment variables, all optional:
 | `KIPITFIT_OIDC_CLIENT_ID`, `KIPITFIT_OIDC_CLIENT_SECRET` | none | kipitfit's client at the provider; required with an issuer. Register `<KIPITFIT_APP_URL>/api/auth/oidc/callback` as its redirect URI and `<KIPITFIT_APP_URL>/` as its post-logout one. |
 | `KIPITFIT_LOCAL_LOGIN` | `true` | `false` hides the password form and refuses password and passkey sign-in, setup, invites and resets, and ends the sessions they made: the provider is the only way in. Linking an account made before still takes its password or a passkey, once. Needs an issuer. |
 
-**Signing in with kipitid.** The first sign-in makes the account, keyed by the provider's issuer and subject
-(`users.issuer`, `users.subject`). The `groups` claim makes the person admin (`admin` or `kipitfit:admin`) or not, for
-that session only (`sessions.admin`): kipitid says admin only after a second factor, so a password-only session stays
-a member, and a sign-in that no longer says admin ends it in every session. This holds with any provider: whoever
-its `groups` claim puts in `admin` or `kipitfit:admin` is a kipitfit admin, so with another IdP make sure only your
-admins can be in those groups. Signing out of kipitfit signs out of the
+**Accounts.** Sign-in, sign-up, invites, password resets, passkeys, authenticator apps with recovery codes, browsers
+signed in, members, bans and the audit log are the shared accounts module of kipitid
+(`github.com/kipit-labs/kipitid/accounts`, its routes `accountshttp`) and its pages (`@kipit-labs/accounts`), as in
+every kipit app; kipitfit adds its own profile fields (unit, visibility, plates, notifications). Admin pages need a
+second factor from the last 15 minutes: an authenticator app (needs `KIPITFIT_SECRET_KEY`) or a passkey. Over HTTPS
+the cookies are `__Host-` ones (`__Host-kipitfit_session`).
+
+**Signing in with kipitid.** The first sign-in makes the account and links it to the provider's issuer and subject
+(the `identities` table). The `groups` claim makes the person admin (`admin` or `kipitfit:admin`) or not, for that
+session only (`sessions.admin`), and admin pages need kipitid's word that a second factor passed (`amr` holding `mfa`)
+in the last 15 minutes, else they answer `provider_mfa_required` or `reauth_required` and the page signs in at kipitid
+again. This holds with any provider: whoever its `groups` claim puts in `admin` or `kipitfit:admin` is a kipitfit
+admin, so with another IdP make sure only your admins can be in those groups. Signing out of kipitfit signs out of the
 provider too. kipitid doesn't verify emails yet, so a first sign-in with the email of an account made here never
-links the two by itself: it lands on "Link your existing account", which waits 5 minutes, in that browser only, for
-that account's password or one of its passkeys. Either links the account to kipitid once, as the same account with
-its workouts; from then on it signs in at kipitid only (its password and passkeys here are deleted, and its other
-sessions end), and kipitid's groups decide whether it is admin, as for any account kipitid signs in. Wrong passwords
-count against the IP like failed sign-ins, and against the account: 5 in 15 minutes from any address, then
-`too_many_attempts`; "Don't link, cancel" leaves the account as it was. Each link is logged (`account linked to the
-sign-in provider`). shortcut: the waiting sign-in is kept in memory (the kipitid client module), so a restart forgets
-it, and fit stays one process anyway. An account kipitid made has no password and signs in only there (password sign-in refuses it, and a reset sends
-nothing for it): its passkeys are kipitid's
-(the account page links there, `/api/passkeys` answers `passkeys_at_provider`), and deleting it needs a sign-in at
-kipitid in the last 10 minutes, going by the ID token's `auth_time`, else `reauth_required` and the page offers
-"Sign in again" (`prompt=login`).
+links the two by itself: it lands on "Link your existing account", which waits, in that browser only, for that
+account's password or one of its passkeys. Either links the account to kipitid once, as the same account with its
+workouts; from then on it signs in at kipitid only, and kipitid's groups decide whether it is admin. shortcut: the
+waiting sign-in is kept in memory (the kipitid client module), so a restart forgets it, and fit stays one process
+anyway. An account kipitid made has no password and signs in only there: its password and second factors are
+kipitid's, and deleting it needs a fresh sign-in at kipitid (`reauth_required`).
 
 **Friends and profiles from kipitid.** When the issuer is kipitid (its discovery names `kipitid_changes_endpoint`),
 kipitfit keeps a copy of its world: it pulls kipitid's changes at start, every 5 minutes and when kipitid pokes
@@ -118,7 +120,7 @@ kipitid made are kipitid's: Settings link to its account page ("Profile and acco
 and `PATCH /api/me` refuses them (`profile_at_provider`); plates and notifications stay here. The link opens
 `<issuer>/account?from=<client ID>`, so kipitid's page links back to kipitfit. A ban or a sign-out everywhere at
 kipitid ends the sessions here, and a sign-in kipitid made before it (one waiting to link, say) starts none
-(`sign_in_revoked`); a session such a sign-in started anyway (`sessions.auth_at` before it) ends at its next use,
+(`sign_in_revoked`); a session such a sign-in started anyway (dated by kipitid's sign-in) ends at its next use,
 and a ban's never comes back once it is lifted. Signing out of one kipitid session (one browser, or another app) ends
 only the sessions signed in from it (`sessions.sid`, the ID token's `sid`) and those that kept none, by the time they
 were made here or signed in at kipitid; the sign-ins from the person's other kipitid sessions still start sessions. A deletion
@@ -161,14 +163,14 @@ enforces the layers.
 cmd/kipitfit/              composition root: wire(), the HTTP server, `kipitfit pack import`
 internal/
   domain/                  entities, repository and service ports, coded errors, shared rules
-  usecase/                 the logic, one Service per area: auth, exercises, library, routines, workouts, records
+  usecase/                 the logic, one Service per area: users, exercises, library, routines, workouts, records
   infrastructure/
     sqlite/                bun models, repositories, goose migrations (WAL, one connection, snapshot before upgrades)
     media/                 S3-compatible bucket for pack pictures (minio-go), and an in-memory one for tests
     exercisedb/            the built-in exercise library (free-exercise-db, embedded)
     pack/                  readers for vendor exercise packs (RepDB)
-    security/              bcrypt password hashing
-  delivery/http/           handlers, sessions, the login limiter, security headers
+    security/              bcrypt password hashing, the sealing of authenticator apps' keys
+  delivery/http/           handlers, the accounts module's routes (accountshttp), security headers
   config/                  KIPITFIT_* settings
 web/                       React app (src/features/<area>, src/lib); web/embed.go embeds web/dist
                            Its friends, kudos and comments UI is the shared @kipit-labs/social package
@@ -179,7 +181,7 @@ Adding a feature usually means: an entity or port in `domain`, a service in `use
 
 ## API
 
-JSON over HTTP with a session cookie (`kipitfit_session`, 30 days). Mutations from another origin are refused.
+JSON over HTTP with a session cookie (`kipitfit_session`, `__Host-kipitfit_session` over HTTPS). Mutations from another origin are refused.
 Errors answer `{"error": "...", "code": "...", "params": {...}}`; the app shows `errors.<code>` from its catalogs.
 `optional` routes answer signed-out callers too, as someone who sees only `public` workouts: a shared link opens
 without an account. The page `/workouts/{id}` of a `public` workout carries Open Graph and Twitter tags (title,
@@ -188,38 +190,13 @@ summary, `card.png`, URLs from `KIPITFIT_APP_URL`), so chat apps show a preview.
 | Method | Path | Auth | Does |
 |---|---|---|---|
 | GET | `/api/health` | none | 204 when up. |
-| GET | `/api/auth/state` | none | `{setupRequired, registrationOpen, passkeys, mail, oidc?, localLogin, account?, user?}`; `oidc` is the provider's issuer URL, `account` its account page (`<issuer>/account?from=<client ID>`) when it is kipitid. |
-| POST | `/api/auth/setup` | setup token | `{setupToken, email, name, password}`: creates the first admin and signs in. |
-| POST | `/api/auth/login` | none | `{email, password}`: signs in. 10 failures per IP per 15 minutes, then 429; signing in doesn't clear them. |
-| POST | `/api/auth/passkey/begin` | none | Starts a passkey sign-in: `{ceremony, options}`, options for `navigator.credentials.get`. `400` `passkeys_off` at an IP address. |
-| POST | `/api/auth/passkey/finish` | none | `{ceremony, credential}`: signs in the passkey's owner; `401` `passkey_unknown`. Same limiter as sign-in. |
-| POST | `/api/auth/register` | none | `{email, name, password}`: creates an account and signs in; `403` `registration_closed` unless `KIPITFIT_REGISTRATION_ENABLED` (and before the admin exists). Same limiter as sign-in. |
+| GET | `/api/auth/state` | none | The accounts module's state (`setupRequired`, `registrationOpen`, `emailEnabled`, `passkeys`, `localOff`, `user?`, `adminAccess?`, `mfa?`…) with `oidc?`, the provider's issuer URL, and `account?`, its account page (`<issuer>/account?from=<client ID>`) when it is kipitid. |
+| | `/api/auth/…`, `/api/me/…`, `/api/invites/…`, `/api/admin/users…`, `/api/admin/invites…`, `/api/admin/groups`, `/api/admin/audit` | | The accounts module's routes (`accountshttp`, see its `routes.go`): setup, sign-in, sign-up and its email check, resets, recovery, second factors, passkeys, sessions, invites, members, bans, the audit log. |
 | POST | `/api/auth/logout` | none | Ends the session: `204`, or `200` `{redirect}` for a session signed in at the provider, where the page sends the browser to sign out there too. |
 | GET | `/api/auth/oidc/start` | none | `?next=/page`: sends the browser to the provider to sign in; `&prompt=login` asks it to check who it is again. |
-| GET | `/api/auth/oidc/callback` | the provider's code | Signs in or makes the account, then lands on `next`; the email of an account made here lands on `/link-account`; a failure lands on `/?error=<code>`. A refused or expired sign-in counts against the IP like a failed password sign-in (then `too_many_attempts`): each code fit redeems counts at the provider against fit's own address. |
-| GET | `/api/auth/oidc/link` | the waiting sign-in's cookie | `{email, passkeys}` of the sign-in waiting in this browser to be linked (`passkeys`: whether one can link it, with local login off too); else `400` `link_expired`. |
-| POST | `/api/auth/oidc/link` | the waiting sign-in's cookie | `{password}` of the account with that email: links it to the provider and signs in (the user, and the session cookie). `401` `invalid_credentials` keeps the sign-in waiting and counts against the IP like a failed sign-in, and against the account (5 in 15 minutes, then `429` `too_many_attempts`). |
-| POST | `/api/auth/oidc/link/passkey/begin` | the waiting sign-in's cookie | A passkey prompt, as `/api/auth/passkey/begin`, with local login off too. |
-| POST | `/api/auth/oidc/link/passkey` | the waiting sign-in's cookie | `{ceremony, credential}`: links with one of the account's passkeys, as `POST /api/auth/oidc/link` does with its password; another's answers `401` `passkey_unknown`. |
-| DELETE | `/api/auth/oidc/link` | none | Don't link: forgets the waiting sign-in. `204`. |
-| POST | `/api/auth/forgot` | none | `{email}`: mails a one-hour reset link if an account uses it; `204` either way. 3 per address and 30 per IP an hour, then 429. `400` `mail_off` without SMTP. |
-| POST | `/api/auth/reset` | none | `{token, password}`: sets the new password, signs out every session and signs in; `400` `invalid_reset`. Same limiter as sign-in. |
-| POST | `/api/invites/accept` | invite token | `{token, name, password}`: creates the invited account and signs in. |
-| GET | `/api/me` | session | The signed-in user. |
+| GET | `/api/auth/oidc/callback` | the provider's code | Signs in or makes the account, then lands on `next`; the email of an account made here lands on `/link-account`; a failure lands on `/?external_error=<code>`. A refused or expired sign-in counts against the IP like a failed password sign-in (then `too_many_attempts`): each code fit redeems counts at the provider against fit's own address. |
 | PATCH | `/api/me` | session | `{name?, language?, unit?, visibility?, plates?, pushMuted?}` (`plates` `{barG, platesG}`: the bar and plate sizes you own, `plates_invalid` outside a 0–100 kg bar and 1–20 sizes; `null` on the user is the standard set of their unit): visibility (who sees your workouts) `private`, `friends` (the default) or `public`; language `""`, `en` or `fr`; unit `kg` or `lb`; `pushMuted` the notification kinds turned off (`rest`, `kudos`, `comment`, `friend`; `push_kind_invalid`). Connected to kipitid, an account it made edits its name, language, unit and visibility there: `403` `profile_at_provider`. |
-| DELETE | `/api/me` | session | `{password}` (`""` for an account kipitid made, which needs a fresh sign-in there instead: `reauth_required`): deletes your account and everything of yours (workouts, routines, exercises, measurements, friendships, kudos, comments, devices) and signs you out; connected to kipitid, you stay a person of its world, with your friendships, not on kipitfit anymore. `wrong_password` (counts against the IP like a failed sign-in); `last_admin` while you're the only admin and others remain (not for an account kipitid made admin: its groups name the next). |
-| GET | `/api/sessions` | session | Your signed-in browsers, last used first: `[{id, userAgent, createdAt, lastSeenAt?, current}]`. |
-| DELETE | `/api/sessions/{id}` | session | Signs that browser out; this one's clears the cookie. |
-| DELETE | `/api/sessions` | session | Signs out every browser of yours but this one. |
-| GET | `/api/passkeys` | session | Your passkeys: `[{id, name, createdAt, lastUsedAt?}]`. |
-| POST | `/api/passkeys/begin` | session | `{password}`: starts adding a passkey, `{ceremony, options}` for `navigator.credentials.create`. Wrong passwords count against the sign-in limiter. |
-| POST | `/api/passkeys` | session | `{ceremony, name, credential}`: keeps the passkey (`201`); `400` `passkey_refused`, `passkey_expired`. |
-| DELETE | `/api/passkeys/{id}` | session | Removes one of yours. |
-| GET | `/api/admin/invites` | admin | Pending invites, newest first. |
-| POST | `/api/admin/invites` | admin | `{email}`: returns the invite with its `link`, shown only once, and `emailed`: whether it went out by email (in the admin's language). |
-| DELETE | `/api/admin/invites/{id}` | admin | Revokes an invite. |
-| GET | `/api/admin/users` | admin | Every account, by name: `[{id, name, email, isAdmin, createdAt}]`. |
-| PUT | `/api/admin/users/{id}/admin` | admin | Makes that member admin: they invite people and make others admin too. |
+| DELETE | `/api/me` | session | The module's (`{password}`, or a fresh sign-in at kipitid for an account it made: `reauth_required`): deletes your account and everything of yours (workouts, routines, exercises, measurements, friendships, kudos, comments, devices) and signs you out; connected to kipitid, you stay a person of its world, with your friendships, not on kipitfit anymore. `wrong_password` (counts against the IP like a failed sign-in); `last_admin` while you're the only admin and others remain (not for an account kipitid made admin: its groups name the next). |
 | GET | `/api/exercises` | session | The library and your own exercises, by name, without instructions. Search and filters run in the app. |
 | GET | `/api/exercises/{id}` | session | One exercise with its instructions. Another user's exercise is a 404. |
 | POST | `/api/exercises` | session | `{name, kind, category?, equipment?, primaryMuscles, secondaryMuscles?}`: creates your own exercise. |

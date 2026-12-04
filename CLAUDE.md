@@ -5,9 +5,11 @@ Design doc: `docs/design.md` — read before architectural changes. Roadmap in "
 ## Rules
 - ONE process with one SQLite file: no Postgres/Redis/worker containers for its own state. No Node at runtime.
 - Clean architecture, dependencies point inward: `internal/domain` (entities, ports, coded errors, rules several use
-  cases share) has no framework imports; `internal/usecase/<area>` holds the logic, one `Service` per area (auth,
-  exercises, library, routines, workouts, records, measurements, imports, exports; the friend, visibility, kudos and comment rules come from the `github.com/kipit-labs/kipitid/social` module); `internal/infrastructure` the adapters
-  (SQLite, the S3 media bucket, bcrypt, the built-in exercise dataset, pack readers, the Hevy/Strong CSV reader and writer); `internal/delivery/http` the handlers. Wiring only in
+  cases share) has no framework imports; `internal/usecase/<area>` holds the logic, one `Service` per area (users,
+  exercises, library, routines, workouts, records, measurements, imports, exports; the friend, visibility, kudos and comment rules come from the `github.com/kipit-labs/kipitid/social` module, the
+  accounts (sign-in, sessions, passkeys, second factors, invites, members, audit) from `github.com/kipit-labs/kipitid/accounts`,
+  mounted with `accountshttp`; `usecase/users` holds only kipitfit's own profile rules); `internal/infrastructure` the adapters
+  (SQLite, the S3 media bucket, bcrypt and the TOTP key sealing, the built-in exercise dataset, pack readers, the Hevy/Strong CSV reader and writer); `internal/delivery/http` the handlers. Wiring only in
   `cmd/kipitfit/main.go` (`wire()`). Handlers never touch SQL. depguard in `.golangci.yml` enforces it: never
   `//nolint` it, fix the dependency.
 - Interfaces only where the code meets the outside (database, bucket, password hashing, files), declared as ports in
@@ -21,8 +23,9 @@ Design doc: `docs/design.md` — read before architectural changes. Roadmap in "
 - Weights are stored as integer grams (distance metres, durations seconds): no floats in the database. kg/lb is only
   a display choice (`users.unit`).
 - User-facing errors are `domain.Error` values with a stable `code` (`domain.Coded(...)`, declared by the use case that
-  returns them, or in `domain` when several do); the API adds its own in `apiCodes` (`internal/delivery/http/api.go`). Every code needs `errors.<code>` in both `web/src/locales/en.json` and `fr.json` — a Go
-  test fails otherwise.
+  returns them, or in `domain` when several do); the API adds its own in `apiCodes` (`internal/delivery/http/api.go`). Every code of kipitfit's needs `errors.<code>` in both
+  `web/src/locales/en.json` and `fr.json` — a Go test fails otherwise; the accounts module's codes are translated by
+  `@kipit-labs/accounts`.
 - Every UI string goes through i18next, in both catalogs. French plurals need `_one`, `_many` and `_other`; the vitest
   catalog test fails on a missing key or a variable mismatch.
 - UI primitives come from `@kipit-labs/kipitidy`, imported per file (`@kipit-labs/kipitidy/button`). Kit first: a
@@ -32,6 +35,9 @@ Design doc: `docs/design.md` — read before architectural changes. Roadmap in "
   `features/live`); `web/src/lib` holds what several features share (API client, units, records, i18n helpers).
 - Mobile-first PWA (phone at the gym, 390×844 first), no native wrapper. Theme via kipitidy's `theme.css`; the only
   override is the teal `--primary` (kipitfit's kipit-labs colour) in `web/src/index.css`.
+- Account pages (sign-in, sign-up, account, sessions, passkeys, second factors, members, invites) come from
+  `@kipit-labs/accounts`; kipitfit adds its own settings around them. Don't rebuild one in `web/src`: change the
+  package in the kipitid repo.
 - Sign-up is invite-only unless the hoster sets `KIPITFIT_REGISTRATION_ENABLED` (the kipitrek flow): an admin creates
   an invite, the link is the credential. The first account always needs the setup token.
 - Never commit third-party exercise pictures or pack data (RepDB, ExerciseDB…): their licences forbid republishing.
