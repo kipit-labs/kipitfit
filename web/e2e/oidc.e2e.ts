@@ -102,6 +102,13 @@ test("an account made before kipitid links with its passkey", async ({ page, con
   await expect(atProvider(page)).toBeVisible();
 });
 
+// A failed sign-in at the provider lands on the sign-in page with its code, which the page says in words.
+test("a failed sign-in at kipitid says what went wrong", async ({ page }) => {
+  await page.goto("/?external_error=oidc_expired");
+  await expect(page.getByRole("heading", { name: "Sign in", exact: true })).toBeVisible();
+  await expect(page.getByRole("alert")).toHaveText("This sign-in expired or was started in another browser: start again.");
+});
+
 test("not linking leaves the account as it was", async ({ page, account }) => {
   await tab(page, "Settings").click();
   await page.getByRole("button", { name: "Sign out", exact: true }).click();
