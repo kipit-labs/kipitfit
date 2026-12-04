@@ -84,7 +84,9 @@ async function handle(req, res) {
     if (req.method === "POST") {
       const email = q.get("email").trim().toLowerCase();
       const authTime = Math.floor(Date.now() / 1000) - (q.get("earlier") ? 3600 : 0);
-      const person = { sub: `sub-${email}`, email, name: q.get("name"), groups: q.get("admin") ? ["kipitfit:admin"] : [], auth_time: authTime };
+      const admin = !!q.get("admin");
+      // As kipitid, whose admins sign in with a second factor: the app's admin pages ask for it (amr "mfa").
+      const person = { sub: `sub-${email}`, email, name: q.get("name"), groups: admin ? ["kipitfit:admin"] : [], amr: admin ? ["pwd", "mfa"] : ["pwd"], auth_time: authTime };
       const sid = random();
       sessions.set(sid, person);
       if (kipitid) upsertUser(person.sub, person.name ?? "");

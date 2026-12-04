@@ -1,31 +1,40 @@
+import { readFileSync } from "node:fs";
 import { test as base, expect, request, type APIRequestContext, type Browser, type BrowserContext, type Page } from "@playwright/test";
+
+import { totp } from "./totp";
 
 export { expect };
 
 export const PASSWORD = "correct horse battery";
 export const ADMIN = "admin@e2e.test";
+/** The admin's session, made once by global-setup.ts with its authenticator app; its secret is beside it. */
+export const ADMIN_STATE = "e2e-auth/admin.json";
 
 // Every uncaught error in a page fails the test that caused it. Except one: WebKit reports each request still in
 // flight when a test navigates away (page.goto) as "… due to access control checks", same-origin ones included.
 // shortcut: matched by message; revisit if a Playwright or WebKit update changes the wording.
 const cancelledByNavigation = /due to access control checks\.$/;
 
-/** A signed-in API session for the admin, to create invites. */
+/**
+ * The admin's API session, global-setup's: no sign-in per test. Admin routes want the second factor passed within
+ * the last minutes; past that, it passes again. Every test shares the session, so a code another test just used
+ * (code_used) passed it too.
+ */
 export async function adminAPI(baseURL: string | undefined): Promise<APIRequestContext> {
-  const api = await request.newContext({ baseURL });
-  const res = await api.post("/api/auth/login", { data: { email: ADMIN, password: PASSWORD } });
-  expect(res.ok(), "admin sign-in").toBeTruthy();
+  const api = await request.newContext({ baseURL, storageState: ADMIN_STATE });
+  const { adminAccess } = await (await api.get("/api/auth/state")).json();
+  if (adminAccess) await api.post("/api/me/mfa", { data: { code: totp(readFileSync(`${ADMIN_STATE}.secret`, "utf8")) } });
   return api;
 }
 
-/** An invite link, the way the admin shares it. */
+/** An invite link, the way the admin shares it: its token is in the hash. */
 export async function inviteLink(baseURL: string | undefined, email: string): Promise<string> {
   const api = await adminAPI(baseURL);
-  const res = await api.post("/api/admin/invites", { data: { email } });
+  const res = await api.post("/api/admin/invites", { data: { email, send: false } });
   expect(res.ok(), "invite").toBeTruthy();
-  const { link } = await res.json();
+  const url = new URL((await res.json()).link);
   await api.dispose();
-  return new URL(link).pathname + new URL(link).search;
+  return url.pathname + url.search + url.hash;
 }
 
 type Account = { email: string; name: string };
@@ -37,6 +46,8 @@ type Fixtures = {
   friend: Page;
   /** A signed-out page in its own browser context, as someone opening a shared link. */
   guest: Page;
+  /** The admin, signed in on its own page in its own browser context. */
+  admin: Page;
   /** Whether the project runs at phone size. */
   phone: boolean;
 };
@@ -69,6 +80,13 @@ export const test = base.extend<Fixtures & { errors: string[] }>({
     await use(page);
     await page.context().close();
   },
+  admin: async ({ browser, baseURL, errors, isMobile }, use) => {
+    // The session as adminAPI leaves it: its second factor passed.
+    await (await adminAPI(baseURL)).dispose();
+    const page = await newPage(browser, baseURL, errors, isMobile, ADMIN_STATE);
+    await use(page);
+    await page.context().close();
+  },
   phone: async ({ isMobile }, use) => use(isMobile),
   account: async ({ page, baseURL }, use) => {
     await use(await join(page, baseURL, "Ana"));
@@ -76,8 +94,8 @@ export const test = base.extend<Fixtures & { errors: string[] }>({
 });
 
 /** A page in a browser context of its own, the size of the project's. */
-async function newPage(browser: Browser, baseURL: string | undefined, errors: string[], isMobile: boolean): Promise<Page> {
-  const context = await browser.newContext({ baseURL, isMobile, viewport: isMobile ? { width: 390, height: 844 } : undefined });
+async function newPage(browser: Browser, baseURL: string | undefined, errors: string[], isMobile: boolean, storageState?: string): Promise<Page> {
+  const context = await browser.newContext({ baseURL, isMobile, viewport: isMobile ? { width: 390, height: 844 } : undefined, storageState });
   await offline(context);
   const page = await context.newPage();
   watch(page, errors);

@@ -51,6 +51,8 @@ export default defineConfig({
         KIPITFIT_OIDC_ISSUER: `http://localhost:${KIPITID_PORT}`,
         KIPITFIT_OIDC_CLIENT_ID: "kipitfit",
         KIPITFIT_OIDC_CLIENT_SECRET: "e2e-oidc-secret-0123456789abcdef",
+        // Turns on authenticator apps (TOTP), which admins need for the admin pages.
+        KIPITFIT_SECRET_KEY: "e2e-secret-key-0123456789abcdef0123456789",
         KIPITFIT_REAL_IP_HEADER: "X-Real-IP",
         KIPITFIT_TRUSTED_PROXIES: "127.0.0.1,::1",
       },
@@ -76,6 +78,8 @@ export default defineConfig({
       KIPITFIT_OIDC_CLIENT_ID: "kipitfit",
       KIPITFIT_OIDC_CLIENT_SECRET: "e2e-oidc-secret-0123456789abcdef",
       // Each test's browsers send an address of their own (e2e/fixtures.ts).
+      // Turns on authenticator apps (TOTP), which admins need for the admin pages.
+      KIPITFIT_SECRET_KEY: "e2e-secret-key-0123456789abcdef0123456789",
       KIPITFIT_REAL_IP_HEADER: "X-Real-IP",
       KIPITFIT_TRUSTED_PROXIES: "127.0.0.1,::1",
     },
