@@ -55,6 +55,8 @@ type Services struct {
 	Poke http.HandlerFunc
 	// Kipitid is whether the provider is kipitid: its account page then links back here.
 	Kipitid bool
+	// PasskeysOff is whether Accounts has no passkeys (the app URL isn't at a domain name): their routes aren't served.
+	PasskeysOff bool
 }
 
 // workoutItem is the route kudos and comments hang off.
@@ -95,7 +97,7 @@ func New(s Services, cfg config.Config, log *slog.Logger) *API {
 	if s.Poke != nil {
 		mux.HandleFunc("POST "+client.PokePath, s.Poke)
 	}
-	a.mountAccounts(mux, s.Accounts, s.Users)
+	a.mountAccounts(mux, s)
 	mux.HandleFunc("GET /api/exercises", a.listExercises)
 	mux.HandleFunc("POST /api/exercises", a.createExercise)
 	mux.HandleFunc("GET /api/exercises/{id}", a.getExercise)

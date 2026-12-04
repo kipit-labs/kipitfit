@@ -3,11 +3,13 @@ package main
 import (
 	"bytes"
 	"log/slog"
+	"net/http"
 	"strings"
 	"testing"
 
 	"github.com/kipit-labs/kipitid/accounts"
 
+	"github.com/kipit-labs/kipitfit/internal/config"
 	"github.com/kipit-labs/kipitfit/internal/domain"
 	"github.com/kipit-labs/kipitfit/internal/infrastructure/passkeys"
 	"github.com/kipit-labs/kipitfit/internal/infrastructure/security"
@@ -39,4 +41,11 @@ func TestNoSecondFactor(t *testing.T) {
 			t.Errorf("%s: logged %q", name, buf.String())
 		}
 	}
+}
+
+// At an address passkeys can't use, the passkey routes aren't served, as when the accounts module is told they are
+// off, rather than each answering passkeys_off.
+func TestPasskeysOff(t *testing.T) {
+	app := newTestAppWith(t, nil, func(c *config.Config) { c.AppURL = "http://192.168.1.10:8080" })
+	want(t, "adding a passkey", app.setUp(t).do("POST", "/api/me/passkeys/options", map[string]string{}, nil), http.StatusNotFound)
 }
