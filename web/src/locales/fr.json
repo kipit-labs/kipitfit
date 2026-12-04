@@ -582,7 +582,8 @@
     "account": {
       "deleteDescription": "Tout ce que vous avez noté ici, définitivement : séances, programmes, exercices, mesures, amis, kudos et commentaires.",
       "deleteConfirmDescription": "Vos séances, programmes, exercices, mesures, amis, kudos et commentaires partent avec, sans retour possible. Exportez vos données d'abord pour les garder. Saisissez votre mot de passe pour confirmer.",
-      "deleteConfirmHome": "Vos séances, programmes, exercices, mesures, amis, kudos et commentaires partent avec, et c'est définitif. Exportez vos données d'abord pour les garder. Il faudra peut-être vous reconnecter sur {{name}} pour confirmer."
+      "leaveDescription": "Ce que vous avez noté sur {{app}} disparaît pour de bon : séances, programmes, exercices, mesures, kudos et commentaires. Votre compte {{name}} reste.",
+      "leaveConfirmHome": "Vos séances, programmes, exercices, mesures, kudos et commentaires sur {{app}} disparaissent, et c'est irréversible. Exportez vos données d'abord pour les garder. Votre compte {{name}} reste : supprimez-le là-bas pour quitter toutes les applications. Il faudra peut-être d'abord vous reconnecter sur {{name}}."
     }
   },
   "social": {

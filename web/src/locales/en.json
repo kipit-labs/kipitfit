@@ -564,7 +564,8 @@
     "account": {
       "deleteDescription": "Everything you logged here, for good: workouts, routines, exercises, measurements, friends, kudos and comments.",
       "deleteConfirmDescription": "Your workouts, routines, exercises, measurements, friends, kudos and comments go with it, and it can't be undone. Export your data first to keep it. Type your password to confirm.",
-      "deleteConfirmHome": "Your workouts, routines, exercises, measurements, friends, kudos and comments go with it, and it can't be undone. Export your data first to keep it. You may need to sign in at {{name}} again to confirm."
+      "leaveDescription": "What you logged on {{app}} goes for good: workouts, routines, exercises, measurements, kudos and comments. Your {{name}} account stays.",
+      "leaveConfirmHome": "Your workouts, routines, exercises, measurements, kudos and comments on {{app}} go, and it can't be undone. Export your data first to keep it. Your {{name}} account stays: delete it there to leave every app. You may have to sign in again at {{name}} first."
     }
   },
   "social": {
