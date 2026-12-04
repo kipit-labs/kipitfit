@@ -101,6 +101,13 @@ function Screen() {
   const auth = useQuery(authQuery);
   const { pathname } = useLocation();
   const language = auth.data?.user?.language;
+  const userId = auth.data?.user?.id;
+  const qc = useQueryClient();
+  // shortcut: the accounts package's sign-ins put the user into the signed-out state, keeping its account fields
+  // (atProvider, adminAccess) stale; read the state again once someone signs in, until the package refetches it.
+  useEffect(() => {
+    if (userId) void qc.invalidateQueries({ queryKey: authQuery.queryKey });
+  }, [userId, qc]);
   // The account's language follows the user across devices.
   useEffect(() => {
     if (isLanguage(language)) setLanguage(language);
