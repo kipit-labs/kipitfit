@@ -119,6 +119,9 @@ test("a member deletes their account", async ({ page, account: _ }) => {
   await tab(page, "Settings").click();
   await page.getByRole("button", { name: "Delete my account" }).click();
   const dialog = page.getByRole("dialog", { name: "Delete your account?" });
+  // What goes is kipitfit's, with a nudge to export first.
+  await expect(dialog).toContainText("Your workouts, routines, exercises, measurements, friends, kudos and comments go with it");
+  await expect(dialog).toContainText("Export your data first");
   await dialog.getByLabel("Password").fill(PASSWORD);
   await dialog.getByRole("button", { name: "Delete forever" }).click();
   await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();

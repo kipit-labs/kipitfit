@@ -46,6 +46,9 @@ void i18n.use(initReactI18next).init({
 // kipitfit's wording over the shared social strings: workouts where they say posts.
 i18n.addResourceBundle("en", socialNamespace, en.social, true, true);
 i18n.addResourceBundle("fr", socialNamespace, fr.social, true, true);
+// And over the accounts package's: what deleting an account takes with it here.
+i18n.addResourceBundle("en", accountsNamespace, en.accounts, true, true);
+i18n.addResourceBundle("fr", accountsNamespace, fr.accounts, true, true);
 
 const applyLanguage = (lng: string) => (document.documentElement.lang = lng);
 applyLanguage(i18n.language);
