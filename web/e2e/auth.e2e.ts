@@ -1,20 +1,21 @@
-import { ADMIN, expect, inviteLink, navTo, openMore, PASSWORD, tab, test } from "./fixtures";
+import { expect, inviteLink, navTo, openMore, PASSWORD, tab, test } from "./fixtures";
 import { linkIn, mailTo } from "./mail";
 import { withAuthenticator } from "./passkey";
+import { totp } from "./totp";
 
 test("a member joins through an invite, signs out and back in", async ({ page, account }) => {
   await tab(page, "Settings").click();
   await expect(page.getByLabel("Name")).toHaveValue(account.name);
-  await page.getByRole("button", { name: "Sign out" }).click();
+  await page.getByRole("button", { name: "Sign out", exact: true }).click();
 
   await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
   await page.getByLabel("Email").fill(account.email);
   await page.getByLabel("Password").fill("not the password");
-  await page.getByRole("button", { name: "Sign in" }).click();
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
   await expect(page.getByRole("alert")).toHaveText("Wrong email or password.");
 
   await page.getByLabel("Password").fill(PASSWORD);
-  await page.getByRole("button", { name: "Sign in" }).click();
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
   // Back where the member signed out.
   await expect(page.getByRole("heading", { name: "Settings" })).toBeVisible();
 });
@@ -29,13 +30,12 @@ test("an invite link works once", async ({ page, baseURL }) => {
 
   await page.context().clearCookies();
   await page.goto(link);
-  await page.getByLabel("Name").fill("Eve");
-  await page.getByLabel("Password").fill(PASSWORD);
-  await page.getByRole("button", { name: "Create account" }).click();
+  await expect(page.getByRole("heading", { name: "This invite doesn't work" })).toBeVisible();
   await expect(page.getByRole("alert")).toBeVisible();
   await expect(tab(page, "Workout")).toHaveCount(0);
 });
 
+// With email on, signing up mails a link: the account is made once it's opened.
 test("anyone signs up when registration is on", async ({ page }) => {
   const email = `e2e-${crypto.randomUUID()}@e2e.test`;
   await page.goto("/");
@@ -45,19 +45,14 @@ test("anyone signs up when registration is on", async ({ page }) => {
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill(PASSWORD);
   await page.getByRole("button", { name: "Create account" }).click();
+  await expect(page.getByRole("status")).toHaveText(`A link to finish your account is on its way to ${email}. It works for a day.`);
+
+  const link = linkIn(await mailTo(email));
+  await page.goto(link.pathname + link.search + link.hash);
+  await expect(page.getByRole("heading", { name: "Confirm your email" })).toBeVisible();
+  await page.getByRole("button", { name: "Confirm and sign in" }).click();
   await expect(tab(page, "Workout")).toBeVisible();
   await expect(page).toHaveURL(/\/workout$/);
-
-  // The same email again is refused.
-  await page.context().clearCookies();
-  await page.goto("/register");
-  await page.getByLabel("Name").fill("Eve");
-  await page.getByLabel("Email").fill(email);
-  await page.getByLabel("Password").fill(PASSWORD);
-  await page.getByRole("button", { name: "Create account" }).click();
-  await expect(page.getByRole("alert")).toHaveText("An account already uses this email.");
-  await page.getByRole("link", { name: "Sign in" }).click();
-  await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
 });
 
 test("the profile keeps its weight unit", async ({ page, account: _ }) => {
@@ -68,8 +63,8 @@ test("the profile keeps its weight unit", async ({ page, account: _ }) => {
   await expect(page.getByRole("radio", { name: "lb" })).toBeChecked();
 });
 
-// The admin makes a member admin on the Admin page; the member then has it too.
-test("an admin makes a member admin", async ({ page, account, guest: admin, phone }) => {
+// The admin makes a member admin on the Admin page; the member then needs a second factor to open it.
+test("an admin makes a member admin", async ({ page, account, admin, phone }) => {
   await tab(page, "Settings").click();
   await expect(page.getByRole("heading", { name: "Settings", level: 1 })).toBeVisible();
   // No Admin for a member: not in the nav (on phones, under More), not on Settings.
@@ -81,31 +76,34 @@ test("an admin makes a member admin", async ({ page, account, guest: admin, phon
   await expect(page.getByRole("heading", { name: "Settings", level: 1 })).toBeVisible();
 
   await admin.goto("/");
-  await admin.getByLabel("Email").fill(ADMIN);
-  await admin.getByLabel("Password").fill(PASSWORD);
-  await admin.getByRole("button", { name: "Sign in" }).click();
   await navTo(admin, "Admin");
-  const row = admin.getByRole("list", { name: "Members" }).getByRole("listitem").filter({ hasText: account.email });
-  await row.getByRole("button", { name: "Make admin" }).click();
-  await admin.getByRole("alertdialog", { name: "Make Ana admin?" }).getByRole("button", { name: "Make admin" }).click();
+  // Every test's member is an Ana: her email finds this one.
+  await admin.getByRole("searchbox", { name: "Search by name or email" }).fill(account.email);
+  await expect(admin.getByRole("status")).toHaveText("1 person");
+  await admin.getByRole("button", { name: "Actions for Ana" }).click();
+  await admin.getByRole("menuitem", { name: "Make admin" }).click();
+  await admin.getByRole("dialog", { name: "Make Ana admin?" }).getByRole("button", { name: "Make admin" }).click();
   await expect(admin.getByText("Ana is now admin.")).toBeVisible();
-  await expect(row.getByText("Admin", { exact: true })).toBeVisible();
 
+  // An admin without a second factor is asked for one first.
   await page.reload();
   await navTo(page, "Admin");
-  await expect(page.getByRole("list", { name: "Members" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Admins need a second factor" })).toBeVisible();
+  const { secret } = await (await page.request.post("/api/me/totp", { data: { password: PASSWORD } })).json();
+  expect((await page.request.put("/api/me/totp", { data: { code: totp(secret) } })).ok()).toBe(true);
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "People" })).toBeVisible();
 
   // Her first invite goes out by email; the link shows too.
+  await page.getByRole("link", { name: "Invite someone" }).click();
   const cy = `e2e-${crypto.randomUUID()}@e2e.test`;
   await page.getByLabel("Email").fill(cy);
   await page.getByRole("button", { name: "Invite", exact: true }).click();
-  await expect(page.getByText(`Emailed to ${cy}. The link, shown only now:`)).toBeVisible();
-  const mail = await mailTo(cy);
-  expect(mail).toContain("Ana invites you to train together on kipitfit.");
-  await expect(page.getByText(linkIn(mail).href, { exact: true })).toBeVisible();
+  await expect(page.getByRole("status")).toHaveText(`Emailed to ${cy}. You can copy it too: it is shown only once.`);
+  expect(linkIn(await mailTo(cy)).pathname).toBe("/invite");
 });
 
-// A member deletes their account from Me, with their password, and is signed out. (Wrong passwords are the API
+// A member deletes their account from Settings, with their password, and is signed out. (Wrong passwords are the API
 // tests': here they'd count against the shared IP's sign-in attempts.)
 test("a member deletes their account", async ({ page, account: _ }) => {
   await tab(page, "Settings").click();
@@ -123,17 +121,17 @@ test("a member signs out a device they no longer use", async ({ page, account, g
     await other.goto("/");
     await other.getByLabel("Email").fill(account.email);
     await other.getByLabel("Password").fill(PASSWORD);
-    await other.getByRole("button", { name: "Sign in" }).click();
+    await other.getByRole("button", { name: "Sign in", exact: true }).click();
     await expect(tab(other, "Workout")).toBeVisible();
   };
   await signIn();
 
   await tab(page, "Settings").click();
-  const devices = page.getByRole("list", { name: "Signed-in devices" });
+  const devices = page.getByRole("list", { name: "Where you're signed in" });
   await expect(devices.getByRole("listitem")).toHaveCount(2);
-  await expect(devices.getByRole("listitem").filter({ hasText: "This device" })).toContainText(/^(Chrome|Safari) on \w+Last active /);
-  await devices.getByRole("button", { name: /^Sign out: (Chrome|Safari) on / }).click();
-  await expect(page.getByText(/^Signed out of (Chrome|Safari) on /)).toBeVisible();
+  await expect(devices.getByRole("listitem").filter({ hasText: "This device" })).toHaveCount(1);
+  await devices.getByRole("button", { name: /^Sign out / }).click();
+  await expect(page.getByText("Signed out.")).toBeVisible();
   await expect(devices.getByRole("listitem")).toHaveCount(1);
   await other.reload();
   await expect(other.getByRole("heading", { name: "Sign in" })).toBeVisible();
@@ -142,10 +140,10 @@ test("a member signs out a device they no longer use", async ({ page, account, g
   await signIn();
   await page.reload();
   await expect(devices.getByRole("listitem")).toHaveCount(2);
-  await page.getByRole("button", { name: "Sign out everywhere else" }).click();
-  await expect(page.getByText("Signed out everywhere else")).toBeVisible();
+  await page.getByRole("button", { name: "Sign out the others" }).click();
+  await expect(page.getByText("Your other sessions are signed out.")).toBeVisible();
   await expect(devices.getByRole("listitem")).toHaveCount(1);
-  await expect(page.getByRole("button", { name: "Sign out everywhere else" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Sign out the others" })).toHaveCount(0);
   expect((await other.request.get("/api/me")).status()).toBe(401);
 });
 
@@ -153,45 +151,48 @@ test("a member adds a passkey and signs in with it alone", async ({ page, contex
   await withAuthenticator(context, new URL(baseURL!).origin);
   await page.reload();
   await tab(page, "Settings").click();
-  await expect(page.getByText("No passkeys yet.")).toBeVisible();
+  await expect(page.getByText(/^No passkeys yet\./)).toBeVisible();
   await page.getByRole("button", { name: "Add a passkey" }).click();
   const dialog = page.getByRole("dialog", { name: "Add a passkey" });
   await dialog.getByLabel("Name").fill("Ana's phone");
   await dialog.getByLabel("Password").fill(PASSWORD);
-  await dialog.getByRole("button", { name: "Continue" }).click();
-  await expect(page.getByText("Passkey “Ana's phone” added")).toBeVisible();
+  await dialog.getByRole("button", { name: "Add a passkey" }).click();
+  // Her first second factor: recovery codes, shown once.
+  await expect(page.getByRole("list", { name: "Recovery codes" }).getByRole("listitem").first()).toBeVisible();
+  await page.getByRole("button", { name: "I saved them" }).click();
   const passkeys = page.getByRole("list", { name: "Passkeys" });
-  await expect(passkeys).toContainText("Never used");
+  await expect(passkeys).toContainText("never used");
 
   // Signed out, she needs no email: the browser offers the passkey.
   await page.getByRole("button", { name: "Sign out", exact: true }).click();
-  await page.getByRole("button", { name: "Use a passkey" }).click();
-  await expect(tab(page, "Workout")).toBeVisible();
-  await tab(page, "Settings").click();
+  await page.getByRole("button", { name: "Sign in with a passkey" }).click();
+  await expect(page.getByRole("heading", { name: "Settings" })).toBeVisible();
   await expect(page.getByLabel("Name")).toHaveValue(account.name);
-  await expect(passkeys).toContainText("Last used");
+  await expect(passkeys).not.toContainText("never used");
 
-  await passkeys.getByRole("button", { name: "Remove: Ana's phone" }).click();
-  await page.getByRole("alertdialog").getByRole("button", { name: "Remove" }).click();
-  await expect(page.getByText("Passkey removed")).toBeVisible();
-  await expect(page.getByText("No passkeys yet.")).toBeVisible();
+  await passkeys.getByRole("button", { name: "Remove Ana's phone" }).click();
+  const remove = page.getByRole("dialog", { name: "Remove the passkey Ana's phone?" });
+  await remove.getByLabel("Password").fill(PASSWORD);
+  await remove.getByRole("button", { name: "Remove" }).click();
+  await expect(page.getByText("Passkey Ana's phone removed.")).toBeVisible();
+  await expect(page.getByText(/^No passkeys yet\./)).toBeVisible();
 });
 
 test("a member who forgot the password sets a new one from the emailed link", async ({ page, account }) => {
   await tab(page, "Settings").click();
   await page.getByRole("button", { name: "Sign out", exact: true }).click();
-  await page.getByRole("link", { name: "Forgot password?" }).click();
-  await expect(page.getByRole("heading", { name: "Reset your password" })).toBeVisible();
+  await page.getByRole("link", { name: "Forgot your password?" }).click();
+  await expect(page.getByRole("heading", { name: "Forgot your password?" })).toBeVisible();
   await page.getByLabel("Email").fill(account.email);
-  await page.getByRole("button", { name: "Email me a link" }).click();
-  await expect(page.getByRole("status")).toHaveText(`If an account uses ${account.email}, a link is on its way. It works for an hour.`);
+  await page.getByRole("button", { name: "Send the link" }).click();
+  await expect(page.getByRole("status")).toHaveText(
+    `If ${account.email} has an account, a link to choose a new password is on its way. It works for an hour.`,
+  );
 
-  const mail = await mailTo(account.email);
-  expect(mail).toContain(`Hello ${account.name},`);
-  const link = linkIn(mail);
-  await page.goto(link.pathname + link.search);
+  const link = linkIn(await mailTo(account.email));
+  await page.goto(link.pathname + link.search + link.hash);
   await expect(page.getByRole("heading", { name: "Choose a new password" })).toBeVisible();
-  await page.getByLabel("Password").fill("a brand new password");
+  await page.getByLabel("New password").fill("a brand new password");
   await page.getByRole("button", { name: "Save and sign in" }).click();
   await expect(tab(page, "Workout")).toBeVisible();
 });

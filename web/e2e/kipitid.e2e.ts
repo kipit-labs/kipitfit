@@ -12,7 +12,7 @@ const kipitid = `http://localhost:${KIPITID_PORT}`;
 async function signIn(page: Page, name: string): Promise<string> {
   const email = `e2e-${crypto.randomUUID()}@e2e.test`;
   await page.goto("/");
-  await page.getByRole("link", { name: /^Sign in with localhost:\d+$/ }).click();
+  await page.getByRole("link", { name: /^Continue with localhost:\d+$/ }).click();
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Name").fill(name);
   await page.getByRole("button", { name: "Sign in" }).click();

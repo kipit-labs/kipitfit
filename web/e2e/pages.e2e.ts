@@ -93,26 +93,34 @@ test("every page and tab opens, with a routine trained and a friend's workout", 
   }
 });
 
-test("the signed-out pages and the admin's profile open", async ({ page, baseURL }) => {
+test("the signed-out pages and the admin's pages open", async ({ page, admin, baseURL }) => {
   const email = `e2e-${crypto.randomUUID()}@e2e.test`;
   await page.goto(await inviteLink(baseURL, email));
-  await renders(page, page.getByRole("heading", { name: "Join kipitfit" }));
+  await renders(page, page.getByRole("heading", { name: "You're invited" }));
   await page.goto("/register");
   await renders(page, page.getByRole("heading", { name: "Create your account" }));
-  await page.goto("/forgot");
-  await renders(page, page.getByRole("heading", { name: "Reset your password" }));
-  await page.goto("/reset?token=nope");
+  await page.goto("/verify-email#token=nope");
+  await renders(page, page.getByRole("heading", { name: "Confirm your email" }));
+  await page.goto("/forgot-password");
+  await renders(page, page.getByRole("heading", { name: "Forgot your password?" }));
+  await page.goto("/reset-password#token=nope");
   await renders(page, page.getByRole("heading", { name: "Choose a new password" }));
   // Nothing to link in this browser.
   await page.goto("/link-account");
   await renders(page, page.getByRole("heading", { name: "Sign in again" }));
   await page.goto("/");
   await renders(page, page.getByRole("heading", { name: "Sign in" }));
-
+  // The admin's password asks for the second step. (Its code is the admin fixture's: two sign-ins in one 30 s
+  // window would reuse a code, which the server refuses.)
   await page.getByLabel("Email").fill(ADMIN);
   await page.getByLabel("Password").fill(PASSWORD);
-  await page.getByRole("button", { name: "Sign in" }).click();
-  await navTo(page, "Admin");
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await renders(page, page.getByRole("heading", { name: "Two-step sign-in" }));
+
+  await admin.goto("/");
+  await navTo(admin, "Admin");
+  await renders(admin, admin.getByRole("heading", { name: "People", level: 1 }));
+  await admin.getByRole("link", { name: "Invite someone" }).click();
   // The invites the admin made.
-  await renders(page, page.getByRole("main").getByText(email));
+  await renders(admin, admin.getByRole("list", { name: "Pending invites" }).getByText(email));
 });

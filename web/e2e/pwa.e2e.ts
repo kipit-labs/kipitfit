@@ -62,8 +62,8 @@ test("signing out forgets the kept data", async ({ page, account: _ }) => {
   const kept = () => page.evaluate(async () => (await (await caches.open("api")).keys()).length);
   await expect.poll(kept).toBeGreaterThan(0);
   await tab(page, "Settings").click();
-  await page.getByRole("button", { name: "Sign out" }).click();
-  await expect(page.getByRole("button", { name: "Sign in" })).toBeVisible();
+  await page.getByRole("button", { name: "Sign out", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Sign in", exact: true })).toBeVisible();
   await expect.poll(kept).toBeLessThanOrEqual(1); // the signed-out state the sign-in page just asked for
   const urls = await page.evaluate(async () => (await (await caches.open("api")).keys()).map((r) => new URL(r.url).pathname));
   expect(urls.filter((u) => u !== "/api/auth/state")).toEqual([]);

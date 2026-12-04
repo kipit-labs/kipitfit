@@ -139,7 +139,7 @@ test("anyone with the link sees a public workout, signed out", async ({ page, ac
   await guest.getByRole("link", { name: "Sign in", exact: true }).click();
   await guest.getByLabel("Email").fill(account.email);
   await guest.getByLabel("Password").fill(PASSWORD);
-  await guest.getByRole("button", { name: "Sign in" }).click();
+  await guest.getByRole("button", { name: "Sign in", exact: true }).click();
   await expect(guest.getByRole("heading", { name: "Ana", level: 1 })).toBeVisible();
   await expect(guest.getByText("This is you.")).toBeVisible();
 });
