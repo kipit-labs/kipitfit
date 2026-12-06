@@ -8,11 +8,14 @@ test.use({ baseURL: CONNECTED_APP, serviceWorkers: "block" });
 
 const kipitid = `http://localhost:${KIPITID_PORT}`;
 
-/** Signs in at the fake kipitid as a new person called name, from the sign-in page; returns their email. */
-async function signIn(page: Page, name: string): Promise<string> {
+const provider = /^Continue with localhost:\d+$/;
+
+/** Opens path signed out, which goes straight to the fake kipitid, and signs in there as a new person called name;
+ * returns their email. */
+async function signIn(page: Page, name: string, path = "/"): Promise<string> {
   const email = `e2e-${crypto.randomUUID()}@e2e.test`;
-  await page.goto("/");
-  await page.getByRole("link", { name: /^Continue with localhost:\d+$/ }).click();
+  await page.goto(path);
+  await expect(page.getByRole("heading", { name: "Sign in to fake kipitid" })).toBeVisible();
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Name").fill(name);
   await page.getByRole("button", { name: "Sign in" }).click();
@@ -58,4 +61,19 @@ test("friends made through kipitid, with someone not on kipitfit yet", async ({ 
   await expect(kudos).not.toBeChecked();
   await page.reload();
   await expect(kudos).not.toBeChecked();
+});
+
+test("goes straight to kipitid and back to the page, but not right after signing out or leaving", async ({ page, guest }) => {
+  await signIn(page, "Ana", "/settings");
+  await expect(page).toHaveURL(`${CONNECTED_APP}/settings`);
+  await page.getByRole("button", { name: "Sign out", exact: true }).click();
+  await expect(page.getByRole("link", { name: provider })).toBeVisible();
+
+  // kipitid still has Bo's session: going there at once would make the account again.
+  await signIn(guest, "Bo", "/settings");
+  // As 30 seconds later: only leaving may keep the page from going there.
+  await guest.evaluate(() => sessionStorage.clear());
+  await guest.getByRole("button", { name: "Leave kipitfit", exact: true }).click();
+  await guest.getByRole("button", { name: "Leave kipitfit for good" }).click();
+  await expect(guest.getByRole("link", { name: provider })).toBeVisible();
 });

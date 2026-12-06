@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { FileUp, LogOut, ShieldCheck, Smartphone, UserRound } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
@@ -12,6 +12,7 @@ import {
   Setting,
   useAtProvider,
   useErrorToast,
+  useSignOut,
   useUpdateMe,
 } from "@kipit-labs/accounts";
 import { Button } from "@kipit-labs/kipitidy/button";
@@ -33,12 +34,7 @@ const sections = ["profile", "notifications", "security", "data", "danger"] as c
 export function Settings() {
   const { t } = useTranslation();
   const me = useMe();
-  const qc = useQueryClient();
-  // Signed in at the provider, signing out goes on there, so its session ends too.
-  const logout = useMutation({
-    mutationFn: api.logout,
-    onSuccess: (out) => (out?.redirect ? window.location.assign(out.redirect) : qc.resetQueries()),
-  });
+  const logout = useSignOut(useErrorToast()());
   const auth = useQuery(authQuery).data;
   // kipitid holds the profile and the ways to sign in of the accounts signing in there: they're edited on its account page.
   const atProvider = useAtProvider();
