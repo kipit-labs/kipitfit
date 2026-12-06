@@ -272,7 +272,6 @@ const importForm = ({ file, unit }: ImportFile, mapping?: Record<string, string>
 export const api = {
   authState: () => request<AuthState>("/auth/state"),
   /** redirect: the provider's sign-out, to send the browser to, for a session signed in there. */
-  logout: () => send<{ redirect: string } | undefined>("POST", "/auth/logout"),
   updateMe: (b: Partial<Pick<User, "unit" | "visibility"> & { plates: Plates; pushMuted: PushKind[] }>) => send<User>("PATCH", "/me", b),
   push: () => request<{ publicKey: string; devices: PushDevice[] }>("/push"),
   subscribePush: (name: string, sub: PushSubscriptionJSON) => send<void>("PUT", "/push/subscription", { name, ...sub }),
