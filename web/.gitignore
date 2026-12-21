@@ -5,3 +5,4 @@ e2e-mail/
 e2e-data-kipitid/
 e2e-auth/
 dist-ssr/
+/pages/

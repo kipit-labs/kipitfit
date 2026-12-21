@@ -8,6 +8,7 @@
 </p>
 
 <p align="center">
+  <a href="https://kipit-labs.github.io/kipitfit/">Website</a> ·
   <a href="#quick-start">Quick start</a> ·
   <a href="docs/design.md">Design</a>
 </p>
@@ -93,7 +94,9 @@ Environment variables, all optional:
 time, in English and French and with or without "Create an account" (`KIPITFIT_REGISTRATION_ENABLED`); signed in, it is
 the app. The language is the `lang` cookie's, which the app writes too, else the browser's. `/robots.txt` and
 `/sitemap.xml` use `KIPITFIT_APP_URL`. The service worker never keeps the home page: offline, the app opens. Its preview
-picture, `web/public/og.png`, is a 1200×630 screenshot of the English page: take it again when the hero changes.
+picture, `web/public/og.png`, is a 1200×630 screenshot of the English page: take it again when the hero changes. The
+[website](https://kipit-labs.github.io/kipitfit/) is the same page without the ways to sign in, published from `main`
+(`web/scripts/pages.mjs`).
 
 **Accounts.** Sign-in, sign-up, invites, password resets, passkeys, authenticator apps with recovery codes, browsers
 signed in, members, bans and the audit log are the shared accounts module of kipitid
