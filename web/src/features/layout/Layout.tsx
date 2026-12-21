@@ -6,10 +6,12 @@ import {
   Dumbbell,
   History,
   Library,
+  LogOut,
   Ruler,
   Rss,
   Settings,
   ShieldCheck,
+  UserRound,
   Users,
 } from "lucide-react";
 import { useEffect } from "react";
@@ -18,7 +20,12 @@ import { Link, Outlet, useLocation, useMatches } from "react-router";
 import { toast } from "sonner";
 import { cn } from "cn";
 import { AppShell, type AppShellGroup } from "@kipit-labs/kipitidy/app-shell";
+import { DropdownMenuItem, DropdownMenuSeparator } from "@kipit-labs/kipitidy/dropdown-menu";
+import { useSidebar } from "@kipit-labs/kipitidy/sidebar";
+import { SidebarBrand } from "@kipit-labs/kipitidy/sidebar-brand";
+import { SidebarUser } from "@kipit-labs/kipitidy/sidebar-user";
 import { useIsMobile } from "@kipit-labs/kipitidy/use-mobile";
+import { useErrorToast, useSignOut } from "@kipit-labs/accounts";
 import { useConnections } from "@kipit-labs/social";
 
 import { isAdmin } from "@/lib/api";
@@ -129,13 +136,19 @@ export function Layout() {
       // Link, not NavLink: the shell sets aria-current itself, from `current` and `active`.
       renderLink={(item, children) => <Link to={item.href}>{children}</Link>}
       header={
-        <span className="flex items-center gap-2 px-1 pt-1 font-heading text-lg font-semibold text-primary">
-          <img src="/icon.svg" alt="" className="size-6 shrink-0 rounded-md ring-1 ring-sidebar-border" />
-          <span className="group-data-[collapsible=icon]:hidden">kipitfit</span>
-        </span>
+        <SidebarBrand
+          logo={<img src="/icon.svg" alt="" className="rounded-[27%] dark:ring-1 dark:ring-white/25" />}
+          name="kipitfit"
+          version={__APP_VERSION__}
+        />
       }
-      // From lg only: the rail would clip it, and on phones it would land in More; the bar at the bottom shows it.
-      footer={panel ? <LivePanel live={live} resume={resume} /> : undefined}
+      footer={
+        <>
+          {/* From lg only: the rail would clip it, and on phones it would land in More; the bar at the bottom shows it. */}
+          {panel && <LivePanel live={live} resume={resume} />}
+          <UserMenu />
+        </>
+      }
     >
       {live?.rest && <RestClock rest={live.rest} />}
       <div className={cn("mx-auto w-full flex-1 px-4 pt-[max(1.5rem,env(safe-area-inset-top))] pb-8", width ?? "max-w-6xl")}>
@@ -147,6 +160,29 @@ export function Layout() {
         </div>
       )}
     </AppShell>
+  );
+}
+
+/** Who is signed in, at the bottom of the sidebar: their account, and signing out. */
+function UserMenu() {
+  const { t } = useTranslation();
+  const me = useMe();
+  const { setOpenMobile } = useSidebar();
+  const signOut = useSignOut(useErrorToast()());
+  return (
+    <SidebarUser person={me} detail={me.email} label={t("nav.user", { name: me.name })}>
+      <DropdownMenuItem asChild onSelect={() => setOpenMobile(false)}>
+        <Link to="/settings">
+          <UserRound aria-hidden />
+          {t("nav.userAccount")}
+        </Link>
+      </DropdownMenuItem>
+      <DropdownMenuSeparator />
+      <DropdownMenuItem variant="destructive" onSelect={() => signOut.mutate()}>
+        <LogOut aria-hidden />
+        {t("nav.signOut")}
+      </DropdownMenuItem>
+    </SidebarUser>
   );
 }
 

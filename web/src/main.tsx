@@ -115,7 +115,7 @@ createRoot(document.getElementById("root")!).render(
         <TooltipProvider>
           <RouterProvider router={router} />
           {/* Top on phones too: the bottom holds the tabs and, during a workout, the rest timer. */}
-          <Toaster position="top-center" />
+          <Toaster position="top-center" mobilePosition="top-center" />
         </TooltipProvider>
       </QueryClientProvider>
     </ThemeProvider>

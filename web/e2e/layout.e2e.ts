@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 
-import { addExercise, expect, mainNav, test } from "./fixtures";
+import { addExercise, expect, mainNav, openMore, test } from "./fixtures";
 
 // Nothing pushes a page wider than the screen: no sideways scrolling.
 test("pages fit the screen", async ({ page, account: _ }) => {
@@ -65,4 +65,16 @@ test("the running workout sits over the tabs on phones, in the sidebar from lg",
   await resume.click();
   await expect(page).toHaveURL(/\/live$/);
   await expect(resume).toHaveCount(0);
+});
+
+// The sidebar, on phones the More panel, says which release runs and who is signed in, whose menu signs out.
+test("the sidebar shows the version and the user's menu", async ({ page, account, phone }) => {
+  await page.goto("/workout");
+  if (phone) await openMore(page);
+  await expect(page.getByText(/^v\d+\.\d+\.\d+$/)).toBeVisible();
+  const user = page.getByRole("button", { name: /, account menu$/ });
+  await expect(user).toContainText(account.email);
+  await user.click();
+  await page.getByRole("menuitem", { name: "Sign out" }).click();
+  await expect(page.getByRole("button", { name: "Sign in", exact: true })).toBeVisible();
 });
