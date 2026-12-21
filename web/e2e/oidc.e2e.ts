@@ -10,7 +10,7 @@ test.use({ serviceWorkers: "block" });
 
 test("a member signs in with kipitid, is admin by its groups, and signing out signs out of kipitid", async ({ page }) => {
   const email = `e2e-${crypto.randomUUID()}@e2e.test`;
-  await page.goto("/");
+  await page.goto("/login");
   await page.getByRole("link", { name: provider }).click();
   await expect(page.getByRole("heading", { name: "Sign in to fake kipitid" })).toBeVisible();
   await page.getByLabel("Email").fill(email);
@@ -27,6 +27,8 @@ test("a member signs in with kipitid, is admin by its groups, and signing out si
 
   await tab(page, "Settings").click();
   await page.getByRole("button", { name: "Sign out", exact: true }).click();
+  // kipitid sends the browser back to "/", the home page for the signed out.
+  await signInLink(page).click();
   await expect(page.getByRole("heading", { name: "Sign in", exact: true })).toBeVisible();
   // Signed out of kipitid too: it asks who signs in again.
   await page.getByRole("link", { name: provider }).click();
@@ -40,6 +42,9 @@ test("a member signs in with kipitid, is admin by its groups, and signing out si
   await expect(page.getByRole("heading", { name: "Settings", level: 1 })).toBeVisible();
   await expect(page.getByRole("heading", { name: "People", level: 1 })).toHaveCount(0);
 });
+
+/** The home page's way in. */
+const signInLink = (page: Page) => page.getByRole("navigation", { name: "Account" }).getByRole("link", { name: "Sign in", exact: true });
 
 /** Signs in at the fake kipitid as email, from the sign-in page. */
 async function signInAtProvider(page: Page, email: string) {
@@ -72,6 +77,7 @@ test("an account made before kipitid links to it with its password, once", async
 
   // Signed out of kipitid too, it signs in there as the same account at once.
   await page.getByRole("button", { name: "Sign out", exact: true }).click();
+  await signInLink(page).click();
   await signInAtProvider(page, account.email);
   await tab(page, "Settings").click();
   await expect(page.getByLabel("Name")).toHaveValue(account.name);
@@ -123,7 +129,7 @@ test("not linking leaves the account as it was", async ({ page, account }) => {
 
 test("an account kipitid made keeps its passkeys there and leaves kipitfit after signing in again", async ({ page }) => {
   const email = `e2e-${crypto.randomUUID()}@e2e.test`;
-  await page.goto("/");
+  await page.goto("/login");
   await page.getByRole("link", { name: provider }).click();
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Signed in an hour ago").check();

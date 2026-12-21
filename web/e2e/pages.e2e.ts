@@ -109,12 +109,17 @@ test("the signed-out pages and the admin's pages open", async ({ page, admin, ba
   await page.goto("/link-account");
   await renders(page, page.getByRole("heading", { name: "Sign in again" }));
   await page.goto("/");
+  await renders(page, title(page));
+  await page.goto("/login");
   await renders(page, page.getByRole("heading", { name: "Sign in" }));
   // The admin's password asks for the second step. (Its code is the admin fixture's: two sign-ins in one 30 s
   // window would reuse a code, which the server refuses.)
   await page.getByLabel("Email").fill(ADMIN);
   await page.getByLabel("Password").fill(PASSWORD);
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await renders(page, page.getByRole("heading", { name: "Two-step sign-in" }));
+  // "/" too shows it, not the home page: a sign-in at the provider may land there.
+  await page.goto("/");
   await renders(page, page.getByRole("heading", { name: "Two-step sign-in" }));
 
   await admin.goto("/");

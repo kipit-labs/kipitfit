@@ -51,9 +51,9 @@ export function Social({ children }: { children: ReactNode }) {
       appName="kipitfit"
       href={(person) => `/users/${person.id}`}
       viewerId={viewerId}
-      signInHref="/"
-      // Signing in at "/" comes back to this page (Home).
-      navigate={(to) => navigate(to, to === "/" ? { state: { from: pathname } } : undefined)}
+      signInHref="/login"
+      // Signing in there comes back to this page (Home).
+      navigate={(to) => navigate(to, to === "/login" ? { state: { from: pathname } } : undefined)}
       onChange={(change) => {
         // The feed and profiles list workouts with their counts; friendships decide which.
         void qc.invalidateQueries({ queryKey: ["feed"] });
@@ -87,6 +87,8 @@ export function App() {
       home={home}
       providers={false}
       usernames={false}
+      // Not "/", the server's home page for the signed out: reloading would leave the sign-in.
+      paths={{ signIn: "/login" }}
       onLanguage={onLanguage}
     >
       <Screen />
@@ -99,7 +101,7 @@ export function App() {
 function Screen() {
   const { t } = useTranslation();
   const auth = useQuery(authQuery);
-  const { pathname, search } = useLocation();
+  const { pathname, search, state } = useLocation();
   const language = auth.data?.user?.language;
   // The account's language follows the user across devices.
   useEffect(() => {
@@ -132,6 +134,6 @@ function Screen() {
     if (publicPage.test(pathname)) return <PublicLayout />;
     return <SignIn />;
   }
-  if (signedOutPaths.includes(pathname)) return <Navigate to="/" replace />;
+  if (signedOutPaths.includes(pathname)) return <Navigate to="/" state={state} replace />;
   return <Layout />;
 }

@@ -89,6 +89,12 @@ Environment variables, all optional:
 | `KIPITFIT_OIDC_CLIENT_ID`, `KIPITFIT_OIDC_CLIENT_SECRET` | none | kipitfit's client at the provider; required with an issuer. Register `<KIPITFIT_APP_URL>/api/auth/oidc/callback` as its redirect URI and `<KIPITFIT_APP_URL>/` as its post-logout one. |
 | `KIPITFIT_LOCAL_LOGIN` | `true` | `false` hides the password form and refuses password and passkey sign-in, setup, invites and resets, and ends the sessions they made: the provider is the only way in. The sign-in page then goes straight to the provider, except just after signing out or leaving, or when a sign-in there failed. Linking an account made before still takes its password or a passkey, once. Needs an issuer. |
 
+**Home page.** Signed out, `/` is a home page (`web/home.html`, `web/src/home/`) prerendered to static HTML at build
+time, in English and French and with or without "Create an account" (`KIPITFIT_REGISTRATION_ENABLED`); signed in, it is
+the app. The language is the `lang` cookie's, which the app writes too, else the browser's. `/robots.txt` and
+`/sitemap.xml` use `KIPITFIT_APP_URL`. The service worker never keeps the home page: offline, the app opens. Its preview
+picture, `web/public/og.png`, is a 1200×630 screenshot of the English page: take it again when the hero changes.
+
 **Accounts.** Sign-in, sign-up, invites, password resets, passkeys, authenticator apps with recovery codes, browsers
 signed in, members, bans and the audit log are the shared accounts module of kipitid
 (`github.com/kipit-labs/kipitid/accounts`, its routes `accountshttp`) and its pages (`@kipit-labs/accounts`), as in

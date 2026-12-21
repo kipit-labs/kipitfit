@@ -1,31 +1,38 @@
 // kipitfit's service worker: the app opens with no signal, as at the gym.
-// - Pages: the network first, else the last index.html.
+// - Pages: the network first, else the last index.html. "/" is the home page for the signed out, never kept: it isn't
+//   the app, and would open in its place with no signal.
 // - /assets (hashed names): from the cache, else the network, kept.
 // - GET /api: the network first (up to a few seconds), else its last answer. Cleared when someone signs in or out or deletes their account,
 //   so one account never sees another's data. Media and exports are left to the network.
 // - Push: shows what the server sends (kudos, comments, friends, the end of a rest); a tap opens its page.
 // Mutations go to the network: the live workout's outbox retries them.
 
-const SHELL = "shell";
+// Not "shell", the name before the home page: a worker from then keeps whatever "/" answers in it.
+const SHELL = "app";
 const ASSETS = "assets";
 const API = "api";
 const API_WAIT_MS = 4000;
 
+const isApp = (html) => html.includes('id="root"');
 const assetsOf = (html) => [...html.matchAll(/(?:src|href)="(\/assets\/[^"]+)"/g)].map((m) => m[1]);
+
+const keepShell = async (html) =>
+  (await caches.open(SHELL)).put("/", new Response(html, { headers: { "Content-Type": "text/html; charset=utf-8" } }));
 
 self.addEventListener("install", (e) => {
   e.waitUntil(
     (async () => {
-      const res = await fetch("/", { cache: "no-cache" });
-      if (!res.ok) return;
-      const html = await res.clone().text();
-      await (await caches.open(SHELL)).put("/", res);
+      // Not "/": this is the app whoever is signed in.
+      const res = await fetch("/login", { cache: "no-cache" });
+      const html = await res.text();
+      if (!res.ok || !isApp(html)) throw new Error("no app to keep"); // the browser tries again at the next visit
+      await keepShell(html);
       await (await caches.open(ASSETS)).addAll(assetsOf(html));
     })().then(() => self.skipWaiting()),
   );
 });
 
-self.addEventListener("activate", (e) => e.waitUntil(self.clients.claim()));
+self.addEventListener("activate", (e) => e.waitUntil(Promise.all([self.clients.claim(), caches.delete("shell")])));
 
 self.addEventListener("fetch", (e) => {
   const req = e.request;
@@ -46,8 +53,10 @@ async function page(req) {
     const res = await fetch(req);
     if (res.ok && res.headers.get("Content-Type")?.startsWith("text/html")) {
       const html = await res.clone().text();
-      await (await caches.open(SHELL)).put("/", new Response(html, { headers: { "Content-Type": "text/html; charset=utf-8" } }));
-      prune(assetsOf(html));
+      if (isApp(html)) {
+        await keepShell(html);
+        prune(assetsOf(html));
+      }
     }
     return res;
   } catch (err) {

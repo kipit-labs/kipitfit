@@ -199,3 +199,23 @@ func TestCrossSiteAndHeaders(t *testing.T) {
 		}
 	}
 }
+
+// The site's own files, around the home page at "/": the prerendered pages have no address of their own.
+func TestSiteFiles(t *testing.T) {
+	app := newTestApp(t, nil)
+	c := app.client(t)
+	c.http.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
+	for _, p := range []string{"/home.html", "/home.fr.html", "/home.en.open.html"} {
+		if r := c.do("GET", p, nil, nil); r.status != http.StatusMovedPermanently || r.header.Get("Location") != "/" {
+			t.Errorf("%s: %d to %q, want /", p, r.status, r.header.Get("Location"))
+		}
+	}
+	for p, want := range map[string]string{"/robots.txt": "Sitemap: http://kipitfit.test/sitemap.xml", "/sitemap.xml": "<loc>http://kipitfit.test/</loc>"} {
+		if r := c.do("GET", p, nil, nil); r.status != http.StatusOK || !strings.Contains(r.String(), want) {
+			t.Errorf("%s: %d %s", p, r.status, r)
+		}
+	}
+	if r := c.do("GET", "/", nil, nil); r.status != http.StatusOK || r.header.Get("Vary") != "Cookie, Accept-Language" {
+		t.Errorf("/: %d %v", r.status, r.header)
+	}
+}

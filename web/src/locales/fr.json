@@ -611,5 +611,90 @@
       "count_other": "{{count}} kudos",
       "failed": "Impossible de mettre à jour vos kudos."
     }
+  },
+  "home": {
+    "meta": {
+      "title": "kipitfit : notez chaque série, voyez chaque record",
+      "description": "Le carnet d'entraînement pour la salle. Préparez vos routines, notez vos séries à côté de celles d'avant, laissez tourner le minuteur de repos, suivez votre 1RM estimé et les séances de vos amis.",
+      "ogDescription": "Préparez vos routines, notez vos séries à côté de celles d'avant, laissez tourner le minuteur de repos et suivez les séances de vos amis."
+    },
+    "account": "Compte",
+    "createAccount": "Créer un compte",
+    "exercises": {
+      "bench": "Développé couché à la barre",
+      "press": "Développé militaire",
+      "lateral": "Élévations latérales",
+      "pushdown": "Extension triceps à la poulie",
+      "squat": "Squat à la barre",
+      "deadlift": "Soulevé de terre roumain",
+      "curl": "Leg curl allongé"
+    },
+    "pushDay": "Séance push",
+    "legDay": "Séance jambes",
+    "hero": {
+      "title": "Chargez,\nsoulevez,\nnotez.",
+      "text": "kipitfit est le carnet d'entraînement que vous avez sur votre téléphone. Les chiffres de la dernière fois sont à côté de chaque série, le repos démarre quand vous la cochez, et un nouveau record s'affiche aussitôt.",
+      "barAlt": "Un bout de barre chargée à {{weight}} kg : une barre de {{bar}} kg avec {{plates}} kg de chaque côté.",
+      "setAlt": "Une série en cours de saisie : 5 répétitions à 102,5 kg contre 100 kg la dernière fois, cochée, avec deux nouveaux records et 1:52 de repos restant."
+    },
+    "plan": {
+      "title": "Préparée une fois, lancée d'un geste",
+      "routines": "Composez une routine avec échauffements, séries dégressives, supersets, fourchettes de répétitions et un temps de repos par exercice. Rangez vos routines dans des dossiers.",
+      "live": "À la salle, une série cochée sans rien saisir reprend le poids et les répétitions de la dernière fois. À la fin, la routine peut adopter les poids du jour.",
+      "reps": "rép.",
+      "alt": "Une routine push : développé couché avec séries d'échauffement, développé militaire, puis élévations latérales et extensions triceps en superset."
+    },
+    "records": {
+      "title": "Voyez la barre s'alourdir",
+      "text": "Chaque exercice garde ses records : 1RM estimé, charge max, meilleur volume, reps max. Un graphique les suit de séance en séance.",
+      "stats": "La page Stats compare la semaine à la précédente, avec vos douze dernières semaines, un calendrier de vos jours d'entraînement et les séries reçues par chaque muscle.",
+      "alt": "Graphique du 1RM estimé au développé couché sur dix séances, de {{from}} à un record de {{to}}."
+    },
+    "friends": {
+      "title": "Entre amis, même à distance",
+      "feed": "Les séances de vos amis arrivent dans votre fil, records compris. Laissez un kudos ou un commentaire.",
+      "visibility": "Vous choisissez qui voit les vôtres : personne, vos amis, ou quiconque a le lien. Une séance peut faire exception.",
+      "today": "Aujourd'hui, 18:10",
+      "yesterday": "Hier, 12:30",
+      "comment": {
+        "lea": "102,5 ! Ça fait des semaines qu'elle se prépare, cette barre.",
+        "tomas": "On fait les squats ensemble jeudi ?"
+      },
+      "alt": "Une séance push dans le fil d'un ami, avec sa durée, son volume, ses séries, deux records, des kudos et deux commentaires.",
+      "alt2": "La séance jambes d'un ami dans le fil."
+    },
+    "details": {
+      "title": "Le reste du sac de sport",
+      "plates": {
+        "term": "Disques et échauffement",
+        "text": "Tapez une charge : kipitfit donne les disques de chaque côté, parmi ceux que vous avez, et les séries d'échauffement qui y mènent."
+      },
+      "offline": {
+        "term": "Même sans réseau",
+        "text": "Installez l'app sur votre écran d'accueil. Une séance notée hors ligne est enregistrée au retour de la connexion."
+      },
+      "library": {
+        "term": "Bibliothèque d'exercices",
+        "text": "Cherchez par nom, ou filtrez par muscle, équipement et catégorie. Ajoutez les vôtres s'il en manque un."
+      },
+      "body": {
+        "term": "Mensurations",
+        "text": "Suivez votre poids, votre masse grasse et vos mensurations dans le temps, à côté de vos séances."
+      },
+      "import": {
+        "term": "Votre historique vous suit",
+        "text": "Importez un CSV de Hevy ou Strong. Exportez vos séances en CSV, ou tout en JSON, quand vous voulez."
+      },
+      "alerts": {
+        "term": "Prévenu à la fin du repos",
+        "text": "L'app en arrière-plan, une notification annonce la série suivante, sur les appareils de votre choix."
+      }
+    },
+    "closing": {
+      "title": "La prochaine série vous attend.",
+      "open": "Créez un compte, composez votre première routine ou importez votre historique, et emmenez-le à la salle.",
+      "closed": "Connectez-vous, choisissez une routine et emmenez-la à la salle."
+    },
+    "source": "Code source sur GitHub"
   }
 }

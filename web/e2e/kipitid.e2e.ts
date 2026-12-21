@@ -12,7 +12,7 @@ const provider = /^Continue with localhost:\d+$/;
 
 /** Opens path signed out, which goes straight to the fake kipitid, and signs in there as a new person called name;
  * returns their email. */
-async function signIn(page: Page, name: string, path = "/"): Promise<string> {
+async function signIn(page: Page, name: string, path = "/login"): Promise<string> {
   const email = `e2e-${crypto.randomUUID()}@e2e.test`;
   await page.goto(path);
   await expect(page.getByRole("heading", { name: "Sign in to fake kipitid" })).toBeVisible();
@@ -67,6 +67,8 @@ test("goes straight to kipitid and back to the page, but not right after signing
   await signIn(page, "Ana", "/settings");
   await expect(page).toHaveURL(`${CONNECTED_APP}/settings`);
   await page.getByRole("button", { name: "Sign out", exact: true }).click();
+  // Back from kipitid on the home page, whose Sign in doesn't go straight there either.
+  await page.getByRole("navigation", { name: "Account" }).getByRole("link", { name: "Sign in", exact: true }).click();
   await expect(page.getByRole("link", { name: provider })).toBeVisible();
 
   // kipitid still has Bo's session: going there at once would make the account again.

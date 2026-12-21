@@ -9,14 +9,20 @@ import fr from "@/locales/fr.json";
 export const languages = ["en", "fr"] as const;
 export type Language = (typeof languages)[number];
 
+/** Shared with the server, which picks the home page's language from the cookie of that name. */
 const STORAGE_KEY = "lang";
 
 export function isLanguage(v: unknown): v is Language {
   return languages.includes(v as Language);
 }
 
-/** The last choice made on this device, else the browser's language, else English. */
+/** The last choice made on this device, else the browser's language, else English. The app and the home page's links
+ * (through the server) both write the cookie, so it holds the latest choice; storage backs it up. */
 function initialLanguage(): Language {
+  // The home page is prerendered in Node, where render() picks the language.
+  if (typeof document === "undefined") return "en";
+  const cookie = document.cookie.match(new RegExp(`(?:^|; )${STORAGE_KEY}=([^;]*)`))?.[1];
+  if (isLanguage(cookie)) return cookie;
   try {
     const saved = localStorage.getItem(STORAGE_KEY);
     if (isLanguage(saved)) return saved;
@@ -50,7 +56,9 @@ i18n.addResourceBundle("fr", socialNamespace, fr.social, true, true);
 i18n.addResourceBundle("en", accountsNamespace, en.accounts, true, true);
 i18n.addResourceBundle("fr", accountsNamespace, fr.accounts, true, true);
 
-const applyLanguage = (lng: string) => (document.documentElement.lang = lng);
+const applyLanguage = (lng: string) => {
+  if (typeof document !== "undefined") document.documentElement.lang = lng;
+};
 applyLanguage(i18n.language);
 i18n.on("languageChanged", applyLanguage);
 
@@ -61,6 +69,7 @@ export function setLanguage(lng: Language) {
   } catch {
     // Storage blocked; the choice lasts until reload.
   }
+  document.cookie = `${STORAGE_KEY}=${lng}; path=/; max-age=31536000; samesite=lax`;
   if (i18n.language !== lng) void i18n.changeLanguage(lng);
 }
 

@@ -62,7 +62,7 @@ test("an invite link from before still works", async ({ page, baseURL }) => {
 // With email on, signing up mails a link: the account is made once it's opened.
 test("anyone signs up when registration is on", async ({ page }) => {
   const email = `e2e-${crypto.randomUUID()}@e2e.test`;
-  await page.goto("/");
+  await page.goto("/login");
   await page.getByRole("link", { name: "Create one" }).click();
   await expect(page.getByRole("heading", { name: "Create your account" })).toBeVisible();
   await page.getByLabel("Name").fill("Zoé");
@@ -191,7 +191,7 @@ test("a member signs out a device they no longer use", async ({ page, account, g
   // Ana also signs in on another device: the list groups a browser's sessions by device and address.
   await other.context().setExtraHTTPHeaders({ "X-Real-IP": "10.255.0.1" });
   const signIn = async () => {
-    await other.goto("/");
+    await other.goto("/login");
     await other.getByLabel("Email").fill(account.email);
     await other.getByLabel("Password").fill(PASSWORD);
     await other.getByRole("button", { name: "Sign in", exact: true }).click();

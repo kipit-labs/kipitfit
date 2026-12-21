@@ -16,8 +16,12 @@ import (
 	"github.com/kipit-labs/kipitfit/internal/usecase/users"
 )
 
+// cookieName starts the accounts module's cookies' names.
+const cookieName = "kipitfit"
+
 // publicRoutes are kipitfit's own routes reachable without a session, beside the accounts module's.
 var publicRoutes = []string{
+	homeRoute, // the app signed in, the home page signed out
 	"GET /api/health",
 	// kipitid's poke says only "pull": anyone may send one (client.PokePath).
 	"POST " + client.PokePath,
@@ -40,7 +44,7 @@ var optionalRoutes = func() []string {
 // mountAccounts serves the accounts module's routes (sign-in, sign-up, account, sessions, passkeys, second factors,
 // invites, members, audit) on mux.
 func (a *API) mountAccounts(mux *http.ServeMux, s Services) {
-	o := accountshttp.Options[domain.User]{Cookie: "kipitfit", Secure: a.cfg.CookieSecure, Log: a.log,
+	o := accountshttp.Options[domain.User]{Cookie: cookieName, Secure: a.cfg.CookieSecure, Log: a.log,
 		WriteError: func(w http.ResponseWriter, _ *http.Request, err error) { a.fail(w, err) },
 		State:      a.state,
 		UpdateMe: func(ctx context.Context, me domain.User, decode func(any) error) (domain.User, error) {
