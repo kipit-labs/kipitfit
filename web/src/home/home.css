@@ -1,0 +1,115 @@
+/* Standalone stylesheet for the prerendered home page: it only scans the home sources (and the avatar's) so it doesn't
+   ship the app's utilities. */
+@import "tailwindcss" source(none);
+@import "@fontsource-variable/geist";
+@import "@fontsource-variable/bricolage-grotesque";
+@source "./";
+@source "../features/progress/RecordBadge.tsx";
+@source "../../node_modules/@kipit-labs/kipitidy/dist/person-avatar.js";
+@source "../../node_modules/@kipit-labs/kipitidy/dist/avatar.js";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --font-sans: "Geist Variable", sans-serif;
+  --font-display: "Bricolage Grotesque Variable", sans-serif;
+  --color-paper: var(--paper);
+  --color-card: var(--card);
+  --color-ink: var(--ink);
+  --color-ink-soft: var(--ink-soft);
+  --color-line: var(--line);
+  --color-teal: var(--teal);
+  --color-teal-ink: var(--teal-ink);
+  --color-plum: #2a1a2e;
+  --color-mint: #3dd6b0;
+  --color-warmup: var(--warmup);
+  /* RecordBadge's. */
+  --color-record: #f5c518;
+  --color-record-foreground: #16161a;
+}
+
+/* The icon's two colours: its plum tints the page and fills the hero in both themes, its teal is the plates and the
+   actions. Yellow is the app's, for records only. */
+:root {
+  color-scheme: light;
+  --paper: #f6f3f7;
+  --card: #ffffff;
+  --ink: #241628;
+  --ink-soft: #5e5065;
+  --line: #ddd4e1;
+  --teal: #0d7d6c;
+  --teal-ink: #ffffff;
+  --warmup: #8a5a00;
+}
+
+.dark {
+  color-scheme: dark;
+  --paper: #161018;
+  --card: #211824;
+  --ink: #f2ecf4;
+  --ink-soft: #b3a5b9;
+  --line: #3a2d3f;
+  --teal: #3dd6b0;
+  --teal-ink: #16161a;
+  --warmup: #f0c96a;
+}
+
+@layer base {
+  body {
+    background: var(--paper);
+  }
+  :focus-visible {
+    outline: 2px solid var(--teal);
+    outline-offset: 3px;
+  }
+  .hero :focus-visible {
+    outline-color: #3dd6b0;
+  }
+}
+
+/* The one moment of motion: the bar is loaded plate by plate, the set is ticked, the record shows, the rest starts. */
+.plate {
+  animation: load 0.55s cubic-bezier(0.2, 0.8, 0.3, 1) both;
+  animation-delay: calc(0.25s + var(--n) * 0.3s);
+}
+.ticked {
+  animation: appear 0.3s ease-out 1.5s both;
+}
+.broken {
+  animation: pop 0.45s cubic-bezier(0.3, 1.6, 0.5, 1) both;
+  animation-delay: calc(1.8s + var(--n) * 0.12s);
+}
+.resting {
+  transform-origin: left;
+  animation: rest 0.9s ease-out 2.1s both;
+}
+@keyframes load {
+  from {
+    opacity: 0;
+    transform: translateX(-240px);
+  }
+}
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: scale(0.7);
+  }
+}
+@keyframes rest {
+  from {
+    transform: scaleX(1.08);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .plate,
+  .ticked,
+  .broken,
+  .resting {
+    animation: none;
+  }
+}

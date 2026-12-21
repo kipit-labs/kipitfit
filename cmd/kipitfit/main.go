@@ -305,7 +305,11 @@ func wire(ctx context.Context, cfg config.Config, st *sqlite.Store, m domain.Med
 	api := httpdelivery.New(services, cfg, log)
 	mux.Handle("/api/", api)
 	mux.Handle("GET /workouts/{id}", api.WorkoutPage(web.Index()))
-	mux.Handle("/", web.Handler())
+	spa := web.Handler()
+	mux.Handle("/{$}", api.HomePage(web.Files(), spa))
+	mux.HandleFunc("GET /robots.txt", api.Robots)
+	mux.HandleFunc("GET /sitemap.xml", api.Sitemap)
+	mux.Handle("/", spa)
 	app.handler = httpdelivery.RealIP(cfg.RealIPHeader, cfg.TrustedProxies)(httpdelivery.SecureHeaders(mux, cfg.CookieSecure))
 	return app, nil
 }

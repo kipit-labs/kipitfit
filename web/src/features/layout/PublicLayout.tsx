@@ -12,7 +12,7 @@ export function PublicLayout() {
         <div className="mx-auto flex h-14 w-full max-w-3xl items-center justify-between px-4">
           <span className="font-semibold text-primary">kipitfit</span>
           <Button size="sm" variant="outline" asChild>
-            <Link to="/" state={{ from: pathname }}>
+            <Link to="/login" state={{ from: pathname }}>
               {t("auth.loginLink")}
             </Link>
           </Button>

@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>kipitfit: log every set, see every record</title>
+    <meta name="description" content="A workout tracker for the gym. Plan routines, log sets next to last time's, let the rest timer run, watch your estimated one-rep max climb and follow your friends' training." />
+    <link rel="canonical" href="{{APP_URL}}/" />
+    <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="kipitfit" />
+    <meta name="theme-color" content="#2a1a2e" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="kipitfit" />
+    <meta property="og:title" content="kipitfit: log every set, see every record" />
+    <meta property="og:description" content="Plan routines, log sets next to last time's, let the rest timer run and follow your friends' training." />
+    <meta property="og:url" content="{{APP_URL}}/" />
+    <meta property="og:image" content="{{APP_URL}}/og.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "kipitfit",
+        "url": "{{APP_URL}}/",
+        "applicationCategory": "HealthApplication",
+        "operatingSystem": "Web",
+        "description": "Plan routines, log sets next to last time's, let the rest timer run and follow your friends' training."
+      }
+    </script>
+    <!-- A file, not inline: the CSP allows no inline script. -->
+    <script src="/home.js"></script>
+  </head>
+  <body>
+    <div id="home"><!--home--></div>
+    <script type="module" src="/src/home/main.ts"></script>
+  </body>
+</html>

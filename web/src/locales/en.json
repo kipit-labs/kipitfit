@@ -592,5 +592,90 @@
       "count_other": "{{count}} kudos",
       "failed": "Couldn't update your kudos."
     }
+  },
+  "home": {
+    "meta": {
+      "title": "kipitfit: log every set, see every record",
+      "description": "A workout tracker for the gym. Plan routines, log sets next to last time's, let the rest timer run, watch your estimated one-rep max climb and follow your friends' training.",
+      "ogDescription": "Plan routines, log sets next to last time's, let the rest timer run and follow your friends' training."
+    },
+    "account": "Account",
+    "createAccount": "Create an account",
+    "exercises": {
+      "bench": "Barbell Bench Press",
+      "press": "Standing Military Press",
+      "lateral": "Side Lateral Raise",
+      "pushdown": "Triceps Pushdown",
+      "squat": "Barbell Squat",
+      "deadlift": "Romanian Deadlift",
+      "curl": "Lying Leg Curls"
+    },
+    "pushDay": "Push day",
+    "legDay": "Leg day",
+    "hero": {
+      "title": "Load it,\nlift it,\nlog it.",
+      "text": "kipitfit is the training log you carry on your phone. Last time's numbers sit beside each set, the rest timer starts when you tick it, and a new record shows on the spot.",
+      "barAlt": "One end of a barbell loaded to {{weight}} kg: a {{bar}} kg bar with {{plates}} kg on each side.",
+      "setAlt": "A set being logged: 5 reps at 102.5 kg against 100 kg last time, ticked, with two new records and 1:52 of rest left."
+    },
+    "plan": {
+      "title": "Plan it once, start it in one tap",
+      "routines": "Build a routine with warm-ups, drop sets, supersets, rep ranges and a rest time for each exercise. Keep your routines in folders.",
+      "live": "At the gym, a set you tick without typing takes last time's weight and reps. When you finish, the routine can take today's weights with it.",
+      "reps": "reps",
+      "alt": "A push day routine: bench press with warm-up sets, military press, then lateral raises and triceps pushdowns as a superset."
+    },
+    "records": {
+      "title": "See the bar get heavier",
+      "text": "Each exercise keeps its records: estimated one-rep max, heaviest weight, best volume, most reps. A chart follows them from workout to workout.",
+      "stats": "The Stats page puts this week beside the last one, with your past twelve weeks, a calendar of training days and the sets each muscle got.",
+      "alt": "Chart of the bench press's estimated one-rep max over ten workouts, from {{from}} to a record of {{to}}."
+    },
+    "friends": {
+      "title": "Train alone, not unnoticed",
+      "feed": "Your friends' workouts land in your feed, records included. Leave kudos or a comment.",
+      "visibility": "You decide who sees yours: nobody, your friends, or anyone with the link. Any workout can differ from the rest.",
+      "today": "Today, 6:10 PM",
+      "yesterday": "Yesterday, 12:30 PM",
+      "comment": {
+        "lea": "102.5! That bar has been coming for weeks.",
+        "tomas": "Squats with me on Thursday?"
+      },
+      "alt": "A push day in a friend's feed, with its duration, volume, sets, two records, kudos and two comments.",
+      "alt2": "A friend's leg day in the feed."
+    },
+    "details": {
+      "title": "The rest of the gym bag",
+      "plates": {
+        "term": "Plates and warm-ups",
+        "text": "Type a weight: kipitfit lists the plates for each side, from the ones you own, and the warm-up sets that lead to it."
+      },
+      "offline": {
+        "term": "No signal, no problem",
+        "text": "Install it on your home screen. A workout logged offline is saved when the connection comes back."
+      },
+      "library": {
+        "term": "Exercise library",
+        "text": "Search by name, or filter by muscle, equipment and category. Add your own exercises when one is missing."
+      },
+      "body": {
+        "term": "Body measurements",
+        "text": "Follow your bodyweight, body fat and measurements over time, next to your training."
+      },
+      "import": {
+        "term": "Your history comes along",
+        "text": "Import a CSV from Hevy or Strong. Export your workouts as CSV, or everything as JSON, whenever you like."
+      },
+      "alerts": {
+        "term": "A nudge when rest is over",
+        "text": "With the app in the background, a notification says it's time for the next set, on the devices you choose."
+      }
+    },
+    "closing": {
+      "title": "Your next set is waiting.",
+      "open": "Create an account, build your first routine or import your history, and take it to the gym.",
+      "closed": "Sign in, pick a routine and take it to the gym."
+    },
+    "source": "Source code on GitHub"
   }
 }
