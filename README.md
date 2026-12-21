@@ -16,8 +16,14 @@
 One Go binary with SQLite and the React app embedded, installed on the phone as a PWA, in the spirit of Hevy.
 Invite-only unless you open registration, English and French, kg and lb.
 
-**Status: skeleton.** Accounts work (first admin, sign-in, invites, profile). Exercises, routines, workouts,
-records, friends and import come next; see [docs/design.md](docs/design.md) for the plan.
+- **Workouts**: log every set against last time's, with a rest timer, supersets and set types. The live workout stays on
+  the phone, so it works without signal.
+- **Routines** in folders, from over 850 exercises or your own.
+- **Progress**: records spotted as you lift, charts per exercise, sets per muscle and body measurements.
+- **Friends**: a feed with kudos and comments. Each workout is private, for friends or public.
+- **Your data**: import from Hevy and Strong, export as CSV or JSON.
+
+[docs/design.md](docs/design.md) explains the choices and lists what is left for later.
 
 ## Screenshots
 
