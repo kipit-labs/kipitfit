@@ -5,6 +5,9 @@
     "save": "Enregistrer"
   },
   "nav": {
+    "user": "{{name}}, menu du compte",
+    "userAccount": "Compte",
+    "signOut": "Se déconnecter",
     "feed": "Fil",
     "workout": "Séance",
     "progress": "Progrès",

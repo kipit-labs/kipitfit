@@ -5,6 +5,9 @@
     "save": "Save"
   },
   "nav": {
+    "user": "{{name}}, account menu",
+    "userAccount": "Account",
+    "signOut": "Sign out",
     "feed": "Feed",
     "workout": "Workout",
     "progress": "Progress",
