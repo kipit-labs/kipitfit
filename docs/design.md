@@ -156,7 +156,7 @@ training (kipitiny ships one to copy), coach/client accounts, a Postgres store b
 
 ## Architecture
 
-Same layers and rules as kipitrek (see `CLAUDE.md`): dependencies point inward, enforced by depguard. Entities and ports
+Same layers and rules as kipitrek (see `AGENTS.md`): dependencies point inward, enforced by depguard. Entities and ports
 are in `internal/domain`, the logic in `internal/usecase/<area>`, adapters in `internal/infrastructure`, handlers in
 `internal/delivery/http`; `cmd/kipitfit` wires them.
 
