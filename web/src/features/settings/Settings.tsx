@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { FileUp, LogOut, ShieldCheck, Smartphone, UserRound } from "lucide-react";
+import { FileUp, LogOut, ShieldCheck, UserRound } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import {
@@ -16,6 +16,7 @@ import {
   useUpdateMe,
 } from "@kipit-labs/accounts";
 import { Button } from "@kipit-labs/kipitidy/button";
+import { InstallCard } from "@kipit-labs/kipitidy/install-card";
 import { LinkCard } from "@kipit-labs/kipitidy/link-card";
 import { PageHeader } from "@kipit-labs/kipitidy/page-header";
 import { Section } from "@kipit-labs/kipitidy/section";
@@ -24,7 +25,6 @@ import { VisibilityPicker } from "@kipit-labs/social";
 
 import { api, isAdmin, type User } from "@/lib/api";
 import { authQuery, useMe } from "@/lib/auth";
-import { install, useInstall } from "@/lib/install";
 
 import { Notifications } from "@/features/settings/Notifications";
 
@@ -71,7 +71,13 @@ export function Settings() {
                 <Training />
               </ProfileSection>
             )}
-            <InstallCard />
+            <InstallCard
+              title={t("install.title")}
+              description={t("install.description")}
+              iosDescription={t("install.ios")}
+              installLabel={t("install.install")}
+              failedLabel={t("errors.generic")}
+            />
           </Group>
           <Group id="notifications">
             <Notifications me={me} />
@@ -132,29 +138,6 @@ function Training() {
       </Setting>
       <VisibilityPicker legend={t("me.visibility")} of="profile" value={me.visibility} onChange={(visibility) => update.mutate({ visibility })} />
     </>
-  );
-}
-
-/** Until the app is installed: the browser's prompt, or on iPhone how to add it by hand. */
-function InstallCard() {
-  const { t } = useTranslation();
-  const how = useInstall();
-  if (how === "installed" || how === "none") return null;
-  return (
-    <section aria-labelledby="install-title" className="flex items-center gap-3 rounded-xl border bg-card p-4">
-      <Smartphone className="size-5 shrink-0 text-muted-foreground" aria-hidden />
-      <div className="min-w-0 flex-1">
-        <h2 id="install-title" className="font-medium">
-          {t("install.title")}
-        </h2>
-        <p className="text-sm text-muted-foreground">{t(how === "ios" ? "install.ios" : "install.description")}</p>
-      </div>
-      {how === "prompt" && (
-        <Button size="sm" onClick={() => void install()}>
-          {t("install.install")}
-        </Button>
-      )}
-    </section>
   );
 }
 

@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { noteStepUp } from "@kipit-labs/accounts";
 import { Toaster } from "@kipit-labs/kipitidy/sonner";
 import { TooltipProvider } from "@kipit-labs/kipitidy/tooltip";
+import { listenForInstall } from "@kipit-labs/kipitidy/use-install";
 
 import "./index.css";
 import i18n from "./i18n";
@@ -107,6 +108,9 @@ const router = createBrowserRouter([
     ],
   },
 ]);
+
+// The browser's install prompt can come before the Settings card mounts.
+listenForInstall();
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

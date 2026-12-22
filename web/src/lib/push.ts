@@ -1,4 +1,5 @@
 import type { TFunction } from "i18next";
+import { isIOS } from "@kipit-labs/kipitidy/use-install";
 
 import { api } from "@/lib/api";
 
@@ -8,7 +9,7 @@ import { api } from "@/lib/api";
 export const pushSupported = () => window.isSecureContext && "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
 
 /** iPhone and iPad have push only in the app added to the home screen. */
-export const pushNeedsInstall = () => /iPad|iPhone|iPod/.test(navigator.userAgent) && !("PushManager" in window);
+export const pushNeedsInstall = () => isIOS() && !("PushManager" in window);
 
 /** The user blocked notifications for this site: only the browser's settings let them back. */
 export const pushBlocked = () => "Notification" in window && Notification.permission === "denied";
