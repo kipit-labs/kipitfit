@@ -238,7 +238,7 @@ func wire(ctx context.Context, cfg config.Config, st *sqlite.Store, m domain.Med
 	opts.DeviceKey = key
 	ps := push.NewService(st, st, st, sender, cfg.AppURL, log)
 	friendships := push.Friendships{Repo: st, Push: ps}
-	puller, err := connect(ctx, cfg, st, friendships, log)
+	puller, err := connect(ctx, cfg, st, push.Friendships{Repo: st, Push: ps, Links: st}, log)
 	if err != nil {
 		return wired{}, err
 	}

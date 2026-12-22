@@ -150,7 +150,9 @@ link shows them to no one new; same or narrower, they keep following the profile
 the profile here. An account the provider made while it wasn't kipitid is settled the same way once it is. A link kipitid doesn't take holds but signs no one in
 (`kipitid_failed`): the next sign-in at kipitid finishes it first.
 Friend requests and accepts push to the browsers from the sync, wherever they were made (another app's too), unless
-older than 15 minutes (a snapshot storing old ones again). Deleting the account only leaves kipitfit: everything of
+older than 15 minutes (a snapshot storing old ones again), or of an
+account whose link kipitid is still taking (its friendships come back from their import, as if just made).
+Deleting the account only leaves kipitfit: everything of
 yours here goes, but you stay a person of the world with your friendships (the account is kipitid's to delete). If
 kipitfit can't reach the issuer at start to tell whether it is kipitid (kipitid deployed alongside, its certificate
 not ready yet), it waits for it, logging each wait, and doesn't start if it still can't after 2 minutes; nor does a

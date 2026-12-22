@@ -2,6 +2,7 @@ package push
 
 import (
 	"context"
+	"slices"
 	"time"
 
 	"github.com/kipit-labs/kipitid/social"
@@ -22,13 +23,30 @@ const fresh = 15 * time.Minute
 type Friendships struct {
 	social.Repo
 	Push *Service
+	// Links is set for kipitid's sync: while an account owes kipitid its link, its friendships come back from their
+	// import as if just made, and aren't news.
+	Links interface {
+		OwedLinks(ctx context.Context) ([]string, error)
+	}
+}
+
+// news is whether what happened at at between a and b is worth a push.
+func (f Friendships) news(ctx context.Context, at time.Time, a, b string) bool {
+	if time.Since(at) >= fresh {
+		return false
+	}
+	if f.Links == nil {
+		return true
+	}
+	owed, err := f.Links.OwedLinks(ctx)
+	return err != nil || !slices.Contains(owed, a) && !slices.Contains(owed, b)
 }
 
 func (f Friendships) CreateFriendship(ctx context.Context, fr social.Friendship) error {
 	if err := f.Repo.CreateFriendship(ctx, fr); err != nil {
 		return err
 	}
-	if from, ok := f.Push.user(ctx, fr.RequesterID); ok && time.Since(fr.CreatedAt) < fresh {
+	if from, ok := f.Push.user(ctx, fr.RequesterID); ok && f.news(ctx, fr.CreatedAt, fr.RequesterID, fr.AddresseeID) {
 		f.Push.FriendRequest(ctx, from, fr.AddresseeID)
 	}
 	return nil
@@ -38,7 +56,7 @@ func (f Friendships) AcceptFriendship(ctx context.Context, requesterID, addresse
 	if err := f.Repo.AcceptFriendship(ctx, requesterID, addresseeID, at); err != nil {
 		return err
 	}
-	if from, ok := f.Push.user(ctx, addresseeID); ok && time.Since(at) < fresh {
+	if from, ok := f.Push.user(ctx, addresseeID); ok && f.news(ctx, at, requesterID, addresseeID) {
 		f.Push.FriendAccepted(ctx, from, requesterID)
 	}
 	return nil

@@ -105,3 +105,45 @@ func TestOldFriendshipsSendNothing(t *testing.T) {
 		t.Errorf("sent %+v", e.sender.sent)
 	}
 }
+
+// owed are the accounts owing kipitid their link.
+type owed []string
+
+func (o owed) OwedLinks(context.Context) ([]string, error) { return o, nil }
+
+// The sync brings a linked account's friendships back from their import dated now: none is news while the link is
+// owed, others' are.
+func TestImportedFriendshipsSendNothing(t *testing.T) {
+	ctx := context.Background()
+	for name, c := range map[string]struct {
+		owed owed
+		want int
+	}{
+		"requester owes":  {owed{"ana"}, 0},
+		"addressee owes":  {owed{"bo"}, 0},
+		"someone else's":  {owed{"cy"}, 2},
+		"no link is owed": {nil, 2},
+	} {
+		t.Run(name, func(t *testing.T) {
+			e := newEnv()
+			for i, id := range c.owed {
+				c.owed[i] = map[string]string{"ana": e.ana.ID, "bo": e.bo.ID, "cy": "cy"}[id]
+			}
+			for _, u := range []domain.User{e.ana, e.bo} {
+				if err := e.Subscribe(ctx, u, sub("https://web.push.apple.com/"+u.ID)); err != nil {
+					t.Fatal(err)
+				}
+			}
+			f := Friendships{Repo: socialtest.NewFake(), Push: e.Service, Links: c.owed}
+			if err := f.CreateFriendship(ctx, social.Friendship{RequesterID: e.ana.ID, AddresseeID: e.bo.ID, CreatedAt: time.Now()}); err != nil {
+				t.Fatal(err)
+			}
+			if err := f.AcceptFriendship(ctx, e.ana.ID, e.bo.ID, time.Now()); err != nil {
+				t.Fatal(err)
+			}
+			if len(e.sender.sent) != c.want {
+				t.Errorf("sent %+v", e.sender.sent)
+			}
+		})
+	}
+}
