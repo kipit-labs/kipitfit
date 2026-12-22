@@ -3,6 +3,7 @@ import { FileUp, LogOut, ShieldCheck, UserRound } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import {
+  Agents,
   AtProvider,
   DeleteAccount,
   PasswordSection,
@@ -86,6 +87,7 @@ export function Settings() {
             {!auth?.passwordsOff && !auth?.localOff && !atProvider && <PasswordSection />}
             {atProvider ? <AtProvider /> : <SecondFactors />}
             <Sessions />
+            <Agents />
             <Button variant="outline" className="w-full" loading={logout.isPending} onClick={() => logout.mutate()}>
               <LogOut data-icon="inline-start" />
               {t("me.signOut")}

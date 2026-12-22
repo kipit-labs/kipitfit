@@ -43,6 +43,11 @@ func (s *Service) ListRoutines(ctx context.Context, me domain.User) (Routines, e
 	return Routines{Folders: fs, Routines: rs}, err
 }
 
+// GetRoutine is one of me's; someone else's is not found.
+func (s *Service) GetRoutine(ctx context.Context, me domain.User, id string) (domain.Routine, error) {
+	return s.repo.GetRoutine(ctx, me.ID, id)
+}
+
 // CreateRoutine saves in as a new routine of me's, after the others.
 func (s *Service) CreateRoutine(ctx context.Context, me domain.User, in domain.Routine) (domain.Routine, error) {
 	if err := s.checkRoutine(ctx, me, &in); err != nil {

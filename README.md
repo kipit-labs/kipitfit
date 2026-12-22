@@ -22,6 +22,7 @@ Invite-only unless you open registration, English and French, kg and lb.
 - **Progress**: records spotted as you lift, charts per exercise, sets per muscle and body measurements.
 - **Friends**: a feed with kudos and comments. Each workout is private, for friends or public.
 - **Your data**: import from Hevy and Strong, export as CSV or JSON.
+- **AI agents** read your training and plan routines over [MCP](#ai-agents), once you let them in.
 
 [docs/design.md](docs/design.md) explains the choices and lists what is left for later.
 
@@ -66,7 +67,34 @@ each invite is a link that works once, for 7 days. Set `KIPITFIT_REGISTRATION_EN
 too.
 
 For development, run `make dev-api` and `make dev-web` side by side, then open http://localhost:5173 (Vite proxies
-`/api` to the Go server on :8080). The setup token is in the `make dev-api` output.
+`/api`, `/mcp` and `/.well-known` to the Go server on :8080). The setup token is in the `make dev-api` output.
+
+## AI agents
+
+kipitfit is an [MCP](https://modelcontextprotocol.io) server at `<APP_URL>/mcp`: an AI agent can read your training, plan
+routines and add body measurements, once you let it in by signing in. No token to copy.
+
+```sh
+claude mcp add --transport http kipitfit https://fit.example.com/mcp
+```
+
+Then run `/mcp` in Claude Code and pick kipitfit: your browser opens, you sign in if you aren't, and choose whether it
+may read, write, or both. Settings lists the agents connected and disconnects them; one not used for 30 days, or a new
+password, disconnects them too. An agent reaches only your own data, never your friends' workouts, and can't delete
+anything. The agent must describe itself by a client ID metadata document, as Claude Code does.
+
+| Tool | Needs | Does |
+|---|---|---|
+| `list_workouts` | read | Your workouts, newest first. |
+| `get_workout` | read | A workout: every set, and the records it beat. |
+| `search_exercises` | read | Exercises by name, muscle or equipment, with their ids. |
+| `list_routines` | read | Your routines and folders. |
+| `get_routine` | read | A routine: its exercises with their target sets, rest and notes. |
+| `get_exercise_progress` | read | Your records on an exercise and every workout you did it in. |
+| `list_measurements` | read | Your body measurements, newest first. |
+| `create_routine` | write | Adds a routine. |
+| `update_routine` | write | Changes a routine; the answer has it as it was too. |
+| `add_measurement` | write | Adds a body measurement. |
 
 ## Configuration
 
@@ -190,6 +218,7 @@ internal/
     exercisedb/            the built-in exercise library (free-exercise-db, embedded)
     pack/                  readers for vendor exercise packs (RepDB)
     security/              bcrypt password hashing, the sealing of authenticator apps' keys
+  delivery/mcp/            the tools AI agents call, over the use cases
   delivery/http/           handlers, the accounts module's routes (accountshttp), security headers
   config/                  KIPITFIT_* settings
 web/                       React app (src/features/<area>, src/lib); web/embed.go embeds web/dist
