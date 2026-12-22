@@ -75,10 +75,6 @@ func (f *fakeUsers) DeleteUser(_ context.Context, id string) error {
 	return nil
 }
 
-func (f *fakeUsers) NotJoinedConnections(context.Context, string) ([]string, error) {
-	return nil, f.err
-}
-
 func user(id, name string) domain.User {
 	return domain.User{Account: accounts.Account{ID: id, Email: id + "@example.com", Name: name}, Unit: domain.UnitKg,
 		Visibility: social.VisibilityFriends}
@@ -164,13 +160,6 @@ func TestUpdateMeAtKipitid(t *testing.T) {
 	}
 	if _, err := c.UpdateMe(ctx, user("gone", "Gone"), Profile{Plates: &plates}); err == nil {
 		t.Error("a user gone meanwhile saved")
-	}
-}
-
-func TestNotJoined(t *testing.T) {
-	users := newFake()
-	if ids, err := NewService(users, true).NotJoined(ctx, user("ana", "Ana")); err != nil || ids == nil || len(ids) != 0 {
-		t.Errorf("not joined = %#v, %v", ids, err)
 	}
 }
 

@@ -125,15 +125,6 @@ func (s *Service) updateSettings(ctx context.Context, me domain.User) (domain.Us
 	return fresh, s.users.UpdateSettings(ctx, fresh)
 }
 
-// NotJoined are the ids of me's friends and requests not on kipitfit yet: people of kipitid who never signed in here.
-func (s *Service) NotJoined(ctx context.Context, me domain.User) ([]string, error) {
-	ids, err := s.users.NotJoinedConnections(ctx, me.ID)
-	if ids == nil {
-		ids = []string{}
-	}
-	return ids, err
-}
-
 // Repo is the store as the accounts module's repository. Connected to kipitid, deleting an account linked to it
 // leaves kipitfit instead (LeaveUser, which tells in its transaction): the person stays, as kipitid's, with their
 // friendships, not on kipitfit anymore.

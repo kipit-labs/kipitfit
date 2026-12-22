@@ -133,7 +133,6 @@ func New(s Services, cfg config.Config, log *slog.Logger) *API {
 		return u.ID, u.ID != ""
 	}}
 	socialhttp.Mount(mux, s.Social, so)
-	mux.HandleFunc("GET /api/people/not-joined", a.notJoined)
 	socialhttp.MountItems(mux, workoutItem, s.Interactions, s.Workouts.Item, so)
 	mux.HandleFunc("GET /api/stats", a.stats)
 	mux.HandleFunc("GET /api/previous", a.previous)

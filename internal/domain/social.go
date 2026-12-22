@@ -7,4 +7,8 @@ import "github.com/kipit-labs/kipitid/social"
 
 var ErrVisibility = Coded(ErrInvalid, "visibility_invalid", "visibility is private, friends or public")
 
-func (u User) Person() social.Person { return social.Person{ID: u.ID, Name: u.Name} }
+// Person is u as others see them; someone kipitid's sync brought who never signed in here has no email.
+func (u User) Person() social.Person {
+	joined := u.Email != ""
+	return social.Person{ID: u.ID, Name: u.Name, Joined: &joined}
+}

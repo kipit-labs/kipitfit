@@ -242,10 +242,9 @@ summary, `card.png`, URLs from `KIPITFIT_APP_URL`), so chat apps show a preview.
 | GET POST | `/api/workouts/{id}/comments` | optional (`GET`) | The comments on a workout you may see, oldest first: `{id, author: {id, name}, body, createdAt}`; `POST {body}` adds one (1–1000 characters; `comment_empty`, `comment_too_long`, `invalid_body`). |
 | DELETE | `/api/workouts/{id}/comments/{commentId}` | session | Its author or the workout's owner deletes a comment; anyone else gets 404. |
 | GET | `/api/feed?after=` | session | Like `/api/workouts`: your friends' workouts they share with friends or everyone, newest first, each with its `owner` and the `records` it beat in its owner's history. Never yours. |
-| GET | `/api/social/connections` | session | `{friends, incoming, outgoing}`: people (`{id, name}`, never an email), newest first. |
+| GET | `/api/social/connections` | session | `{friends, incoming, outgoing}`: people (`{id, name, joined}`, never an email; `joined` false for someone of kipitid not on kipitfit yet), newest first. |
 | PUT | `/api/social/friends/{id}` | session | Sends a friend request, or accepts theirs: `{relation}`, `outgoing` or `friends`. `self_friend` for yourself. |
 | DELETE | `/api/social/friends/{id}` | session | Unfriends, cancels a request or declines one; 404 when there is none. |
-| GET | `/api/people/not-joined` | session | The ids of your friends and requests not on kipitfit yet (connected to kipitid). |
 | GET | `/api/social/people/{id}` | optional | `{user, visibility, relation, canView}`: a user as you see them; `relation` `none`, `self`, `friends`, `outgoing` or `incoming`. Signed out, 404 unless their workouts are `public`. |
 | GET | `/api/users/{id}/workouts?after=` | optional | Like `/api/workouts`, the user's workouts you may see: all yours, a friend's `friends` and `public` ones, anyone else's `public` ones. |
 | GET | `/api/measurements` | session | Your body measurements, oldest first: `{id, kind, value, measuredAt}`. `kind` `weight` (grams), `body_fat` (tenths of a percent), or a length in millimetres: `neck`, `chest`, `waist`, `hips`, `arm_l`, `arm_r`, `thigh_l`, `thigh_r`, `calf_l`, `calf_r`. |

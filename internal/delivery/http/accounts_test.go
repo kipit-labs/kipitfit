@@ -69,7 +69,7 @@ func TestOptionalRoutes(t *testing.T) {
 		t.Errorf("a stale cookie on a public route: %d %s", w.Code, w.Body)
 	}
 	me := member(t, a, "me@b.c", "Me")
-	if w := do(a, "GET", "/api/people/not-joined", "", me, ""); w.Code != http.StatusOK {
+	if w := do(a, "GET", "/api/social/connections", "", me, ""); w.Code != http.StatusOK {
 		t.Errorf("signed in: %d %s", w.Code, w.Body)
 	}
 }

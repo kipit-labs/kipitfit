@@ -454,8 +454,7 @@
     "notAnId": "Ce n'est pas un lien de profil ni un identifiant.",
     "ownId": "C'est votre propre profil.",
     "notFound": "Personne n'a cet identifiant.",
-    "noName": "Sans nom",
-    "notJoined": "{{name}} · pas encore sur kipitfit"
+    "noName": "Sans nom"
   },
   "profile": {
     "workouts": "Séances",

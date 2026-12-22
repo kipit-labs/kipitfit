@@ -144,10 +144,8 @@ func TestJourneyKipitidFriends(t *testing.T) {
 	if !slices.Equal(names(cs.Incoming), []string{"Cy"}) {
 		t.Fatalf("ana's = %+v", cs)
 	}
-	var notJoined []string
-	want(t, "not on kipitfit", ana.do("GET", "/api/people/not-joined", nil, &notJoined), http.StatusOK)
-	if !slices.Equal(notJoined, []string{cs.Incoming[0].ID}) {
-		t.Errorf("not joined = %v, want Cy's id", notJoined)
+	if j := cs.Incoming[0].Joined; j == nil || *j {
+		t.Errorf("cy = %+v, on kipitfit", cs.Incoming[0])
 	}
 	if got := titles(w.app.sentPushes()); !slices.Equal(got, []string{"https://web.push.apple.com/ana Cy wants to be friends"}) {
 		t.Errorf("pushed %v", got)
@@ -289,10 +287,8 @@ func TestJourneyKipitidLeave(t *testing.T) {
 	w.pull()
 	want(t, "leave", ana.do("DELETE", "/api/me", map[string]string{"password": ""}, nil), http.StatusNoContent)
 	want(t, "ana, gone", ana.do("GET", "/api/me", nil, nil), http.StatusUnauthorized, "signed_out")
-	var notJoined []string
-	want(t, "not on kipitfit", bo.do("GET", "/api/people/not-joined", nil, &notJoined), http.StatusOK)
-	if !slices.Equal(names(connectionsOf(t, bo).Friends), []string{"Ana"}) || !slices.Equal(notJoined, []string{anaID}) {
-		t.Errorf("bo's = %+v, not joined %v", connectionsOf(t, bo), notJoined)
+	if fs := connectionsOf(t, bo).Friends; len(fs) != 1 || fs[0].ID != anaID || fs[0].Joined == nil || *fs[0].Joined {
+		t.Errorf("bo's = %+v, want Ana, not on kipitfit", fs)
 	}
 	if _, ok := w.k.User("sub-ana"); !ok {
 		t.Error("kipitid's account is gone")

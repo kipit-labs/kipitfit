@@ -73,12 +73,13 @@ func (s *Store) DeleteFriendship(ctx context.Context, a, b string) error {
 func (s *Store) ListConnections(ctx context.Context, userID string) ([]social.Connection, error) {
 	var rows []struct {
 		friendshipRow
-		ID   string `bun:"id"`
-		Name string `bun:"name"`
+		ID     string `bun:"id"`
+		Name   string `bun:"name"`
+		Joined bool   `bun:"joined"`
 	}
 	err := s.db.NewSelect().TableExpr("friendships AS f").
 		Join("JOIN users AS u ON u.id = CASE WHEN f.user_a = ? THEN f.user_b ELSE f.user_a END", userID).
-		ColumnExpr("f.*, u.id, u.name").
+		ColumnExpr("f.*, u.id, u.name, u.email IS NOT NULL AS joined").
 		Where("? IN (f.user_a, f.user_b)", userID).
 		OrderExpr("COALESCE(f.accepted_at, f.created_at) DESC, u.id").Scan(ctx, &rows)
 	if err != nil {
@@ -86,7 +87,7 @@ func (s *Store) ListConnections(ctx context.Context, userID string) ([]social.Co
 	}
 	out := make([]social.Connection, len(rows))
 	for i, r := range rows {
-		c := social.Connection{Person: social.Person{ID: r.ID, Name: r.Name}, Relation: r.social().RelationFor(userID), Since: r.CreatedAt}
+		c := social.Connection{Person: social.Person{ID: r.ID, Name: r.Name, Joined: &rows[i].Joined}, Relation: r.social().RelationFor(userID), Since: r.CreatedAt}
 		if r.AcceptedAt != nil {
 			c.Since = *r.AcceptedAt
 		}
