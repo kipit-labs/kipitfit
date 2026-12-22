@@ -79,3 +79,14 @@ test("goes straight to kipitid and back to the page, but not right after signing
   await guest.getByRole("button", { name: "Leave kipitfit for good" }).click();
   await expect(guest.getByRole("link", { name: provider })).toBeVisible();
 });
+
+test("the admin pages lead to kipitid's for the accounts it holds", async ({ page }) => {
+  await page.goto("/login");
+  await page.getByLabel("Email").fill(`e2e-${crypto.randomUUID()}@e2e.test`);
+  await page.getByLabel("Admin of kipitfit").check();
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(tab(page, "Workout")).toBeVisible();
+  await page.goto("/admin");
+  await expect(page.getByRole("heading", { name: "People", level: 1 })).toBeVisible();
+  await expect(page.getByRole("link", { name: /^Manage accounts at localhost:\d+/ })).toHaveAttribute("href", `${kipitid}/admin`);
+});

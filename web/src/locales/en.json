@@ -36,7 +36,9 @@
     "danger": "Danger"
   },
   "admin": {
-    "description": "Who may join, and who runs this kipitfit."
+    "description": "Who may join, and who runs this kipitfit.",
+    "atProvider": "Manage accounts at {{provider}}",
+    "atProviderDescription": "Invites, admins, bans and passwords of the people who sign in there. A ban or a deletion here is for kipitfit only."
   },
   "auth": {
     "loginLink": "Sign in"

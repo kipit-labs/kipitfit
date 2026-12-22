@@ -36,7 +36,9 @@
     "danger": "Zone sensible"
   },
   "admin": {
-    "description": "Qui peut rejoindre, et qui gère ce kipitfit."
+    "description": "Qui peut rejoindre, et qui gère ce kipitfit.",
+    "atProvider": "Gérer les comptes sur {{provider}}",
+    "atProviderDescription": "Invitations, administrateurs, bannissements et mots de passe des personnes qui s'y connectent. Bannir ou supprimer ici ne vaut que pour kipitfit."
   },
   "auth": {
     "loginLink": "Se connecter"

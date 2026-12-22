@@ -134,7 +134,7 @@ kipitfit keeps a copy of its world: it pulls kipitid's changes at start, every 5
 writer of the friendships. Every person of the world is a user here, with no email until they sign in ("not on
 kipitfit yet" in friends lists and the admin's members). Friend requests, accepts and removals go to kipitid, and
 answer `kipitid_failed` (503) when kipitid doesn't take them. The name, language, unit and visibility of an account
-kipitid made are kipitid's: Settings link to its account page ("Profile and account") instead of the profile form,
+kipitid made are kipitid's: Settings link to its account page ("Profile and account") instead of the profile form, and the admin pages to its admin,
 and `PATCH /api/me` refuses them (`profile_at_provider`); plates and notifications stay here. The link opens
 `<issuer>/account?from=<client ID>`, so kipitid's page links back to kipitfit. A ban or a sign-out everywhere at
 kipitid ends the sessions here, and a sign-in kipitid made before it (one waiting to link, say) starts none
