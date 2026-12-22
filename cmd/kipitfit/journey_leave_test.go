@@ -11,6 +11,7 @@ import (
 	"log/slog"
 	"maps"
 	"net/http"
+	"net/url"
 	"path/filepath"
 	"regexp"
 	"slices"
@@ -193,13 +194,14 @@ func (l *leaving) leave(email, issuer string) (string, error) {
 // choose opens link (or what the command printed) and sets the password, with an email for someone who has none.
 func choose(t *testing.T, app *testApp, link, email string) *client {
 	t.Helper()
-	_, token, ok := strings.Cut(link, "/reset-password#token=")
-	if !ok {
-		t.Fatalf("no link in %q", link)
+	_, fragment, _ := strings.Cut(link, "/reset-password#")
+	fragment, _, _ = strings.Cut(fragment, "\n")
+	q, err := url.ParseQuery(fragment)
+	if err != nil || q.Get("token") == "" || (q.Get("email") != "") != (email != "") {
+		t.Fatalf("the link in %q: %v", link, err)
 	}
-	token, _, _ = strings.Cut(token, "\n")
 	c := app.client(t)
-	want(t, "choose a password", c.do("POST", "/api/auth/password/reset", map[string]string{"token": token, "password": password, "email": email}, nil),
+	want(t, "choose a password", c.do("POST", "/api/auth/password/reset", map[string]string{"token": q.Get("token"), "password": password, "email": email}, nil),
 		http.StatusOK)
 	return c
 }
@@ -371,6 +373,46 @@ func (l *leaving) back(code string) {
 	}
 	if u, _ := l.bySubject("sub-bo"); u.Name != "Bo" {
 		t.Errorf("bo's profile isn't kipitid's again: %+v", u)
+	}
+}
+
+// A sign-in from kipitid waiting for its second factor when kipitfit leaves lets no one in after: Gil, linked
+// without the link step (which removes it), still has his.
+func TestJourneyLeaveKipitidMidSignIn(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "kipitfit.db")
+	st, err := sqlite.Open(t.Context(), path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = st.Close() })
+	alone := serveStore(t, st, nil, func(*config.Config) {})
+	gil := alone.join(t, alone.setUp(t), "sub-gil@kipitfit.test", "Gil")
+	code := secondFactor(t, gil)
+	k := clienttest.NewKipitid(t, "kipitfit", oidcSecret)
+	if err := linkOwed(st, me(t, gil).ID, k.URL, "sub-gil"); err != nil {
+		t.Fatal(err)
+	}
+	k.SetUser(kipitid.User{Subject: "sub-gil", Name: "Gil", Unit: "kg", Visibility: social.VisibilityFriends})
+	l := &leaving{path: path, world: connectTo(t, k, alone.restarted(t, withOIDC(k.Provider, false)))}
+	l.signIn("sub-ana", "Ana")
+	l.pull()
+	k.SignIn(&clienttest.User{Subject: "sub-gil", Email: "sub-gil@kipitfit.test", Name: "Gil", Groups: []string{"kipitfit:admin"}})
+	b := l.app.browser(t)
+	b.visit(kipitid.StartPath)
+	var state struct{ MFA []string }
+	want(t, "state", b.do("GET", "/api/auth/state", nil, &state), http.StatusOK)
+	if len(state.MFA) == 0 {
+		t.Fatal("gil isn't asked for his second factor")
+	}
+	if _, err := l.leave("sub-ana@kipitfit.test", k.URL); err != nil {
+		t.Fatal(err)
+	}
+	if r := b.do("POST", "/api/auth/mfa", map[string]string{"code": code}, nil); r.status < 400 {
+		t.Errorf("the second factor, after leaving: %d %s", r.status, r)
+	}
+	want(t, "signed in from the kipitid left", b.do("GET", "/api/me", nil, nil), http.StatusUnauthorized)
+	if u, err := st.GetUserByEmail(t.Context(), "sub-gil@kipitfit.test"); err != nil || u.IsAdmin() {
+		t.Errorf("gil = %+v, %v", u, err)
 	}
 }
 

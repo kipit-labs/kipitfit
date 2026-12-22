@@ -38,10 +38,15 @@ func (s *Store) Leave(ctx context.Context, issuer, adminID string) error {
 		if admin.BannedAt != nil || admin.KipitidBanned {
 			return accounts.ErrConflict
 		}
+		left, at := accounts.LeftIssuer(issuer), stamp(time.Now())
+		if here, err := tx.NewSelect().Model((*identityRow)(nil)).Where("issuer IN (?, ?)", issuer, left).Exists(ctx); err != nil {
+			return mapErr(err)
+		} else if !here {
+			return accounts.ErrNotOnKipitid
+		}
 		if err := takeBeside(ctx, tx, issuer); err != nil {
 			return err
 		}
-		left, at := accounts.LeftIssuer(issuer), stamp(time.Now())
 		const theirs = "(SELECT user_id FROM identities WHERE issuer = ?)"
 		for _, q := range []*bun.RawQuery{
 			tx.NewRaw("DELETE FROM settings WHERE key = ?", cursorSetting),
