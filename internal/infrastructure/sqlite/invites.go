@@ -2,6 +2,7 @@ package sqlite
 
 import (
 	"context"
+	"time"
 
 	"github.com/uptrace/bun"
 
@@ -124,4 +125,16 @@ func (s *Store) ConsumeReset(ctx context.Context, tokenHash string) (accounts.Pa
 func (s *Store) DeleteResets(ctx context.Context, userID string) error {
 	_, err := s.db.NewDelete().Model((*resetRow)(nil)).Where("user_id = ?", userID).Exec(ctx)
 	return mapErr(err)
+}
+
+func (s *Store) SetEmail(ctx context.Context, id, email string, verifiedAt *time.Time) error {
+	return s.db.RunInTx(ctx, nil, func(ctx context.Context, tx bun.Tx) error {
+		if err := affected(tx.NewUpdate().Model((*userRow)(nil)).Set("email = ?, email_verified_at = ?", email, tsp(verifiedAt)).
+			Where("id = ?", id).Exec(ctx)); err != nil {
+			return err
+		}
+		// Sent to the old address.
+		_, err := tx.NewDelete().Model((*resetRow)(nil)).Where("user_id = ?", id).Exec(ctx)
+		return mapErr(err)
+	})
 }

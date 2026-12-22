@@ -6,6 +6,7 @@ import {
   Agents,
   AtProvider,
   DeleteAccount,
+  EmailSection,
   PasswordSection,
   ProfileSection,
   SecondFactors,
@@ -84,6 +85,7 @@ export function Settings() {
             <Notifications me={me} />
           </Group>
           <Group id="security">
+            {!auth?.localOff && !atProvider && <EmailSection />}
             {!auth?.passwordsOff && !auth?.localOff && !atProvider && <PasswordSection />}
             {atProvider ? <AtProvider /> : <SecondFactors />}
             <Sessions />

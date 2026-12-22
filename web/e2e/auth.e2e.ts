@@ -284,3 +284,29 @@ test("a reset link from before still works", async ({ page, account }) => {
   await page.getByRole("button", { name: "Save and sign in" }).click();
   await expect(tab(page, "Workout")).toBeVisible();
 });
+
+// The link is opened signed out: only the account that asked can use it, so it asks to sign in first.
+test("a member changes their email from the link sent to the new one", async ({ page, account }) => {
+  await tab(page, "Settings").click();
+  await page.getByRole("button", { name: "Change email" }).click();
+  const dialog = page.getByRole("dialog", { name: "Change email" });
+  const email = `e2e-${crypto.randomUUID()}@e2e.test`;
+  await dialog.getByLabel("New email").fill(email);
+  await dialog.getByLabel("Password").fill(PASSWORD);
+  await dialog.getByRole("button", { name: "Change email" }).click();
+  await expect(dialog).toBeHidden();
+  await expect(page.getByRole("status").filter({ hasText: email })).toBeVisible();
+
+  const link = linkIn(await mailTo(email));
+  await page.getByRole("button", { name: "Sign out", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Sign in", exact: true })).toBeVisible();
+  await page.goto(link.pathname + link.search + link.hash);
+  await page.getByLabel("Email").fill(account.email);
+  await page.getByLabel("Password").fill(PASSWORD);
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await expect(page.getByText(account.email)).toBeVisible();
+  await page.getByRole("button", { name: "Use this email" }).click();
+  await expect(tab(page, "Workout")).toBeVisible();
+  const state = await (await page.request.get("/api/auth/state")).json();
+  expect(state.user.email).toBe(email);
+});

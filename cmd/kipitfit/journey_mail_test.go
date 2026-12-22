@@ -90,4 +90,28 @@ func TestJourneyMail(t *testing.T) {
 	want(t, "the other browser out", bo.do("GET", "/api/me", nil, nil), http.StatusUnauthorized)
 	want(t, "link used", phone.do("POST", "/api/auth/password/reset", map[string]string{"token": token, "password": "yet another password"}, nil),
 		http.StatusBadRequest, "invalid_reset")
+
+	// Bo moves to a new address: nothing changes until he opens the link sent there, and the old one is told.
+	bo = phone
+	want(t, "wrong password", bo.do("PUT", "/api/me/email", map[string]string{"email": "robert@kipitfit.test", "password": "not it at all"}, nil), http.StatusBadRequest, "wrong_password")
+	want(t, "taken", bo.do("PUT", "/api/me/email", map[string]string{"email": "zoe@kipitfit.test", "password": "a brand new password"}, nil), http.StatusConflict, "email_taken")
+	want(t, "new email", bo.do("PUT", "/api/me/email", map[string]string{"email": "robert@kipitfit.test", "password": "a brand new password"}, nil), http.StatusAccepted)
+	app.wait()
+	to, _, body = text(t, <-srv.Messages)
+	change := linkIn(t, body)
+	if to != "<robert@kipitfit.test>" || !strings.HasPrefix(change, "http://kipitfit.test/confirm-email#token=") {
+		t.Fatalf("change emailed to %q: %q", to, body)
+	}
+	_, token, _ = strings.Cut(change, "token=")
+	var me struct{ Email string }
+	if bo.do("GET", "/api/me", nil, &me); me.Email != "bo@kipitfit.test" {
+		t.Errorf("before the link is opened, email %q", me.Email)
+	}
+	want(t, "someone else opens it", zoe.do("POST", "/api/me/email/confirm", map[string]string{"token": token}, nil), http.StatusBadRequest, "invalid_email_change")
+	want(t, "confirm", bo.do("POST", "/api/me/email/confirm", map[string]string{"token": token}, &me), http.StatusOK)
+	app.wait()
+	if to, _, _ = text(t, <-srv.Messages); me.Email != "robert@kipitfit.test" || to != "<bo@kipitfit.test>" {
+		t.Errorf("email %q, told %q", me.Email, to)
+	}
+	want(t, "signs in with it", app.client(t).do("POST", "/api/auth/login", map[string]string{"email": "robert@kipitfit.test", "password": "a brand new password"}, nil), http.StatusOK)
 }

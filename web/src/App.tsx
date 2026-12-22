@@ -5,6 +5,7 @@ import { Navigate, useLocation, useNavigate } from "react-router";
 import {
   AcceptInvite,
   AccountsProvider,
+  ConfirmEmail,
   ConnectAgent,
   ForgotPassword,
   LinkAccount,
@@ -119,6 +120,7 @@ function Screen() {
   // An emailed link works signed in too: it may be another account's, or the person's on a shared device.
   if (pathname === "/reset-password") return <ResetPassword />;
   if (pathname === "/verify-email") return <VerifyEmail />;
+  if (pathname === "/confirm-email") return <ConfirmEmail />;
   if (pathname === "/invite") return <AcceptInvite />;
   if (!user) {
     if (setupRequired) return <Setup />;
