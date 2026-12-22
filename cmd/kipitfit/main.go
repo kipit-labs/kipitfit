@@ -17,11 +17,13 @@ import (
 	_ "time/tzdata" // the phone's zone for imports, wherever the server runs
 
 	"github.com/kipit-labs/kipitid/accounts"
+	"github.com/kipit-labs/kipitid/accounts/accountshttp"
 	kipitidclient "github.com/kipit-labs/kipitid/client"
 	"github.com/kipit-labs/kipitid/social"
 
 	"github.com/kipit-labs/kipitfit/internal/config"
 	httpdelivery "github.com/kipit-labs/kipitfit/internal/delivery/http"
+	"github.com/kipit-labs/kipitfit/internal/delivery/mcp"
 	"github.com/kipit-labs/kipitfit/internal/domain"
 	"github.com/kipit-labs/kipitfit/internal/ids"
 	"github.com/kipit-labs/kipitfit/internal/infrastructure/exercisedb"
@@ -210,7 +212,7 @@ func wire(ctx context.Context, cfg config.Config, st *sqlite.Store, m domain.Med
 	opts := accounts.Options[domain.User]{Account: func(u *domain.User) *accounts.Account { return &u.Account },
 		Hasher: security.NewBcryptHasher(0), Log: log, NewID: ids.New, Name: "kipitfit", KeyName: "KIPITFIT_SECRET_KEY",
 		SetupToken: cfg.SetupToken, SetupTokenName: "KIPITFIT_SETUP_TOKEN", AppURL: cfg.AppURL, Registration: cfg.RegistrationEnabled,
-		LocalOff: cfg.LocalLoginOff}
+		LocalOff: cfg.LocalLoginOff, Agents: st, AgentScopes: mcp.Scopes, AgentDocument: accountshttp.AgentDocument(cfg.AppURL)}
 	if v, err := passkeys.New(cfg.AppURL); err != nil {
 		log.Info("passkeys off", "err", err)
 	} else {
@@ -278,6 +280,7 @@ func wire(ctx context.Context, cfg config.Config, st *sqlite.Store, m domain.Med
 		Interactions: inter,
 		Workouts:     wk,
 		PasskeysOff:  opts.Passkeys == nil,
+		MCP:          mcp.Handler(mcp.Services{Exercises: ex, Measurements: ms, Records: rec, Routines: rt, Workouts: wk}, cfg.Version, log),
 	}
 	app := wired{lib: lib, wait: func() {
 		ps.Wait()
@@ -304,6 +307,9 @@ func wire(ctx context.Context, cfg config.Config, st *sqlite.Store, m domain.Med
 	mux := http.NewServeMux()
 	api := httpdelivery.New(services, cfg, log)
 	mux.Handle("/api/", api)
+	for _, p := range accountshttp.AgentPaths {
+		mux.Handle(p, api)
+	}
 	mux.Handle("GET /workouts/{id}", api.WorkoutPage(web.Index()))
 	spa := web.Handler()
 	mux.Handle("/{$}", api.HomePage(web.Files(), spa))

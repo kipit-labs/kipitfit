@@ -4,6 +4,10 @@
     "cancel": "Cancel",
     "save": "Save"
   },
+  "agents": {
+    "read": "Read your workouts, routines, records and body measurements",
+    "write": "Create and change routines, and add body measurements"
+  },
   "nav": {
     "user": "{{name}}, account menu",
     "userAccount": "Account",

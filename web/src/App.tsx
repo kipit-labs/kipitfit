@@ -5,6 +5,7 @@ import { Navigate, useLocation, useNavigate } from "react-router";
 import {
   AcceptInvite,
   AccountsProvider,
+  ConnectAgent,
   ForgotPassword,
   LinkAccount,
   NewRecoveryCodes,
@@ -68,6 +69,7 @@ const onLanguage = (lng: string) => isLanguage(lng) && setLanguage(lng);
 
 /** The accounts package's pages on kipitfit's router and requests; connected, kipitid is the home provider. */
 export function App() {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const auth = useQuery(authQuery).data;
   const home = auth?.oidc ? { name: new URL(auth.oidc).host, start: "/api/auth/oidc/start", account: auth.account } : undefined;
@@ -81,6 +83,7 @@ export function App() {
       usernames={false}
       // Not "/", the server's home page for the signed out: reloading would leave the sign-in.
       paths={{ signIn: "/login" }}
+      agentScopes={{ read: t("agents.read"), write: t("agents.write") }}
       onLanguage={onLanguage}
     >
       <Screen />
@@ -126,6 +129,8 @@ function Screen() {
     if (publicPage.test(pathname)) return <PublicLayout />;
     return <SignIn />;
   }
+  // Signed out, an AI agent's request waits on this same page behind the sign-in.
+  if (pathname === "/connect-agent") return <ConnectAgent />;
   if (signedOutPaths.includes(pathname)) return <Navigate to="/" state={state} replace />;
   return <Layout />;
 }

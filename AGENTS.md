@@ -9,7 +9,8 @@ Design doc: `docs/design.md` — read before architectural changes. Roadmap in "
   exercises, library, routines, workouts, records, measurements, imports, exports; the friend, visibility, kudos and comment rules come from the `github.com/kipit-labs/kipitid/social` module, the
   accounts (sign-in, sessions, passkeys, second factors, invites, members, audit) from `github.com/kipit-labs/kipitid/accounts`,
   mounted with `accountshttp`; `usecase/users` holds only kipitfit's own profile rules); `internal/infrastructure` the adapters
-  (SQLite, the S3 media bucket, bcrypt and the TOTP key sealing, the built-in exercise dataset, pack readers, the Hevy/Strong CSV reader and writer); `internal/delivery/http` the handlers. Wiring only in
+  (SQLite, the S3 media bucket, bcrypt and the TOTP key sealing, the built-in exercise dataset, pack readers, the Hevy/Strong CSV reader and writer); `internal/delivery/http` the handlers; `internal/delivery/mcp` the AI agents' tools at `/mcp`: the signed-in
+  person's own data only, no deletes, no account or admin tools. Wiring only in
   `cmd/kipitfit/main.go` (`wire()`). Handlers never touch SQL. depguard in `.golangci.yml` enforces it: never
   `//nolint` it, fix the dependency.
 - Interfaces only where the code meets the outside (database, bucket, password hashing, files), declared as ports in

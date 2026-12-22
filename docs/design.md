@@ -120,8 +120,16 @@ link to its account page instead of the form), Notifications, Security, Data and
 
 ### Later, not in v1
 Programs (multi-week plans with progression rules), auto-progression suggestions, public follow and discovery,
-leaderboards, Apple Health / Google Fit sync (needs a native wrapper), watch app, an MCP server so Claude can read your
-training (kipitiny ships one to copy), coach/client accounts, a Postgres store behind the same interface.
+leaderboards, Apple Health / Google Fit sync (needs a native wrapper), watch app, coach/client accounts, a Postgres store
+behind the same interface.
+
+### AI agents
+`/mcp` is an MCP server (`internal/delivery/mcp`, the official Go SDK, stateless) over the same use cases (#94). The
+accounts module lets agents in with OAuth and serves its metadata under `/.well-known/`: kipitfit stores the agents
+(`agents`, `agent_tokens`) and names the scopes, `read` and `write`, which decide the tools an agent is told of. Weights
+there are in kg, lengths in cm and body fat in %, converted from the stored integers: an agent mistakes grams. Tools reach
+the person's own data only, not the friends' workouts they may see in the app; nothing deletes, and none is about the
+account or admin.
 
 ### Exercise media
 - No pictures ship with kipitfit: the ones worth having (faceless illustrations or animations, the target muscle

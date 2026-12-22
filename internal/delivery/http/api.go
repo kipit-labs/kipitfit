@@ -51,6 +51,8 @@ type Services struct {
 	// Interactions are the kudos and comments on workouts.
 	Interactions *social.Interactions
 	Workouts     *workouts.Service
+	// MCP serves AI agents their tools, once the accounts module let them in.
+	MCP http.Handler
 	// Poke is kipitid's poke, when connected to it: nil otherwise.
 	Poke http.HandlerFunc
 	// Kipitid is whether the provider is kipitid: its account page then links back here.

@@ -4,6 +4,10 @@
     "cancel": "Annuler",
     "save": "Enregistrer"
   },
+  "agents": {
+    "read": "Lire vos séances, routines, records et mesures",
+    "write": "Créer et modifier des routines, et ajouter des mesures"
+  },
   "nav": {
     "user": "{{name}}, menu du compte",
     "userAccount": "Compte",
