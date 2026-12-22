@@ -184,7 +184,33 @@ Deleting the account only leaves kipitfit: everything of
 yours here goes, but you stay a person of the world with your friendships (the account is kipitid's to delete). If
 kipitfit can't reach the issuer at start to tell whether it is kipitid (kipitid deployed alongside, its certificate
 not ready yet), it waits for it, logging each wait, and doesn't start if it still can't after 2 minutes; nor does a
-database kipitid's sync wrote, with no issuer or one that isn't kipitid.
+database kipitid's sync wrote, with no issuer or one that isn't kipitid, until it leaves kipitid.
+
+**Leaving kipitid.** One command takes kipitfit off kipitid and keeps everyone, with their workouts and friends. It asks
+kipitid nothing, so it works once kipitid is gone.
+
+1. Stop kipitfit and back up its data folder (`kipitfit.db`, and `kipitfit.db-wal` if there is one).
+2. With the `KIPITFIT_OIDC_*` settings still there, run it with the email of the person who will be admin. They must have
+   signed in to kipitfit before:
+
+   ```sh
+   docker compose run --rm kipitfit leave-kipitid ana@example.com
+   ```
+
+3. Remove `KIPITFIT_OIDC_ISSUER`, `KIPITFIT_OIDC_CLIENT_ID`, `KIPITFIT_OIDC_CLIENT_SECRET` and `KIPITFIT_LOCAL_LOGIN` from
+   the settings, and start kipitfit. Started with them, it connects to kipitid again: run the command again.
+4. The admin opens the link the command printed, within 24 hours, and chooses a password. Run again, the command gives a
+   new link. The admin pages need a second factor made here: see `KIPITFIT_SECRET_KEY`.
+5. On **Admin → People**, everyone marked *Pending* has no way in yet: *Password link* makes theirs. Someone who had never
+   signed in here types their email with it.
+
+Everyone who signed in at kipitid is signed out and their AI agents disconnected; kipitid's other admins become members,
+and its bans are kipitfit's, for an admin to lift. A command refused or interrupted changes nothing.
+
+To come back, set the same issuer again and restart. Whoever has no password or passkey here signs in at kipitid as
+before; the others are asked to link their account once. Profiles are kipitid's again, and so are friendships: those made
+meanwhile go to kipitid, and one removed meanwhile comes back if kipitid still has it. A ban taken over when leaving
+stays until an admin lifts it here too.
 
 ## Exercise pictures
 
@@ -208,7 +234,7 @@ Clean architecture: dependencies point inward, `domain` has no framework imports
 enforces the layers.
 
 ```
-cmd/kipitfit/              composition root: wire(), the HTTP server, `kipitfit pack import`
+cmd/kipitfit/              composition root: wire(), the HTTP server, `kipitfit pack import`, `kipitfit leave-kipitid`
 internal/
   domain/                  entities, repository and service ports, coded errors, shared rules
   usecase/                 the logic, one Service per area: users, exercises, library, routines, workouts, records

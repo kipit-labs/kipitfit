@@ -116,9 +116,9 @@ func takePerson(ctx context.Context, tx bun.Tx, i accounts.ExternalIdentity) (*u
 }
 
 // LeaveUser deletes the user, which every table with a user column cascades, and makes them again as kipitid's
-// person, with their identity and friendships; an account with no identity is only deleted. One transaction reads
-// the identities and decides, so a link at the same time can't turn a leave into a deletion. ErrConflict for the last
-// admin (keepsAdmin).
+// person, with their identity and friendships; an account with no identity, or only one kept from a kipitid the app
+// left, is only deleted. One transaction reads the identities and decides, so a link at the same time can't turn a
+// leave into a deletion. ErrConflict for the last admin (keepsAdmin).
 func (s *Store) LeaveUser(ctx context.Context, id string) error {
 	return s.db.RunInTx(ctx, nil, func(ctx context.Context, tx bun.Tx) error {
 		var u userRow
@@ -133,7 +133,7 @@ func (s *Store) LeaveUser(ctx context.Context, id string) error {
 			return accounts.ErrConflict
 		}
 		var is []identityRow
-		if err := tx.NewSelect().Model(&is).Where("user_id = ?", id).Scan(ctx); err != nil {
+		if err := tx.NewSelect().Model(&is).Where("user_id = ? AND issuer NOT LIKE ?", id, keptIssuers).Scan(ctx); err != nil {
 			return mapErr(err)
 		}
 		if len(is) == 0 {
@@ -143,7 +143,7 @@ func (s *Store) LeaveUser(ctx context.Context, id string) error {
 		// Those kipitid knows only: with an account made here and never linked, the friendship is the account's.
 		var fs []friendshipRow
 		if err := tx.NewSelect().Model(&fs).Where("? IN (user_a, user_b)", id).
-			Where("EXISTS (SELECT 1 FROM identities AS o WHERE o.user_id = CASE WHEN user_a = ? THEN user_b ELSE user_a END)", id).
+			Where("EXISTS (SELECT 1 FROM identities AS o WHERE o.user_id = CASE WHEN user_a = ? THEN user_b ELSE user_a END AND o.issuer NOT LIKE ?)", id, keptIssuers).
 			Scan(ctx); err != nil {
 			return mapErr(err)
 		}

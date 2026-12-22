@@ -17,7 +17,7 @@ import (
 )
 
 // People is the store as kipitid's client.People: the people of its world, by their subject at issuer. Those who
-// haven't signed in here are users with no email.
+// haven't signed in here are users with no email. It writes nothing once the app left kipitid (synced).
 type People struct {
 	s      *Store
 	issuer string
@@ -48,7 +48,7 @@ func (p People) UpsertUser(ctx context.Context, u client.User) error {
 	} else if !row.Visibility.Valid() {
 		row.Visibility = social.VisibilityPrivate // the strictest
 	}
-	return p.s.db.RunInTx(ctx, nil, func(ctx context.Context, tx bun.Tx) error {
+	return p.s.synced(ctx, func(ctx context.Context, tx bun.Tx) error {
 		var have userRow
 		err := tx.NewSelect().Model(&have).Column("id", "link_owed").Where(of("u.id"), p.issuer, u.Subject).Scan(ctx)
 		if errors.Is(err, sql.ErrNoRows) {
@@ -80,8 +80,10 @@ func of(column string) string {
 // DeleteUser deletes the user as their own account deletion does: every table with a user column cascades. kipitfit
 // keeps no media of users (the bucket holds packs only).
 func (p People) DeleteUser(ctx context.Context, subject string) error {
-	_, err := p.s.db.NewDelete().Model((*userRow)(nil)).Where(of("u.id"), p.issuer, subject).Exec(ctx)
-	return mapErr(err)
+	return p.s.synced(ctx, func(ctx context.Context, tx bun.Tx) error {
+		_, err := tx.NewDelete().Model((*userRow)(nil)).Where(of("u.id"), p.issuer, subject).Exec(ctx)
+		return mapErr(err)
+	})
 }
 
 // RevokeSessions ends the user's sessions from before: with a sid, those signed in from that kipitid session and those
@@ -89,7 +91,7 @@ func (p People) DeleteUser(ctx context.Context, subject string) error {
 // a sign-in held past the sign-out starts a session dated after it. A sign-out everywhere (no sid) also keeps before
 // for the sign-ins kipitid made earlier, still to start one.
 func (p People) RevokeSessions(ctx context.Context, subject, sid string, before time.Time) error {
-	return p.s.db.RunInTx(ctx, nil, func(ctx context.Context, tx bun.Tx) error {
+	return p.s.synced(ctx, func(ctx context.Context, tx bun.Tx) error {
 		if sid == "" {
 			if _, err := tx.NewUpdate().Model((*userRow)(nil)).Set("sessions_revoked_at = ?", stamp(before)).
 				Where(of("u.id"), p.issuer, subject).
@@ -138,5 +140,5 @@ func (p People) Cursor(ctx context.Context) (client.Cursor, error) {
 
 func (p People) SetCursor(ctx context.Context, c client.Cursor) error {
 	b, _ := json.Marshal(c)
-	return p.s.SetSetting(ctx, cursorSetting, string(b))
+	return p.s.synced(ctx, func(ctx context.Context, tx bun.Tx) error { return setSetting(ctx, tx, cursorSetting, string(b)) })
 }
