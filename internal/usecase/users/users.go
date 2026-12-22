@@ -111,7 +111,10 @@ func (s *Service) atKipitid(ctx context.Context, id string) (bool, error) {
 		return false, nil
 	}
 	ids, err := s.users.ListIdentities(ctx, id)
-	return len(ids) > 0, err
+	// One kept from a kipitid the app left links no one.
+	return slices.ContainsFunc(ids, func(i accounts.ExternalIdentity) bool {
+		return !strings.HasPrefix(i.Issuer, accounts.LeftIssuer(""))
+	}), err
 }
 
 // updateSettings saves kipitfit's own settings on a fresh copy of the user: the sync stays the only writer of

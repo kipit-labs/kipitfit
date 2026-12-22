@@ -76,6 +76,10 @@ func (s *Store) Setting(ctx context.Context, key string) (string, error) {
 }
 
 func (s *Store) SetSetting(ctx context.Context, key, value string) error {
-	_, err := s.db.NewInsert().Model(&settingRow{Key: key, Value: value}).On("CONFLICT (key) DO UPDATE").Set("value = EXCLUDED.value").Exec(ctx)
+	return setSetting(ctx, s.db, key, value)
+}
+
+func setSetting(ctx context.Context, db bun.IDB, key, value string) error {
+	_, err := db.NewInsert().Model(&settingRow{Key: key, Value: value}).On("CONFLICT (key) DO UPDATE").Set("value = EXCLUDED.value").Exec(ctx)
 	return mapErr(err)
 }

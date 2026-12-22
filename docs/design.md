@@ -169,7 +169,8 @@ are in `internal/domain`, the logic in `internal/usecase/<area>`, adapters in `i
 `internal/delivery/http`; `cmd/kipitfit` wires them.
 
 ```
-cmd/kipitfit/        main.go: config, open db, wire, serve; pack.go: `kipitfit pack import`
+cmd/kipitfit/        main.go: config, open db, wire, serve; pack.go: `kipitfit pack import`;
+                     leave.go: `kipitfit leave-kipitid`
 internal/
   config/            env → Config (KIPITFIT_*)
   ids/               ULIDs
@@ -237,7 +238,7 @@ seconds. No floats in the database, so 92.5 kg is always 92 500 and conversion t
 | `friendships` | user_a, user_b, requested_by, accepted_at | one row per pair (user_a < user_b), like kipitrek |
 | `kudos`, `comments` | workout_id, user_id, body | |
 | `push_subscriptions` | user_id, name, endpoint (unique), p256dh, auth | one row per browser; dropped when its push service answers 404/410. `users.push_muted` (JSON) lists the kinds turned off |
-| `settings` | key, value | the instance's own values: the VAPID key pair (`webpush`) |
+| `settings` | key, value | the instance's own values: the VAPID key pair (`webpush`), how far kipitid's sync got (`kipitid_cursor`), the kipitid the app left (`kipitid_left`) |
 | `import_mappings` | user_id, name, exercise_id | which exercise a name from another app went to, for the next import; goes with the exercise |
 
 ## HTTP API

@@ -52,21 +52,33 @@ func (s *Store) GetFriendship(ctx context.Context, a, b string) (social.Friendsh
 }
 
 func (s *Store) CreateFriendship(ctx context.Context, f social.Friendship) error {
+	return createFriendship(ctx, s.db, f)
+}
+
+func createFriendship(ctx context.Context, db bun.IDB, f social.Friendship) error {
 	ua, ub := pair(f.RequesterID, f.AddresseeID)
-	_, err := s.db.NewInsert().Model(&friendshipRow{UserA: ua, UserB: ub, RequestedBy: f.RequesterID, CreatedAt: stamp(f.CreatedAt)}).Exec(ctx)
+	_, err := db.NewInsert().Model(&friendshipRow{UserA: ua, UserB: ub, RequestedBy: f.RequesterID, CreatedAt: stamp(f.CreatedAt)}).Exec(ctx)
 	return mapErr(err)
 }
 
 func (s *Store) AcceptFriendship(ctx context.Context, requesterID, addresseeID string, at time.Time) error {
+	return acceptFriendship(ctx, s.db, requesterID, addresseeID, at)
+}
+
+func acceptFriendship(ctx context.Context, db bun.IDB, requesterID, addresseeID string, at time.Time) error {
 	ua, ub := pair(requesterID, addresseeID)
-	res, err := s.db.NewUpdate().Model((*friendshipRow)(nil)).Set("accepted_at = ?", stamp(at)).
+	res, err := db.NewUpdate().Model((*friendshipRow)(nil)).Set("accepted_at = ?", stamp(at)).
 		Where("user_a = ? AND user_b = ? AND requested_by = ? AND accepted_at IS NULL", ua, ub, requesterID).Exec(ctx)
 	return affected(res, err)
 }
 
 func (s *Store) DeleteFriendship(ctx context.Context, a, b string) error {
+	return deleteFriendship(ctx, s.db, a, b)
+}
+
+func deleteFriendship(ctx context.Context, db bun.IDB, a, b string) error {
 	ua, ub := pair(a, b)
-	res, err := s.db.NewDelete().Model((*friendshipRow)(nil)).Where("user_a = ? AND user_b = ?", ua, ub).Exec(ctx)
+	res, err := db.NewDelete().Model((*friendshipRow)(nil)).Where("user_a = ? AND user_b = ?", ua, ub).Exec(ctx)
 	return affected(res, err)
 }
 
