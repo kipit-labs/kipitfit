@@ -73,8 +73,11 @@ func leaveKipitid(ctx context.Context, cfg config.Config, st *sqlite.Store, emai
 		return errors.New("set the KIPITFIT_OIDC_* settings kipitfit runs with: they say which kipitid to leave")
 	}
 	if left == "" {
-		if err := syncedWith(ctx, st, issuer); err != nil {
+		// People of a provider that isn't kipitid would be left with no way in.
+		if cur, err := st.People(issuer).Cursor(ctx); err != nil {
 			return err
+		} else if cur.Epoch == "" {
+			return errors.New("this database never connected to kipitid: nothing to leave")
 		}
 	}
 	opts := accountOptions(cfg, log)
@@ -85,27 +88,11 @@ func leaveKipitid(ctx context.Context, cfg config.Config, st *sqlite.Store, emai
 		return fmt.Errorf("%s has no account here: the admin to be must have signed in to kipitfit before", email)
 	case errors.Is(err, accounts.ErrBannedUser):
 		return fmt.Errorf("%s is banned: name someone else", email)
+	case errors.Is(err, accounts.ErrNotOnKipitid):
+		return fmt.Errorf("this database holds no one of a kipitid at %s: check KIPITFIT_OIDC_ISSUER", issuer)
 	case err != nil:
 		return err
 	}
 	_, err = fmt.Fprintf(out, leftSteps, email, link)
 	return err
-}
-
-// syncedWith is an error unless st holds the people of the kipitid at issuer: leaving under another address would keep
-// no one's identity, and hand the app over all the same.
-func syncedWith(ctx context.Context, st *sqlite.Store, issuer string) error {
-	people := st.People(issuer)
-	cur, err := people.Cursor(ctx)
-	if err != nil {
-		return err
-	}
-	subjects, err := people.Subjects(ctx)
-	if err != nil {
-		return err
-	}
-	if cur.Epoch == "" || len(subjects) == 0 {
-		return fmt.Errorf("this database holds no one of a kipitid at %s: nothing to leave", issuer)
-	}
-	return nil
 }

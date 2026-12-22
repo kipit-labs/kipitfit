@@ -189,7 +189,8 @@ database kipitid's sync wrote, with no issuer or one that isn't kipitid, until i
 **Leaving kipitid.** One command takes kipitfit off kipitid and keeps everyone, with their workouts and friends. It asks
 kipitid nothing, so it works once kipitid is gone.
 
-1. Stop kipitfit and back up its data folder (`kipitfit.db`, and `kipitfit.db-wal` if there is one).
+1. Stop kipitfit and back up its data folder (`kipitfit.db`, and `kipitfit.db-wal` if there is one). One left running
+   lets no one in from kipitid once the command is done, not even a sign-in under way.
 2. With the `KIPITFIT_OIDC_*` settings still there, run it with the email of the person who will be admin. They must have
    signed in to kipitfit before:
 

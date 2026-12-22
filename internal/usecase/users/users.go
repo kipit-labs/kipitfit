@@ -113,7 +113,7 @@ func (s *Service) atKipitid(ctx context.Context, id string) (bool, error) {
 	ids, err := s.users.ListIdentities(ctx, id)
 	// One kept from a kipitid the app left links no one.
 	return slices.ContainsFunc(ids, func(i accounts.ExternalIdentity) bool {
-		return !strings.HasPrefix(i.Issuer, accounts.LeftIssuer(""))
+		return !accounts.IsLeftIssuer(i.Issuer)
 	}), err
 }
 
