@@ -1,17 +1,33 @@
+import { useQuery } from "@tanstack/react-query";
+import { ShieldCheck } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import { Navigate, Outlet } from "react-router";
 import { AdminGate } from "@kipit-labs/accounts";
+import { LinkCard } from "@kipit-labs/kipitidy/link-card";
 
 import { isAdmin } from "@/lib/api";
-import { useMe } from "@/lib/auth";
+import { authQuery, useMe } from "@/lib/auth";
 
 export { Invites as AdminInvites, Members as AdminMembers } from "@kipit-labs/accounts";
 
 /** The admin's pages: people and invites. They need a second factor, passed within the last minutes. */
 export function AdminLayout() {
+  const { t } = useTranslation();
   const me = useMe();
+  const account = useQuery(authQuery).data?.account;
   if (!isAdmin(me)) return <Navigate to="/settings" replace />;
   return (
     <AdminGate>
+      {/* Connected to kipitid, the accounts are its: its admin sits beside its account page. */}
+      {account && (
+        <LinkCard
+          href={new URL("admin", account).href}
+          icon={ShieldCheck}
+          heading={t("admin.atProvider", { provider: new URL(account).host })}
+          description={t("admin.atProviderDescription")}
+          className="mb-6"
+        />
+      )}
       <Outlet />
     </AdminGate>
   );
