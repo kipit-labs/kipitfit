@@ -27,7 +27,7 @@ func TestFriendsAPI(t *testing.T) {
 	}
 	w := do(a, "GET", "/api/social/people/"+me.ID, "", friend, "")
 	if w.Code != http.StatusOK || strings.Contains(w.Body.String(), "@") ||
-		w.Body.String() != `{"user":{"id":"`+me.ID+`","name":"Admin"},"visibility":"friends","relation":"incoming","canView":false}`+"\n" {
+		w.Body.String() != `{"user":{"id":"`+me.ID+`","name":"Admin","joined":true},"visibility":"friends","relation":"incoming","canView":false}`+"\n" {
 		t.Errorf("profile: %d %s", w.Code, w.Body)
 	}
 	if w := do(a, "GET", "/api/social/people/nobody", "", friend, ""); w.Code != http.StatusNotFound {
@@ -50,11 +50,11 @@ func TestFriendsAPI(t *testing.T) {
 		t.Fatalf("accept: %d %s", w.Code, w.Body)
 	}
 	w = do(a, "GET", "/api/social/connections", "", admin, "")
-	if w.Body.String() != `{"friends":[{"id":"`+them.ID+`","name":"Friend"}],"incoming":[],"outgoing":[]}`+"\n" {
+	if w.Body.String() != `{"friends":[{"id":"`+them.ID+`","name":"Friend","joined":true}],"incoming":[],"outgoing":[]}`+"\n" {
 		t.Errorf("friends: %d %s", w.Code, w.Body)
 	}
 	w = do(a, "GET", "/api/workouts/"+id, "", friend, "")
-	if w.Code != http.StatusOK || !strings.Contains(w.Body.String(), `"owner":{"id":"`+me.ID+`","name":"Admin"}`) {
+	if w.Code != http.StatusOK || !strings.Contains(w.Body.String(), `"owner":{"id":"`+me.ID+`","name":"Admin","joined":true}`) {
 		t.Errorf("friend's workout: %d %s", w.Code, w.Body)
 	}
 	if w := do(a, "GET", "/api/users/"+me.ID+"/workouts", "", friend, ""); !strings.Contains(w.Body.String(), `"id":"`+id+`"`) {

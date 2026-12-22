@@ -280,8 +280,6 @@ export const api = {
   scheduleRest: (endsAt: number, endpoint: string) =>
     request<void>("/push/rest", { method: "PUT", keepalive: true, body: JSON.stringify({ endsAt: new Date(endsAt).toISOString(), endpoint }) }),
   cancelRest: () => request<void>("/push/rest", { method: "DELETE", keepalive: true }),
-  /** The ids of my friends and requests not on kipitfit yet: people of kipitid who never signed in here. */
-  notJoined: () => request<string[]>("/people/not-joined"),
   exercises: () => request<ExerciseSummary[]>("/exercises"),
   library: () => request<Library>("/library"),
   exercise: (id: string) => request<Exercise>(`/exercises/${id}`),

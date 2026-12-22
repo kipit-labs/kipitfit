@@ -2,11 +2,13 @@ package sqlite
 
 import (
 	"context"
+	"errors"
 	"slices"
 	"testing"
 	"time"
 
 	"github.com/kipit-labs/kipitid/accounts"
+	"github.com/kipit-labs/kipitid/client"
 
 	"github.com/kipit-labs/kipitid/social"
 	"github.com/kipit-labs/kipitid/social/socialtest"
@@ -19,7 +21,16 @@ import (
 func TestSocialRepo(t *testing.T) {
 	socialtest.Run(t, func(t *testing.T) socialtest.Fixture {
 		s := newStore(t)
-		return socialtest.Fixture{Repo: s, NewPerson: personOf(t, s)}
+		return socialtest.Fixture{Repo: s, NewPerson: personOf(t, s), NewNotJoined: func(name string, v social.Visibility) string {
+			sub := ids.New()
+			p := s.People(idp)
+			err := p.UpsertUser(t.Context(), client.User{Subject: sub, Name: name, Visibility: v})
+			id, errID := p.UserID(t.Context(), sub)
+			if err = errors.Join(err, errID); err != nil {
+				t.Fatal(err)
+			}
+			return id
+		}}
 	})
 }
 

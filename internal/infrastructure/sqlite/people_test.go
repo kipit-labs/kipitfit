@@ -260,26 +260,6 @@ func TestHandOverPerson(t *testing.T) {
 	}
 }
 
-// The people of a user's connections who aren't on kipitfit yet.
-func TestNotJoinedConnections(t *testing.T) {
-	ctx := context.Background()
-	s := newStore(t)
-	p := s.People(idp)
-	ana := personOf(t, s)("Ana", social.VisibilityFriends)
-	bo := personOf(t, s)("Bo", social.VisibilityFriends)
-	_ = p.UpsertUser(ctx, client.User{Subject: "sub-cy", Name: "Cy"})
-	_ = p.UpsertUser(ctx, client.User{Subject: "sub-di", Name: "Di"})
-	cy, _ := p.UserID(ctx, "sub-cy")
-	di, _ := p.UserID(ctx, "sub-di")
-	for _, other := range []string{bo, cy} {
-		_ = s.CreateFriendship(ctx, social.Friendship{RequesterID: other, AddresseeID: ana, CreatedAt: time.Now()})
-	}
-	_ = s.CreateFriendship(ctx, social.Friendship{RequesterID: di, AddresseeID: bo, CreatedAt: time.Now()})
-	if got, err := s.NotJoinedConnections(ctx, ana); err != nil || !slices.Equal(got, []string{cy}) {
-		t.Errorf("ana's = %v, %v", got, err)
-	}
-}
-
 // Linking moves the friendships of the person the sync made onto the account, in the same transaction: where the
 // account has its own with the same person, accepted wins over pending.
 func TestHandOverMovesFriendships(t *testing.T) {

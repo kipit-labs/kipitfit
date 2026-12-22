@@ -88,9 +88,3 @@ func (a *API) user(r *http.Request) domain.User {
 	}
 	return u
 }
-
-// notJoined lists the signed-in user's friends and requests not on kipitfit yet.
-func (a *API) notJoined(w http.ResponseWriter, r *http.Request) {
-	ids, err := a.users.NotJoined(r.Context(), a.user(r))
-	reply(a, w, http.StatusOK, ids, err)
-}

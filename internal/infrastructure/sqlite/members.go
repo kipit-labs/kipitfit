@@ -165,11 +165,3 @@ func (s *Store) LeaveUser(ctx context.Context, id string) error {
 		return nil
 	})
 }
-
-func (s *Store) NotJoinedConnections(ctx context.Context, userID string) ([]string, error) {
-	var out []string
-	err := s.db.NewSelect().TableExpr("friendships AS f").
-		Join("JOIN users AS u ON u.id = CASE WHEN f.user_a = ? THEN f.user_b ELSE f.user_a END", userID).
-		ColumnExpr("u.id").Where("? IN (f.user_a, f.user_b)", userID).Where("u.email IS NULL").OrderExpr("u.id").Scan(ctx, &out)
-	return out, mapErr(err)
-}

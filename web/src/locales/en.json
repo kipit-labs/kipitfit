@@ -443,8 +443,7 @@
     "notAnId": "That isn't a profile link or ID.",
     "ownId": "That's your own profile.",
     "notFound": "No one has this ID.",
-    "noName": "No name",
-    "notJoined": "{{name}} · not on kipitfit yet"
+    "noName": "No name"
   },
   "profile": {
     "workouts": "Workouts",

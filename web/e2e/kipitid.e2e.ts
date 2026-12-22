@@ -35,7 +35,7 @@ test("friends made through kipitid, with someone not on kipitfit yet", async ({ 
   const requests = page.getByRole("list", { name: "Requests" });
   await expect(async () => {
     await page.reload();
-    await expect(requests).toContainText("Cy · not on kipitfit yet", { timeout: 1000 });
+    await expect(requests).toContainText(/Cy.*Not on kipitfit yet/s, { timeout: 1000 });
   }).toPass();
   const link = await page.getByRole("main").getByText(/\/users\/[0-9A-Z]{26}$/).innerText();
 

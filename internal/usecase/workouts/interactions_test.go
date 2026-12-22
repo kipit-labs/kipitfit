@@ -56,7 +56,7 @@ func TestKudosAndComments(t *testing.T) {
 		t.Errorf("long comment: %v", err)
 	}
 	theirs, err := c.social.Comment(ctx, c.friend.ID, item, " Strong! ")
-	if err != nil || theirs.Body != "Strong!" || theirs.Author != c.friend.Person() {
+	if err != nil || theirs.Body != "Strong!" || theirs.Author.ID != c.friend.ID || theirs.Author.Name != c.friend.Name {
 		t.Fatalf("comment = %+v, %v", theirs, err)
 	}
 	mine, _ := c.social.Comment(ctx, c.me.ID, item, "Thanks")

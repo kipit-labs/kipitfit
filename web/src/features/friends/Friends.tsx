@@ -7,7 +7,7 @@ import { PageHeader } from "@kipit-labs/kipitidy/page-header";
 import { PersonRow } from "@kipit-labs/kipitidy/person-row";
 import { Section } from "@kipit-labs/kipitidy/section";
 import { Skeleton } from "@kipit-labs/kipitidy/skeleton";
-import { ConnectionsList, FriendButton, PersonLink, useProfile } from "@kipit-labs/social";
+import { ConnectionsList, FriendButton, PersonLink, useNotJoined, useProfile } from "@kipit-labs/social";
 
 import { ApiError } from "@/lib/api";
 import { useMe } from "@/lib/auth";
@@ -46,6 +46,7 @@ function MyLink() {
 function AddFriend() {
   const { t } = useTranslation();
   const me = useMe();
+  const notJoined = useNotJoined();
   const [input, setInput] = useState("");
   const id = input.match(idPattern)?.[0].toUpperCase();
   const own = id === me.id;
@@ -62,7 +63,7 @@ function AddFriend() {
     result = (
       <div className="flex items-center gap-3">
         <PersonLink person={profile.data.user} className="min-w-0 flex-1 rounded-md">
-          <PersonRow person={{ ...profile.data.user, name: profile.data.user.name || t("friends.noName") }} />
+          <PersonRow person={{ ...profile.data.user, name: profile.data.user.name || t("friends.noName") }} meta={notJoined(profile.data.user)} />
         </PersonLink>
         <FriendButton person={profile.data.user} relation={profile.data.relation} />
       </div>

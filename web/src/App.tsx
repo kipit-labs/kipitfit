@@ -20,7 +20,7 @@ import { Loading } from "@kipit-labs/kipitidy/loading";
 import { SocialProvider } from "@kipit-labs/social";
 
 import { isLanguage, setLanguage } from "@/i18n";
-import { api, socialFetcher } from "@/lib/api";
+import { socialFetcher } from "@/lib/api";
 import { authQuery, movedLink, signedOutPaths } from "@/lib/auth";
 
 import { Layout } from "./features/layout/Layout";
@@ -38,10 +38,7 @@ export function Home() {
 
 /** The shared friends, kudos and comments UI, on kipitfit's routes and session. */
 export function Social({ children }: { children: ReactNode }) {
-  const { t } = useTranslation();
   const viewerId = useQuery(authQuery).data?.user?.id;
-  // Connected to kipitid, people of its world may be friends here before they sign in: they show so.
-  const notJoined = useQuery({ queryKey: ["notJoined"], queryFn: api.notJoined, enabled: !!viewerId }).data;
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const qc = useQueryClient();
@@ -58,14 +55,9 @@ export function Social({ children }: { children: ReactNode }) {
         // The feed and profiles list workouts with their counts; friendships decide which.
         void qc.invalidateQueries({ queryKey: ["feed"] });
         void qc.invalidateQueries({ queryKey: ["users"] });
-        if (change.type === "friend") void qc.invalidateQueries({ queryKey: ["notJoined"] });
         if (change.type !== "friend") void qc.invalidateQueries({ queryKey: ["workouts", change.path.split("/").pop()] });
       }}
       fetcher={socialFetcher}
-      displayName={(person) => {
-        const name = person.name || t("friends.noName");
-        return notJoined?.includes(person.id) ? t("friends.notJoined", { name }) : name;
-      }}
     >
       {children}
     </SocialProvider>

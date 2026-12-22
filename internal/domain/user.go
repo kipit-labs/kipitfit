@@ -86,8 +86,6 @@ type UserRepository interface {
 	// stays, not on kipitfit anymore, with their name, settings kipitid holds, identity and friendships. An account
 	// with no identity is deleted. ErrConflict for the last admin, as DeleteUser.
 	LeaveUser(ctx context.Context, id string) error
-	// NotJoinedConnections are the ids of the user's friends and requests not on kipitfit yet.
-	NotJoinedConnections(ctx context.Context, userID string) ([]string, error)
 }
 
 // AccountRepository is the store whole: the accounts module's Repo and kipitfit's own of the accounts.

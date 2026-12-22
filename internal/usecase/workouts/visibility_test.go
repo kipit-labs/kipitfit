@@ -63,7 +63,7 @@ func TestOthersSeeVisibleWorkouts(t *testing.T) {
 		t.Fatal(err)
 	}
 	// Its records are mine, worked out from my history.
-	if w.Owner == nil || *w.Owner != c.me.Person() || len(w.Records) == 0 {
+	if w.Owner == nil || w.Owner.ID != c.me.ID || w.Owner.Name != c.me.Name || len(w.Records) == 0 {
 		t.Errorf("friend's view = %+v", w)
 	}
 	if w, _ := c.GetWorkout(ctx, c.me, public); w.Owner != nil {
@@ -121,7 +121,7 @@ func TestFeed(t *testing.T) {
 		t.Fatalf("first page: %d workouts, next %q", len(page.Workouts), page.Next)
 	}
 	w := page.Workouts[0]
-	if w.Owner == nil || *w.Owner != c.friend.Person() || len(w.Records) == 0 {
+	if w.Owner == nil || w.Owner.ID != c.friend.ID || w.Owner.Name != c.friend.Name || len(w.Records) == 0 {
 		t.Errorf("newest = %+v", w)
 	}
 	page, _ = c.Feed(ctx, c.me, page.Next)

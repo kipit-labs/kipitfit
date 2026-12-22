@@ -113,7 +113,6 @@ var ownRoutes = map[string]access{
 	"PUT /api/push/rest":                             member,
 	"DELETE /api/push/rest":                          member,
 	"GET /api/social/people/{id}":                    optional,
-	"GET /api/people/not-joined":                     member,
 	"GET /api/users/{id}/workouts":                   optional,
 	"GET /api/stats":                                 member,
 	"GET /api/previous":                              member,

@@ -26,12 +26,3 @@ func TestKipitidFailures(t *testing.T) {
 		}
 	}
 }
-
-// My connections not on kipitfit yet: none without kipitid.
-func TestNotJoinedAPI(t *testing.T) {
-	a := newAPI(t)
-	admin, _ := twoSessions(t, a)
-	if w := do(a, "GET", "/api/people/not-joined", "", admin, ""); w.Code != http.StatusOK || w.Body.String() != "[]\n" {
-		t.Errorf("not joined: %d %s", w.Code, w.Body)
-	}
-}
