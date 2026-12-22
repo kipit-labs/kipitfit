@@ -116,7 +116,7 @@ Environment variables, all optional:
 | `KIPITFIT_S3_BUCKET` | `kipitfit` | Bucket, created beforehand. Keep it private: the app streams from it. |
 | `KIPITFIT_S3_ACCESS_KEY_ID`, `KIPITFIT_S3_SECRET_ACCESS_KEY` | none | Credentials with read and write on the bucket. |
 | `KIPITFIT_S3_REGION` | `us-east-1` | RustFS and MinIO take any; R2 wants `auto`. |
-| `KIPITFIT_SMTP_HOST` | none | The SMTP server email goes through (your provider's relay). Set, invites are emailed and "Forgot password?" mails a one-hour reset link; unset, no email at all. |
+| `KIPITFIT_SMTP_HOST` | none | The SMTP server email goes through (your provider's relay). Set, invites are emailed and "Forgot password?" mails a one-hour reset link, and a new email address takes effect once its link is opened; unset, no email at all. |
 | `KIPITFIT_SMTP_PORT`, `KIPITFIT_SMTP_SECURITY` | `587`, `starttls` | `starttls` (587), `tls` (465) or `none` (a relay on the same network, never with a password). |
 | `KIPITFIT_SMTP_USERNAME`, `KIPITFIT_SMTP_PASSWORD` | none | The sign-in, if the server wants one (PLAIN or LOGIN). |
 | `KIPITFIT_SMTP_FROM` | none | The sender, e.g. `kipitfit <fit@example.com>`; required with a host. |
