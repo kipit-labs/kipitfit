@@ -154,13 +154,15 @@ can't be taken out, deleted or leave (`last_admin`), since kipitid could take it
 kipitid's admins can go while any other admin is left. shortcut: the
 waiting sign-in is kept in memory (the kipitid client module), so a restart forgets it, and fit stays one process
 anyway. An account kipitid made has no password and signs in only there: its password and second factors are
-kipitid's, and deleting it needs a fresh sign-in at kipitid (`reauth_required`).
+kipitid's, and deleting it needs a fresh sign-in at kipitid (`reauth_required`). For whoever signs in at kipitid, an
+admin here can only ban them, sign them out or remove them, from kipitfit alone: password links, recovery links and
+the admin role are refused (`at_provider`), and the People page doesn't offer them.
 
 **Friends and profiles from kipitid.** When the issuer is kipitid (its discovery names `kipitid_changes_endpoint`),
 kipitfit keeps a copy of its world: it pulls kipitid's changes at start, every 5 minutes and when kipitid pokes
 `POST /api/kipitid/poke` (public, it carries nothing: set it as the client's `poke` URL), and the sync is the only
 writer of the friendships. Every person of the world is a user here, with no email until they sign in ("not on
-kipitfit yet" in friends lists and the admin's members). Friend requests, accepts and removals go to kipitid, and
+kipitfit yet" in friends lists). Friend requests, accepts and removals go to kipitid, and
 answer `kipitid_failed` (503) when kipitid doesn't take them. The name, language, unit and visibility of an account
 kipitid made are kipitid's: Settings link to its account page ("Profile and account") instead of the profile form, and the admin pages to its admin,
 and `PATCH /api/me` refuses them (`profile_at_provider`); plates and notifications stay here. The link opens

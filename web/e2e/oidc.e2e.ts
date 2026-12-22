@@ -156,3 +156,23 @@ test("an account kipitid made keeps its passkeys there and leaves kipitfit after
   await page.getByRole("button", { name: "Leave kipitfit for good" }).click();
   await expect(page.getByRole("heading", { name: "Sign in", exact: true })).toBeVisible();
 });
+
+test("an admin bans someone kipitid signs in from kipitfit alone, and leaves their password and role to kipitid", async ({ page, admin }) => {
+  const email = `e2e-${crypto.randomUUID()}@e2e.test`;
+  await page.goto("/login");
+  await signInAtProvider(page, email);
+  await expect(tab(page, "Workout")).toBeVisible();
+
+  await admin.goto("/admin");
+  await admin.getByPlaceholder("Search by name or email").fill(email);
+  await admin.getByRole("button", { name: /^Actions for/ }).click();
+  await expect(admin.getByRole("menuitem")).toHaveText(["Signed-in devices", "Ban from kipitfit", "Remove from kipitfit"]);
+  await admin.getByRole("menuitem", { name: "Ban from kipitfit" }).click();
+  const dialog = admin.getByRole("dialog");
+  await expect(dialog).toContainText(/Their localhost:\d+ account and their other apps stay as they are\./);
+  await dialog.getByLabel("Reason").fill("Spam");
+  await dialog.getByRole("button", { name: "Ban" }).click();
+  await expect(admin.getByText("Reason: Spam").filter({ visible: true })).toBeVisible();
+  await page.reload();
+  await expect(tab(page, "Workout")).toHaveCount(0);
+});
