@@ -90,3 +90,23 @@ test("the admin pages lead to kipitid's for the accounts it holds", async ({ pag
   await expect(page.getByRole("heading", { name: "People", level: 1 })).toBeVisible();
   await expect(page.getByRole("link", { name: /^Manage accounts at localhost:\d+/ })).toHaveAttribute("href", `${kipitid}/admin`);
 });
+
+test("someone banned at kipitid shows as banned, for kipitid alone to lift", async ({ page, guest: bo, request }) => {
+  const email = await signIn(bo, "Bo");
+  await page.goto("/login");
+  await page.getByLabel("Email").fill(`e2e-${crypto.randomUUID()}@e2e.test`);
+  await page.getByLabel("Admin of kipitfit").check();
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(tab(page, "Workout")).toBeVisible();
+  expect((await request.post(`${kipitid}/e2e/ban`, { data: { email } })).status()).toBe(204);
+
+  const row = page.getByRole("row").or(page.getByRole("listitem")).filter({ hasText: email });
+  await expect(async () => {
+    await page.goto("/admin");
+    await page.getByRole("radio", { name: "Banned" }).click();
+    await page.getByPlaceholder("Search by name or email").fill(email);
+    await expect(row).toContainText(/Banned at localhost:\d+/, { timeout: 1000 });
+  }).toPass();
+  await row.getByRole("button", { name: "Actions for Bo" }).click();
+  await expect(page.getByRole("menuitem")).toHaveText(["Signed-in devices", "Ban from kipitfit", "Remove from kipitfit"]);
+});

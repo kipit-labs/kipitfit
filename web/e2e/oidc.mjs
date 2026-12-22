@@ -127,6 +127,12 @@ async function handle(req, res) {
     befriend(from, `sub-${b.to}`);
     return send(res, 204, "text/plain", "");
   }
+  if (kipitid && url.pathname === "/e2e/ban" && req.method === "POST") {
+    const subject = `sub-${JSON.parse(await raw(req)).email}`;
+    people.set(subject, { ...people.get(subject), banned: true });
+    event("user.banned", subject);
+    return send(res, 204, "text/plain", "");
+  }
   if (url.pathname === "/end_session") {
     // As kipitid: only an ID token of the app signs the browser out.
     const hint = url.searchParams.get("id_token_hint") ?? "";
