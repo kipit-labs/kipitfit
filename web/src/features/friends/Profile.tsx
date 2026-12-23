@@ -5,6 +5,7 @@ import { useParams } from "react-router";
 import { Button } from "@kipit-labs/kipitidy/button";
 import { EmptyState } from "@kipit-labs/kipitidy/empty-state";
 import { Loading } from "@kipit-labs/kipitidy/loading";
+import { usePageTitle } from "@kipit-labs/kipitidy/page-title";
 import { StatCard } from "@kipit-labs/kipitidy/stat-card";
 import { ProfileHeader, useProfile } from "@kipit-labs/social";
 
@@ -21,6 +22,7 @@ export function Profile() {
   const { id = "" } = useParams();
   const signedIn = useSignedIn();
   const profile = useProfile(id);
+  usePageTitle(profile.isError ? "" : profile.data?.user.name);
   if (profile.isPending) return <Loading className="py-12" />;
   if (profile.isError)
     return (

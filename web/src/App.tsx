@@ -19,6 +19,7 @@ import {
 } from "@kipit-labs/accounts";
 import { Button } from "@kipit-labs/kipitidy/button";
 import { Loading } from "@kipit-labs/kipitidy/loading";
+import { usePageTitle } from "@kipit-labs/kipitidy/page-title";
 import { SocialProvider } from "@kipit-labs/social";
 
 import { isLanguage, setLanguage } from "@/i18n";
@@ -103,6 +104,8 @@ function Screen() {
   useEffect(() => {
     if (isLanguage(language)) setLanguage(language);
   }, [language]);
+  // Signed in, the layout names the tab; a public page names itself. Else the last page's name goes, at sign-out too.
+  usePageTitle(auth.data?.user || publicPage.test(pathname) ? undefined : "");
 
   if (auth.isPending) return <Loading className="min-h-svh items-center" />;
   if (auth.isError)

@@ -21,6 +21,8 @@ import { toast } from "sonner";
 import { cn } from "cn";
 import { AppShell, type AppShellGroup } from "@kipit-labs/kipitidy/app-shell";
 import { DropdownMenuItem, DropdownMenuSeparator } from "@kipit-labs/kipitidy/dropdown-menu";
+import { usePageFocus } from "@kipit-labs/kipitidy/page-focus";
+import { usePageTitle } from "@kipit-labs/kipitidy/page-title";
 import { useSidebar } from "@kipit-labs/kipitidy/sidebar";
 import { SidebarBrand } from "@kipit-labs/kipitidy/sidebar-brand";
 import { SidebarUser } from "@kipit-labs/kipitidy/sidebar-user";
@@ -74,6 +76,9 @@ const groups = [
   },
 ];
 
+/** A workout, an exercise, a person: their page names the tab itself. */
+const named = /^\/(workouts|exercises|users)\/[^/]+$/;
+
 const under = (path: string, paths: string[]) => paths.some((p) => path === p || path.startsWith(p + "/"));
 
 /**
@@ -123,6 +128,9 @@ export function Layout() {
         ...(i.href === "/friends" && requests > 0 && { badge: requests, badgeLabel: t("friends.requestCount", { count: requests }) }),
       })),
   }));
+  const item = groups.flatMap((g) => g.items).find((i) => under(path, i.paths));
+  usePageTitle(named.test(path) ? undefined : item ? t(item.label) : "");
+  usePageFocus(path);
   const resume = !!live && path !== "/live";
   const panel = !!live && lg && resume;
   const bar = !!live && !lg && (resume || !!live.rest);

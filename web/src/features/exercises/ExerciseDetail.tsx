@@ -9,6 +9,7 @@ import { ConfirmDialog } from "@kipit-labs/kipitidy/confirm-dialog";
 import { EmptyState } from "@kipit-labs/kipitidy/empty-state";
 import { IconTile } from "@kipit-labs/kipitidy/icon-tile";
 import { Loading } from "@kipit-labs/kipitidy/loading";
+import { usePageTitle } from "@kipit-labs/kipitidy/page-title";
 import { Section } from "@kipit-labs/kipitidy/section";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@kipit-labs/kipitidy/tabs";
 
@@ -37,6 +38,7 @@ export function ExerciseDetail() {
     // The list row shows right away; instructions arrive with the full exercise.
     placeholderData: () => qc.getQueryData<ExerciseSummary[]>(exercisesQuery.queryKey)?.find((e) => e.id === id),
   });
+  usePageTitle(ex.isError ? "" : ex.data && exerciseName(ex.data));
   return (
     <>
       <Button variant="ghost" size="sm" className="-ml-2 mb-2" onClick={() => (first ? navigate("/exercises", { replace: true }) : navigate(-1))}>
