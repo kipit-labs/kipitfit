@@ -14,9 +14,9 @@ import {
   UserRound,
   Users,
 } from "lucide-react";
-import { useEffect } from "react";
+import { useEffect, useLayoutEffect } from "react";
 import { useTranslation } from "react-i18next";
-import { Link, Outlet, useLocation, useMatches } from "react-router";
+import { Link, Outlet, useLocation, useMatches, useNavigationType } from "react-router";
 import { toast } from "sonner";
 import { cn } from "cn";
 import { AppShell, type AppShellGroup } from "@kipit-labs/kipitidy/app-shell";
@@ -131,6 +131,12 @@ export function Layout() {
   const item = groups.flatMap((g) => g.items).find((i) => under(path, i.paths));
   usePageTitle(named.test(path) ? undefined : item ? t(item.label) : "");
   usePageFocus(path);
+  // A new page opens at its top; back and forward, the browser restores the position itself.
+  const back = useNavigationType() === "POP";
+  useLayoutEffect(() => {
+    if (!back) scrollTo(0, 0);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- with `back`, a filter used after going back would jump to the top
+  }, [path]);
   const resume = !!live && path !== "/live";
   const panel = !!live && lg && resume;
   const bar = !!live && !lg && (resume || !!live.rest);
