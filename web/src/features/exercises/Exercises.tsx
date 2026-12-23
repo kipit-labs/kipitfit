@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { ChevronRight, Plus, Search, SearchX, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Link, useNavigate, useSearchParams } from "react-router";
+import { Link, useLocation, useNavigate, useSearchParams } from "react-router";
 import { cn } from "cn";
 import { Button } from "@kipit-labs/kipitidy/button";
 import { EmptyState } from "@kipit-labs/kipitidy/empty-state";
@@ -20,6 +20,8 @@ import { ExerciseThumb } from "./ExerciseMedia";
 
 // Rows rendered at a time; more come as the end of the list scrolls into view.
 const page = 40;
+/** How many rows each history entry had shown: back needs as many to return to its scroll position. */
+const counts = new Map<string, number>();
 // Select items can't have an empty value.
 const all = "all";
 
@@ -194,7 +196,9 @@ export function Filter({
 
 /** Renders a long list a page at a time, so the whole library stays smooth on a phone. */
 export function Paged<T>({ items, children }: { items: T[]; children: (item: T) => React.ReactNode }) {
-  const [count, setCount] = useState(page);
+  const { key } = useLocation();
+  const [count, setCount] = useState(counts.get(key) ?? page);
+  useEffect(() => void counts.set(key, count), [key, count]);
   const end = useRef<HTMLLIElement>(null);
   const more = count < items.length;
   useEffect(() => {
