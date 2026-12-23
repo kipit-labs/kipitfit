@@ -103,6 +103,10 @@ read-only with a link to its account page), Notifications, Security, Data and Da
 - Profile visibility: private, friends (the default), public; each workout can override it on finish or edit. A friend
   sees `friends` and `public` workouts, anyone else `public` ones only. A friend's workout opens read-only, its records
   worked out from its owner's history.
+- Connected to kipitid, its visibility holds here too unless the person picks another for kipitfit (kipitid's rule, its
+  `docs/design.md`, "Visibility per app"). `users.visibility` is the one in force, all the queries read. Upgrading,
+  syncing, linking and leaving never show workouts to more people, unless the account follows kipitid:
+  `TestVisibilityNeverWidens` tries every mix.
 - Feed of friends' workouts, kudos, comments.
 - Public link to a workout with an Open Graph card.
 - Blocks (kipitid's rule, its `docs/design.md`): from someone's page, undone there or on the Friends page. Neither sees the
@@ -228,7 +232,7 @@ seconds. No floats in the database, so 92.5 kg is always 92 500 and conversion t
 
 | Table | Key columns | Notes |
 |---|---|---|
-| `users` | email, password_hash, name, unit (kg\|lb), visibility, language, plates (JSON `{barG, platesG}`, NULL for the unit's standard set), push_muted, link_owed, kipitid_banned, sessions_revoked_at, picture (its version at kipitid) | the accounts module's account + kipitfit's settings for units, plates and notifications |
+| `users` | email, password_hash, name, unit (kg\|lb), visibility (in force), kipitid_visibility (the last synced, NULL before), visibility_from (kipitid\|link\|app: whose choice), link_visibility (the sync's person's, until the link is settled), language, plates (JSON `{barG, platesG}`, NULL for the unit's standard set), push_muted, link_owed, kipitid_banned, sessions_revoked_at, picture (its version at kipitid) | the accounts module's account + kipitfit's settings for units, plates and notifications |
 | `user_groups`, `identities`, `sessions`, `invites`, `password_resets`, `signups`, `passkeys`, `recovery_codes`, `usernames`, `audit_events` | as the accounts module's `Repo` needs them (migration 00022) | `github.com/kipit-labs/kipitid/accounts`; its contract test (`accountstest.Run`, `RunKipitid`) runs on the store |
 | `exercises` | owner_id (NULL = library), slug, name, kind, category, equipment, primary_muscles / secondary_muscles / instructions (JSON), force, level, mechanic | library rows upserted by slug on start when the embedded dataset changes (`meta.exercise_library_version`), never deleted; custom rows per user, archived (`archived_at`) instead of deleted while a routine or workout uses them |
 | `routine_folders` | user_id, name, position | |

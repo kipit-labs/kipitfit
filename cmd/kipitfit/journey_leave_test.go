@@ -260,7 +260,8 @@ func TestJourneyLeaveKipitid(t *testing.T) {
 	if got := edited(after["identities"], " issuer=left:", " issuer="); !slices.Equal(got, before["identities"]) {
 		t.Errorf("identities = %v\nwere %v", got, before["identities"])
 	}
-	const ban = `banned_at=\S.*? ban_reason=|kipitid_banned=\d`
+	// And kipitid's picture and visibility, forgotten.
+	const ban = `kipitid_visibility=\S+|banned_at=\S.*? ban_reason=|kipitid_banned=\d`
 	if got, was := edited(after["users"], ban, ""), edited(before["users"], ban, ""); !slices.Equal(got, was) {
 		t.Errorf("users = %v\nwere %v", got, was)
 	}

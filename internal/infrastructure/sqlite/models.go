@@ -25,13 +25,17 @@ type userRow struct {
 	Language        string
 	Unit            domain.Unit
 	Visibility      social.Visibility
-	Plates          *domain.Plates    `bun:"plates,type:json"`
-	PushMuted       []domain.PushKind `bun:"push_muted,type:json"`
-	BannedAt        *time.Time
-	BanReason       string
-	CreatedAt       time.Time
-	TOTPSecret      string `bun:"totp_secret"`
-	LinkOwed        bool   `bun:"link_owed"`
+	// KipitidVisibility, VisibilityFrom and LinkVisibility: migration 26, follow.
+	KipitidVisibility social.Visibility     `bun:",nullzero"`
+	VisibilityFrom    domain.VisibilityFrom `bun:",nullzero,default:'kipitid'"`
+	LinkVisibility    social.Visibility     `bun:",nullzero"`
+	Plates            *domain.Plates        `bun:"plates,type:json"`
+	PushMuted         []domain.PushKind     `bun:"push_muted,type:json"`
+	BannedAt          *time.Time
+	BanReason         string
+	CreatedAt         time.Time
+	TOTPSecret        string `bun:"totp_secret"`
+	LinkOwed          bool   `bun:"link_owed"`
 	// SessionsRevokedAt and KipitidBanned are kipitid's, for the sign-ins it made before them.
 	SessionsRevokedAt *time.Time
 	KipitidBanned     bool
@@ -50,7 +54,8 @@ type groupRow struct {
 
 func newUserRow(u domain.User) userRow {
 	return userRow{ID: u.ID, Email: u.Email, EmailVerifiedAt: tsp(u.EmailVerifiedAt), Name: u.Name, Username: u.Username,
-		PasswordHash: u.PasswordHash, Language: u.Language, Unit: u.Unit, Visibility: u.Visibility, Plates: u.Plates,
+		PasswordHash: u.PasswordHash, Language: u.Language, Unit: u.Unit, Visibility: u.Visibility,
+		KipitidVisibility: u.KipitidVisibility, VisibilityFrom: u.VisibilityFrom, Plates: u.Plates,
 		PushMuted: u.PushMuted, BannedAt: tsp(u.BannedAt), BanReason: u.BanReason, CreatedAt: u.CreatedAt, TOTPSecret: u.TOTPSecret,
 		LinkOwed: u.LinkOwed, SessionsRevokedAt: tsp(u.SessionsRevokedAt), KipitidBanned: u.KipitidBanned, Picture: u.Picture}
 }
@@ -65,7 +70,8 @@ func (r userRow) domain() domain.User {
 		Username: r.Username, PasswordHash: r.PasswordHash, Groups: groups, Language: r.Language, BannedAt: r.BannedAt,
 		BanReason: r.BanReason, CreatedAt: r.CreatedAt, TOTPSecret: r.TOTPSecret, MFA: r.MFA, LastSignInAt: r.LastSignInAt,
 		LinkOwed: r.LinkOwed},
-		Unit: r.Unit, Visibility: r.Visibility, Plates: r.Plates, PushMuted: r.PushMuted, SessionsRevokedAt: r.SessionsRevokedAt,
+		Unit: r.Unit, Visibility: r.Visibility, KipitidVisibility: r.KipitidVisibility, VisibilityFrom: r.VisibilityFrom,
+		Plates: r.Plates, PushMuted: r.PushMuted, SessionsRevokedAt: r.SessionsRevokedAt,
 		KipitidBanned: r.KipitidBanned, Picture: r.Picture}
 }
 

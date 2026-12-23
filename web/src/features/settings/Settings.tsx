@@ -23,7 +23,7 @@ import { LinkCard } from "@kipit-labs/kipitidy/link-card";
 import { PageHeader } from "@kipit-labs/kipitidy/page-header";
 import { Section } from "@kipit-labs/kipitidy/section";
 import { Segmented, SegmentedItem } from "@kipit-labs/kipitidy/segmented";
-import { VisibilityPicker } from "@kipit-labs/social";
+import { AppVisibility, VisibilityPicker } from "@kipit-labs/social";
 
 import { api, isAdmin, type User } from "@/lib/api";
 import { authQuery, useMe } from "@/lib/auth";
@@ -60,8 +60,11 @@ export function Settings() {
         </nav>
         <div className="max-w-2xl min-w-0 space-y-4 md:space-y-8">
           <Group id="profile">
-            {/* kipitid keeps the unit and the visibility too, as it says there. */}
-            <ProfileSection>{!auth?.atKipitid && <Training />}</ProfileSection>
+            {/* kipitid keeps the unit too, as it says there. */}
+            <ProfileSection>
+              {!auth?.atKipitid && <WeightUnit />}
+              <WhoSees />
+            </ProfileSection>
             <InstallCard
               title={t("install.title")}
               description={t("install.description")}
@@ -115,22 +118,43 @@ function Group({ id, children }: { id: (typeof sections)[number]; children: Reac
   );
 }
 
-/** kipitfit's own settings, under the name and language. */
-function Training() {
+/** The unit weights show in, under the name and language. */
+function WeightUnit() {
   const { t } = useTranslation();
   const me = useMe();
   const toastError = useErrorToast();
   const update = useUpdateMe<User>(toastError(t("me.saveFailed")));
   return (
-    <>
-      <Setting label={t("me.unit")}>
-        <Segmented value={me.unit} onValueChange={(v) => update.mutate({ unit: v as User["unit"] })}>
-          <SegmentedItem value="kg">kg</SegmentedItem>
-          <SegmentedItem value="lb">lb</SegmentedItem>
-        </Segmented>
-      </Setting>
-      <VisibilityPicker legend={t("me.visibility")} of="profile" value={me.visibility} onChange={(visibility) => update.mutate({ visibility })} />
-    </>
+    <Setting label={t("me.unit")}>
+      <Segmented value={me.unit} onValueChange={(v) => update.mutate({ unit: v as User["unit"] })}>
+        <SegmentedItem value="kg">kg</SegmentedItem>
+        <SegmentedItem value="lb">lb</SegmentedItem>
+      </Segmented>
+    </Setting>
+  );
+}
+
+/** Who sees the workouts: kipitfit's own choice or, once a sync brought kipitid's, that one. */
+function WhoSees() {
+  const { t } = useTranslation();
+  const me = useMe();
+  const toastError = useErrorToast();
+  // null: the same as kipitid.
+  const update = useUpdateMe<Omit<User, "visibility"> & { visibility: User["visibility"] | null }>(toastError(t("me.saveFailed")));
+  const { atKipitid } = useQuery(authQuery).data ?? {};
+  const save = (visibility: User["visibility"] | null) => update.mutate({ visibility });
+  if (!atKipitid || !me.kipitidVisibility) return <VisibilityPicker legend={t("me.visibility")} of="profile" value={me.visibility} onChange={save} />;
+  return (
+    <fieldset>
+      <legend className="mb-2 text-sm font-medium">{t("me.visibility")}</legend>
+      <AppVisibility
+        value={me.visibility}
+        kipitid={me.kipitidVisibility}
+        own={me.visibilityFrom !== "kipitid"}
+        kept={me.visibilityFrom === "link"}
+        onChange={save}
+      />
+    </fieldset>
   );
 }
 

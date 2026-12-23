@@ -1,6 +1,7 @@
 package sqlite
 
 import (
+	"cmp"
 	"context"
 	"database/sql"
 	"errors"
@@ -12,24 +13,18 @@ import (
 
 // HandOver links i to account i.UserID in place of the person kipitid's sync made for i, who never signed in here, if
 // any: their friendships and blocks move onto the account and their profile, kipitid's, becomes the account's, in this
-// transaction, so no later sync has to bring them back. The account then owes kipitid the link.
+// transaction, so no later sync has to bring them back. The account keeps its own visibility: the person's may be out
+// of date, SettleLink takes it. The account then owes kipitid the link.
 func (s *Store) HandOver(ctx context.Context, i accounts.ExternalIdentity) error {
 	return s.db.RunInTx(ctx, nil, func(ctx context.Context, tx bun.Tx) error {
 		person, err := takePerson(ctx, tx, i)
 		if err != nil {
 			return err
 		}
-		var theirs social.Visibility // not known yet without the person
-		if person != nil {
-			theirs = person.Visibility
-		}
-		if err := keepVisibility(ctx, tx, i.UserID, theirs); err != nil {
-			return err
-		}
-		q := tx.NewUpdate().Model((*userRow)(nil)).Set("link_owed = 1")
+		q := tx.NewUpdate().Model((*userRow)(nil)).Set("link_owed = 1, kipitid_visibility = NULL")
 		if person != nil {
 			q = q.Set("name = ?", person.Name).Set("language = ?", person.Language).Set("unit = ?", person.Unit).
-				Set("visibility = ?", person.Visibility).Set("kipitid_banned = ?", person.KipitidBanned).Set("picture = ?", person.Picture).
+				Set("link_visibility = ?", person.KipitidVisibility).Set("kipitid_banned = ?", person.KipitidBanned).Set("picture = ?", person.Picture).
 				Set("sessions_revoked_at = ?", person.SessionsRevokedAt)
 		}
 		if err := affected(q.Where("id = ?", i.UserID).Exec(ctx)); err != nil {
@@ -46,27 +41,38 @@ func (s *Store) OwedLinks(ctx context.Context) ([]string, error) {
 	return ids, mapErr(err)
 }
 
+// SettleLink also takes the visibility the person had at kipitid when nothing wrote it since: the sync that just ended
+// (kipitid.Linked) brought no change of theirs, so it is current, and none may come for long.
 func (s *Store) SettleLink(ctx context.Context, id string) error {
-	return affected(s.db.NewUpdate().Model((*userRow)(nil)).Set("link_owed = 0").Where("id = ?", id).Exec(ctx))
+	return s.db.RunInTx(ctx, nil, func(ctx context.Context, tx bun.Tx) error {
+		var u userRow
+		if err := tx.NewSelect().Model(&u).Where("id = ?", id).Scan(ctx); err != nil {
+			return mapErr(err)
+		}
+		if u.KipitidVisibility == "" && u.LinkVisibility != "" {
+			if err := follow(ctx, tx, id, u.LinkVisibility); err != nil {
+				return err
+			}
+		}
+		return affected(tx.NewUpdate().Model((*userRow)(nil)).Set("link_owed = 0, link_visibility = NULL").Where("id = ?", id).Exec(ctx))
+	})
 }
 
-// keepVisibility pins the workouts of account id that follow its visibility to it when kipitid's, about to become
-// the account's, is wider, or not known yet ("" theirs): the link shows them to no one new. Otherwise they keep
-// following it, stricter ones included.
-func keepVisibility(ctx context.Context, db bun.IDB, id string, theirs social.Visibility) error {
-	q := db.NewUpdate().Model((*workoutRow)(nil)).Set("visibility = (SELECT visibility FROM users WHERE id = ?)", id).
-		Where("user_id = ? AND visibility IS NULL", id)
-	if theirs != "" {
-		q = q.Where(rank("?")+" > "+rank("(SELECT visibility FROM users WHERE id = ?)"), theirs, id)
-	}
-	_, err := q.Exec(ctx)
+// follow writes v, the visibility kipitid has for user id, by whose choice theirs is (migration 26): nobody's workouts
+// show to more people than before unless they follow kipitid, or asked. The first v after a link that isn't the
+// account's own doesn't start following: the stricter of the two holds.
+func follow(ctx context.Context, tx bun.Tx, id string, v social.Visibility) error {
+	_, err := tx.NewRaw(`UPDATE users SET kipitid_visibility = ?0,
+		visibility_from = CASE WHEN visibility_from = 'kipitid' AND kipitid_visibility IS NULL AND visibility <> ?0
+			THEN 'link' ELSE visibility_from END,
+		visibility = CASE
+			WHEN visibility_from = 'app' THEN visibility
+			WHEN visibility_from = 'kipitid' AND kipitid_visibility IS NOT NULL THEN ?0
+			WHEN 'private' IN (visibility, ?0) THEN 'private'
+			WHEN 'friends' IN (visibility, ?0) THEN 'friends'
+			ELSE 'public' END
+		WHERE id = ?1`, v, id).Exec(ctx)
 	return mapErr(err)
-}
-
-// rank is the SQL of how widely visibility v shows a workout: private, then friends, then public. An unknown value
-// ranks widest, so one from kipitid errs toward keeping; users.visibility's CHECK allows no unknown one.
-func rank(v string) string {
-	return "CASE " + v + " WHEN 'private' THEN 0 WHEN 'friends' THEN 1 ELSE 2 END"
 }
 
 // takePerson moves the friendships and blocks of the person kipitid's sync made for i, if any, onto account i.UserID, deletes the
@@ -158,7 +164,9 @@ func (s *Store) LeaveUser(ctx context.Context, id string) error {
 		if _, err := tx.NewDelete().Model((*userRow)(nil)).Where("id = ?", id).Exec(ctx); err != nil {
 			return mapErr(err)
 		}
-		person := userRow{ID: u.ID, Name: u.Name, Language: u.Language, Unit: u.Unit, Visibility: u.Visibility,
+		// kipitid's again, not the one picked here.
+		visibility := cmp.Or(u.KipitidVisibility, social.VisibilityPrivate)
+		person := userRow{ID: u.ID, Name: u.Name, Language: u.Language, Unit: u.Unit, Visibility: visibility, KipitidVisibility: u.KipitidVisibility,
 			CreatedAt: u.CreatedAt, SessionsRevokedAt: u.SessionsRevokedAt, KipitidBanned: u.KipitidBanned, Picture: u.Picture}
 		if _, err := tx.NewInsert().Model(&person).Exec(ctx); err != nil {
 			return mapErr(err)

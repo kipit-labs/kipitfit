@@ -42,7 +42,7 @@ func (s *Store) LinkOwedIdentity(ctx context.Context, i accounts.ExternalIdentit
 		if linked, err = linkFirst(ctx, tx, i); err != nil {
 			return err
 		}
-		return affected(tx.NewUpdate().Model((*userRow)(nil)).Set("link_owed = 1").Where("id = ?", i.UserID).Exec(ctx))
+		return affected(tx.NewUpdate().Model((*userRow)(nil)).Set("link_owed = 1, kipitid_visibility = NULL").Where("id = ?", i.UserID).Exec(ctx))
 	})
 	return linked, err
 }
@@ -88,8 +88,15 @@ const signsIn = `(EXISTS (SELECT 1 FROM users AS w WHERE w.id = identity.user_id
 // UnlinkIdentity refuses, in the statement itself, to take the account's last way to sign in.
 func (s *Store) UnlinkIdentity(ctx context.Context, userID, id string) (accounts.ExternalIdentity, error) {
 	var r identityRow
-	res, err := s.db.NewDelete().Model(&r).Where("id = ? AND user_id = ?", id, userID).Where(signsIn, keptIssuers).Returning("*").Exec(ctx)
-	if err = affected(res, err); domain.IsKind(err, domain.ErrNotFound) {
+	err := s.db.RunInTx(ctx, nil, func(ctx context.Context, tx bun.Tx) error {
+		res, err := tx.NewDelete().Model(&r).Where("id = ? AND user_id = ?", id, userID).Where(signsIn, keptIssuers).Returning("*").Exec(ctx)
+		if err := affected(res, err); err != nil {
+			return err
+		}
+		_, err = tx.NewUpdate().Model((*userRow)(nil)).Set("kipitid_visibility = NULL, link_visibility = NULL").Where("id = ?", userID).Exec(ctx)
+		return mapErr(err)
+	})
+	if domain.IsKind(err, domain.ErrNotFound) {
 		if n, cerr := s.db.NewSelect().Model((*identityRow)(nil)).Where("id = ? AND user_id = ?", id, userID).Count(ctx); cerr == nil && n > 0 {
 			return accounts.ExternalIdentity{}, domain.ErrConflict
 		}
