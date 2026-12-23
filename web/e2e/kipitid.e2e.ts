@@ -51,10 +51,14 @@ test("friends made through kipitid, with someone not on kipitfit yet", async ({ 
   await bo.reload();
   await expect(bo.getByRole("list", { name: "1 friend" })).toContainText("Ana");
 
-  // Her profile is kipitid's: Settings link to its account page instead of a form, and keep kipitfit's own.
+  // Her profile is kipitid's: Settings show it, link to its account page to change it, and keep kipitfit's own.
   await tab(page, "Settings").click();
-  await expect(page.getByRole("link", { name: /^Profile and account/ })).toHaveAttribute("href", `${kipitid}/account?from=kipitfit`);
-  await expect(page.getByLabel("Name")).toHaveCount(0);
+  const profile = page.getByRole("region", { name: "Profile", exact: true });
+  await expect(profile.getByRole("group", { name: "Name" })).toContainText("Ana");
+  await expect(profile.getByText(/^localhost:\d+ keeps your name, language, weight unit and visibility, for all your apps: change them there\.$/)).toBeVisible();
+  await expect(profile.getByRole("link", { name: /^Open your localhost/ })).toHaveAttribute("href", `${kipitid}/account?from=kipitfit`);
+  await expect(profile.getByRole("textbox")).toHaveCount(0);
+  await expect(page.getByText(/Your name, language and friends stay there too/)).toBeVisible();
   await expect(page.getByRole("radio", { name: "lb" })).toHaveCount(0);
   const kudos = page.getByRole("switch", { name: "Kudos on my workouts" });
   await kudos.click();

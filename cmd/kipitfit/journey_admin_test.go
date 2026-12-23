@@ -5,6 +5,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/kipit-labs/kipitfit/internal/config"
 	"github.com/kipit-labs/kipitfit/internal/domain"
 	"github.com/kipit-labs/kipitfit/internal/ids"
 )
@@ -36,6 +37,25 @@ func TestJourneyMakeAdmin(t *testing.T) {
 	if len(members) != 3 {
 		t.Errorf("members = %+v", members)
 	}
+}
+
+// With KIPITFIT_ADMIN_MFA=false an admin goes on without a second factor; once they add one it is asked for.
+func TestJourneyAdminMFAOptional(t *testing.T) {
+	app := newTestAppWith(t, nil, func(c *config.Config) { c.AdminMFAOptional = true })
+	admin := app.client(t)
+	want(t, "setup", admin.do("POST", "/api/auth/setup",
+		map[string]string{"setupToken": setupToken, "email": "admin@kipitfit.test", "name": "Admin", "password": password}, nil), http.StatusCreated)
+	want(t, "no second factor", admin.do("GET", "/api/admin/users", nil, nil), http.StatusOK)
+	bo := app.join(t, admin, "bo@kipitfit.test", "Bo")
+	want(t, "a member", bo.do("GET", "/api/admin/audit", nil, nil), http.StatusForbidden, "admin_only")
+	recovery := secondFactor(t, admin)
+	want(t, "just passed it", admin.do("GET", "/api/admin/audit", nil, nil), http.StatusOK)
+
+	again := app.client(t)
+	want(t, "password alone", again.do("POST", "/api/auth/login", map[string]string{"email": "admin@kipitfit.test", "password": password}, nil), http.StatusAccepted)
+	want(t, "not signed in yet", again.do("GET", "/api/admin/users", nil, nil), http.StatusUnauthorized)
+	want(t, "the second factor", again.do("POST", "/api/auth/mfa", map[string]string{"code": recovery}, nil), http.StatusOK)
+	want(t, "then admin", again.do("GET", "/api/admin/users", nil, nil), http.StatusOK)
 }
 
 // Bo leaves: his account and everything of his go, his kudos and comment on Ana's workout too, and his email can be

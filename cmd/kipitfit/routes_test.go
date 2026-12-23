@@ -14,7 +14,7 @@ import (
 
 	"github.com/kipit-labs/kipitfit/internal/config"
 	"github.com/kipit-labs/kipitfit/internal/domain"
-	"github.com/kipit-labs/kipitfit/internal/infrastructure/smtp/smtptest"
+	"github.com/kipit-labs/kipitid/accounts/smtp/smtptest"
 )
 
 type access int

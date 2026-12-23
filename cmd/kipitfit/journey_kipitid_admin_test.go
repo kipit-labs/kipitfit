@@ -5,6 +5,8 @@ import (
 	"testing"
 
 	"github.com/kipit-labs/kipitid/client/clienttest"
+
+	"github.com/kipit-labs/kipitfit/internal/config"
 )
 
 // The only admin, kipitid's and connected, can't leave kipitfit: kipitid could make no one else admin, and the admin
@@ -29,4 +31,22 @@ func TestJourneyKipitidLastAdminLeaves(t *testing.T) {
 		t.Error("kipitid's account is gone")
 	}
 	want(t, "admin again, back from kipitid", asAdmin("sub-ana").do("GET", "/api/admin/users", nil, nil), http.StatusOK)
+}
+
+// An admin of kipitid's whose sign-in there passed no second factor is one here with KIPITFIT_ADMIN_MFA=false only; a
+// member stays one either way.
+func TestJourneyKipitidAdminMFA(t *testing.T) {
+	for _, optional := range []bool{false, true} {
+		k := clienttest.NewKipitid(t, "kipitfit", oidcSecret)
+		oidc := withOIDC(k.Provider, true)
+		w := connectTo(t, k, newTestAppWith(t, nil, func(c *config.Config) { oidc(c); c.AdminMFAOptional = optional }))
+		w.person("sub-ana", "Ana")
+		ana := w.signInFrom(&clienttest.User{Subject: "sub-ana", Groups: []string{"kipitfit:admin"}, AMR: []string{"pwd"}})
+		if r := ana.do("GET", "/api/admin/users", nil, nil); optional {
+			want(t, "optional", r, http.StatusOK)
+		} else {
+			want(t, "required", r, http.StatusForbidden, "provider_mfa_required")
+		}
+		want(t, "a member", w.signIn("sub-bo", "Bo").do("GET", "/api/admin/users", nil, nil), http.StatusForbidden, "admin_only")
+	}
 }

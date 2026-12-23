@@ -7,9 +7,9 @@ Design doc: `docs/design.md` — read before architectural changes. Roadmap in "
 - Clean architecture, dependencies point inward: `internal/domain` (entities, ports, coded errors, rules several use
   cases share) has no framework imports; `internal/usecase/<area>` holds the logic, one `Service` per area (users,
   exercises, library, routines, workouts, records, measurements, imports, exports; the friend, visibility, kudos and comment rules come from the `github.com/kipit-labs/kipitid/social` module, the
-  accounts (sign-in, sessions, passkeys, second factors, invites, members, audit) from `github.com/kipit-labs/kipitid/accounts`,
+  accounts (sign-in, sessions, passkeys, second factors, invites, members, audit; its passkeys, SMTP and key sealing too) from `github.com/kipit-labs/kipitid/accounts`,
   mounted with `accountshttp`; `usecase/users` holds only kipitfit's own profile rules); `internal/infrastructure` the adapters
-  (SQLite, the S3 media bucket, bcrypt and the TOTP key sealing, the built-in exercise dataset, pack readers, the Hevy/Strong CSV reader and writer); `internal/delivery/http` the handlers; `internal/delivery/mcp` the AI agents' tools at `/mcp`: the signed-in
+  (SQLite, the S3 media bucket, the built-in exercise dataset, pack readers, the Hevy/Strong CSV reader and writer); `internal/delivery/http` the handlers; `internal/delivery/mcp` the AI agents' tools at `/mcp`: the signed-in
   person's own data only, no deletes, no account or admin tools. Wiring only in
   `cmd/kipitfit/main.go` (`wire()`). Handlers never touch SQL. depguard in `.golangci.yml` enforces it: never
   `//nolint` it, fix the dependency.
@@ -36,7 +36,7 @@ Design doc: `docs/design.md` — read before architectural changes. Roadmap in "
   `features/live`); `web/src/lib` holds what several features share (API client, units, records, i18n helpers).
 - Mobile-first PWA (phone at the gym, 390×844 first), no native wrapper. Theme via kipitidy's `theme.css`; the only
   override is the teal `--primary` (kipitfit's kipit-labs colour) in `web/src/index.css`.
-- Account pages (sign-in, sign-up, account, sessions, passkeys, second factors, members, invites) come from
+- Account pages (sign-in, sign-up, account, sessions, passkeys, second factors, members, invites, audit log) come from
   `@kipit-labs/accounts`; kipitfit adds its own settings around them. Don't rebuild one in `web/src`: change the
   package in the kipitid repo.
 - Sign-up is invite-only unless the hoster sets `KIPITFIT_REGISTRATION_ENABLED` (the kipitrek flow): an admin creates
@@ -53,7 +53,7 @@ The tests are the safety net that lets agents change code: a change is done when
 | Layer | Where | Covers |
 |---|---|---|
 | Unit | `internal/usecase/*/*_test.go`, fakes in `fakes_test.go`; `internal/domain` | business rules, edge cases |
-| Adapter integration | `internal/infrastructure/sqlite/*_test.go` (real SQLite), `infrastructure/pack`, `exercisedb`, `security` | SQL, files, packs, hashing |
+| Adapter integration | `internal/infrastructure/sqlite/*_test.go` (real SQLite), `infrastructure/pack`, `exercisedb` | SQL, files, packs |
 | HTTP contract | `internal/delivery/http/*_test.go` (on the real SQLite store), `cmd/kipitfit/routes_test.go` (`routeAccess`) | status and error codes, cookies, who may call each route |
 | API end to end | `cmd/kipitfit/journey*_test.go`: the real `wire()` over HTTP on SQLite, media in memory | user journeys across every layer |
 | UI end to end | `web/e2e/*.e2e.ts` (Playwright): the real binary on a fresh database, WebKit at iPhone size and desktop Chromium | user journeys in a browser, phone layout, uncaught page errors |

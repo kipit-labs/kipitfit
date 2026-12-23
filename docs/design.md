@@ -39,8 +39,8 @@ History is a table sorted by any column; the feed has your week and your friends
 across; the routine editor keeps name, folder and notes in a sticky column beside the exercises; Body has its chart
 and a history table beside the form; Tools are a grid. On a keyboard, Enter on a set's last field ticks it and moves
 to the next row. Sheets are bottom sheets on phones, dialogs
-(or a side panel for the exercise picker) from `md`. Settings (once "Me") has Profile (connected to kipitid, a
-link to its account page instead of the form), Notifications, Security, Data and Danger; Admin (invites, members) is its own page, for admins.
+(or a side panel for the exercise picker) from `md`. Settings (once "Me") has Profile (connected to kipitid,
+read-only with a link to its account page), Notifications, Security, Data and Danger; Admin (members, invites, the audit log) is its own page, for admins.
 
 - **Feed** — friends' finished workouts, newest first, paged like kipitrek's feed: title, time, volume, records, the
   first exercises with their set count, kudos and comments under each.
@@ -108,8 +108,8 @@ link to its account page instead of the form), Notifications, Security, Data and
 
 ### Account and data
 - The shared accounts module of kipitid and its pages (`@kipit-labs/accounts`): email + password, passkeys,
-  authenticator apps and recovery codes, sessions list, members and bans, the audit log; admin pages need a second
-  factor.
+  authenticator apps and recovery codes, sessions list, members and bans, the audit log (kept a year); admin pages need
+  a second factor, unless the hoster turns that off (`KIPITFIT_ADMIN_MFA=false`).
 - Invite-only by default: the first account is admin (it needs the setup token), then admins invite by link (emailed
   when SMTP is set, else copied). `KIPITFIT_REGISTRATION_ENABLED=true` opens a sign-up page to anyone, as kipitrek's
   `REGISTRATION_ENABLED`; with no mail yet the account signs in at once.
@@ -182,7 +182,6 @@ internal/
     exercisedb/      embedded seed JSON + loader
     media/           S3 bucket for pack pictures
     pack/            exercise pack readers (repdb-free)
-    security/        bcrypt password hashing
     importer/        Hevy / Strong CSV parsers, Hevy CSV writer
     mail/            verification + invite emails            (later)
     webpush/         Web Push sender (RFC 8291 + VAPID, stdlib)

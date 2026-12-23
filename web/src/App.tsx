@@ -84,7 +84,7 @@ export function App() {
       providers={false}
       usernames={false}
       // Not "/", the server's home page for the signed out: reloading would leave the sign-in.
-      paths={{ signIn: "/login" }}
+      paths={{ signIn: "/login", audit: (email) => `/admin/audit?${new URLSearchParams(email ? { email } : {})}` }}
       agentScopes={{ read: t("agents.read"), write: t("agents.write") }}
       onLanguage={onLanguage}
     >

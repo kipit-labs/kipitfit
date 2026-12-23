@@ -19,7 +19,7 @@ import { ExerciseDetail } from "./features/exercises/ExerciseDetail";
 import { Exercises } from "./features/exercises/Exercises";
 import { History } from "./features/history/History";
 import { WorkoutDetail } from "./features/history/WorkoutDetail";
-import { AdminInvites, AdminLayout, AdminMembers } from "./features/admin/Admin";
+import { AdminAudit, AdminInvites, AdminLayout, AdminMembers } from "./features/admin/Admin";
 import { Settings } from "./features/settings/Settings";
 import { Friends } from "./features/friends/Friends";
 import { Profile } from "./features/friends/Profile";
@@ -98,6 +98,7 @@ const router = createBrowserRouter([
         children: [
           { index: true, element: <AdminMembers />, handle: wide },
           { path: "invites", element: <AdminInvites />, handle: form },
+          { path: "audit", element: <AdminAudit />, handle: wide },
         ],
       },
       // Settings and admin were one Me page.

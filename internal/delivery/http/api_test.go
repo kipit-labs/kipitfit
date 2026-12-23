@@ -28,8 +28,6 @@ import (
 	"github.com/kipit-labs/kipitfit/internal/infrastructure/importer"
 	"github.com/kipit-labs/kipitfit/internal/infrastructure/media"
 	"github.com/kipit-labs/kipitfit/internal/infrastructure/ogimage"
-	"github.com/kipit-labs/kipitfit/internal/infrastructure/passkeys"
-	"github.com/kipit-labs/kipitfit/internal/infrastructure/security"
 	"github.com/kipit-labs/kipitfit/internal/infrastructure/sqlite"
 	"github.com/kipit-labs/kipitfit/internal/usecase/exercises"
 	"github.com/kipit-labs/kipitfit/internal/usecase/exports"
@@ -41,6 +39,8 @@ import (
 	"github.com/kipit-labs/kipitfit/internal/usecase/routines"
 	"github.com/kipit-labs/kipitfit/internal/usecase/users"
 	"github.com/kipit-labs/kipitfit/internal/usecase/workouts"
+	"github.com/kipit-labs/kipitid/accounts/passkeys"
+	"github.com/kipit-labs/kipitid/accounts/security"
 )
 
 func newAPI(t *testing.T) *API {
@@ -80,7 +80,7 @@ func newAPIWith(t *testing.T, set func(*config.Config)) (*API, *media.Memory) {
 	set(&cfg)
 	log := slog.New(slog.NewTextHandler(io.Discard, nil))
 	m := media.NewMemory()
-	pk, err := passkeys.New(cfg.AppURL)
+	pk, err := passkeys.New(cfg.AppURL, "kipitfit")
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -110,6 +110,8 @@ Environment variables, all optional:
 | `KIPITFIT_REGISTRATION_ENABLED` | `false` | `true` lets anyone create an account once the admin exists; invites work either way. With email on, a sign-up confirms its address by a link first. |
 | `KIPITFIT_SETUP_TOKEN` | random | Token required to create the first admin, instead of the one printed in the logs. |
 | `KIPITFIT_SECRET_KEY` | none | Needed by admins: any long random string, sealing the authenticator apps' keys in the database. Admin pages need a second factor; without this key only a passkey can be one, and passkeys need `KIPITFIT_APP_URL` at a host name (HTTPS or localhost). With neither, kipitfit logs an error at start and no admin can open the admin pages. Keep it: changing it breaks the authenticator apps turned on. |
+| `KIPITFIT_ADMIN_MFA` | `true` | `false` lets admins without a second factor use the admin pages; admins with one still pass it. Logged at start. Weaker: the password of an admin without one is then all an attacker needs. Signing in with kipitid, `KIPITID_ADMIN_MFA` there says whether an admin without one is an admin here at all, so the stricter of the two holds. |
+| `KIPITFIT_AUDIT_RETENTION_DAYS` | `365` | How many days the audit log is kept. Older events are deleted for good, once a day, but each account's last sign-in. `0` keeps it for ever. |
 | `KIPITFIT_REAL_IP_HEADER` | none | Header a reverse proxy puts the client IP in (`CF-Connecting-IP`, `X-Forwarded-For`). Needs `KIPITFIT_TRUSTED_PROXIES`. |
 | `KIPITFIT_TRUSTED_PROXIES` | none | Comma-separated CIDRs or IPs allowed to set that header, e.g. the cluster's pod network. |
 | `KIPITFIT_S3_ENDPOINT` | none | S3-compatible endpoint for exercise pictures, e.g. `http://rustfs:9000`. Without it, media is off: equipment icons. |
@@ -136,7 +138,9 @@ picture, `web/public/og.png`, is a 1200×630 screenshot of the English page: tak
 signed in, members, bans and the audit log are the shared accounts module of kipitid
 (`github.com/kipit-labs/kipitid/accounts`, its routes `accountshttp`) and its pages (`@kipit-labs/accounts`), as in
 every kipit app; kipitfit adds its own profile fields (unit, visibility, plates, notifications). Admin pages need a
-second factor from the last 15 minutes: an authenticator app (needs `KIPITFIT_SECRET_KEY`) or a passkey. Over HTTPS
+second factor from the last 15 minutes: an authenticator app (needs `KIPITFIT_SECRET_KEY`) or a passkey;
+`KIPITFIT_ADMIN_MFA=false` lets in the admins who have none. **Admin → People → Audit log** lists the sign-ins, failures
+and admin actions of the last year, to filter; `KIPITFIT_AUDIT_RETENTION_DAYS` keeps them longer, or less. Over HTTPS
 the cookies are `__Host-` ones (`__Host-kipitfit_session`).
 
 **Signing in with kipitid.** The first sign-in makes the account and links it to the provider's issuer and subject
@@ -164,7 +168,7 @@ kipitfit keeps a copy of its world: it pulls kipitid's changes at start, every 5
 writer of the friendships. Every person of the world is a user here, with no email until they sign in ("not on
 kipitfit yet" in friends lists). Friend requests, accepts and removals go to kipitid, and
 answer `kipitid_failed` (503) when kipitid doesn't take them. The name, language, unit and visibility of an account
-kipitid made are kipitid's: Settings link to its account page ("Profile and account") instead of the profile form, and the admin pages to its admin,
+kipitid made are kipitid's: Settings show the name and language and link to its account page to change them, and the admin pages link to its admin,
 and `PATCH /api/me` refuses them (`profile_at_provider`); plates and notifications stay here. The link opens
 `<issuer>/account?from=<client ID>`, so kipitid's page links back to kipitfit. A ban or a sign-out everywhere at
 kipitid ends the sessions here, and a sign-in kipitid made before it (one waiting to link, say) starts none
@@ -246,7 +250,6 @@ internal/
     media/                 S3-compatible bucket for pack pictures (minio-go), and an in-memory one for tests
     exercisedb/            the built-in exercise library (free-exercise-db, embedded)
     pack/                  readers for vendor exercise packs (RepDB)
-    security/              bcrypt password hashing, the sealing of authenticator apps' keys
   delivery/mcp/            the tools AI agents call, over the use cases
   delivery/http/           handlers, the accounts module's routes (accountshttp), security headers
   config/                  KIPITFIT_* settings
