@@ -8,6 +8,7 @@ import { ConfirmDialog } from "@kipit-labs/kipitidy/confirm-dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@kipit-labs/kipitidy/dropdown-menu";
 import { EmptyState } from "@kipit-labs/kipitidy/empty-state";
 import { Loading } from "@kipit-labs/kipitidy/loading";
+import { usePageTitle } from "@kipit-labs/kipitidy/page-title";
 import { Section } from "@kipit-labs/kipitidy/section";
 import { CommentsPanel, KudosButton } from "@kipit-labs/social";
 
@@ -36,6 +37,7 @@ export function WorkoutDetail() {
   const navigate = useNavigate();
   const [begin, startDialog] = useStartWorkout();
   const w = useQuery({ queryKey: ["workouts", id], queryFn: () => api.workout(id) });
+  usePageTitle(w.isError ? "" : w.data?.title);
   const remove = useMutation({
     meta: { error: t("history.deleteFailed") },
     mutationFn: () => api.deleteWorkout(id),
