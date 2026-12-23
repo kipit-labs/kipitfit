@@ -2,6 +2,7 @@ package users
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"slices"
 	"strings"
@@ -58,6 +59,16 @@ func (f *fakeUsers) UpdateSettings(_ context.Context, u domain.User) error {
 	return nil
 }
 
+func (f *fakeUsers) ChooseVisibility(_ context.Context, id string, v *social.Visibility) error {
+	u := f.users[id]
+	if v == nil {
+		return domain.ErrNotFound // no sync yet
+	}
+	u.Visibility, u.VisibilityFrom = *v, domain.FromApp
+	f.users[id] = u
+	return nil
+}
+
 func (f *fakeUsers) ListIdentities(_ context.Context, id string) ([]accounts.ExternalIdentity, error) {
 	if f.identities[id] {
 		return []accounts.ExternalIdentity{{UserID: id, Subject: "sub-" + id}}, f.err
@@ -87,14 +98,15 @@ func TestUpdateMe(t *testing.T) {
 	me := users.users["ana"]
 	bad, long := "de", strings.Repeat("a", accounts.MaxName+1)
 	unit, everyone := domain.Unit("st"), social.Visibility("everyone")
-	for name, p := range map[string]Profile{"language": {Language: &bad}, "unit": {Unit: &unit}, "visibility": {Visibility: &everyone},
-		"name": {Name: &long}} {
+	for name, p := range map[string]Profile{"language": {Language: &bad}, "unit": {Unit: &unit}, "visibility": {Visibility: Choice{true, &everyone}},
+		"no kipitid to follow": {Visibility: Choice{Set: true}},
+		"name":                 {Name: &long}} {
 		if _, err := c.UpdateMe(ctx, me, p); !domain.IsKind(err, domain.ErrInvalid) {
 			t.Errorf("%s: err = %v", name, err)
 		}
 	}
 	fr, lb, public, name := "fr", domain.UnitLb, social.VisibilityPublic, "  Ana B "
-	u, err := c.UpdateMe(ctx, me, Profile{Name: &name, Language: &fr, Unit: &lb, Visibility: &public})
+	u, err := c.UpdateMe(ctx, me, Profile{Name: &name, Language: &fr, Unit: &lb, Visibility: Choice{true, &public}})
 	if err != nil || u.Language != "fr" || u.Unit != lb || u.Visibility != public || u.Name != "Ana B" || users.users["ana"].Name != "Ana B" {
 		t.Fatalf("UpdateMe = %+v, %v", u, err)
 	}
@@ -133,7 +145,7 @@ func TestUpdateMeAtKipitid(t *testing.T) {
 	name, lang, unit, vis := "Ana B", "fr", domain.UnitLb, social.VisibilityPublic
 	plates := domain.Plates{BarG: 20000, PlatesG: []int{10000, 20000}}
 	for field, p := range map[string]Profile{
-		"name": {Name: &name, Plates: &plates}, "language": {Language: &lang}, "unit": {Unit: &unit}, "visibility": {Visibility: &vis},
+		"name": {Name: &name, Plates: &plates}, "language": {Language: &lang}, "unit": {Unit: &unit, Visibility: Choice{true, &vis}},
 	} {
 		if _, err := c.UpdateMe(ctx, me, p); !errors.Is(err, ErrProfileAtProvider) {
 			t.Errorf("%s = %v", field, err)
@@ -152,6 +164,20 @@ func TestUpdateMeAtKipitid(t *testing.T) {
 		t.Errorf("plates = %+v, %v; saved %+v", got, err, saved)
 	}
 	users.readHook = nil
+	// Who sees the workouts is chosen here, or kipitid's once a sync brought it.
+	for body, want := range map[string]error{`{"visibility":"public"}`: nil, `{"visibility":null}`: domain.ErrVisibility,
+		`{"visibility":"everyone"}`: domain.ErrVisibility, `{"unit":"lb","visibility":"private"}`: ErrProfileAtProvider} {
+		var p Profile
+		if err := json.Unmarshal([]byte(body), &p); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := c.UpdateMe(ctx, me, p); !errors.Is(err, want) {
+			t.Errorf("%s: %v", body, err)
+		}
+	}
+	if saved := users.users["ana"]; saved.Visibility != vis || saved.VisibilityFrom != domain.FromApp || saved.Name != "Ana from trek" {
+		t.Errorf("chosen: %+v", saved)
+	}
 	if _, err := c.UpdateMe(ctx, users.users["lo"], Profile{Name: &name}); err != nil || users.users["lo"].Name != "Ana B" {
 		t.Errorf("local = %v, %+v", err, users.users["lo"])
 	}

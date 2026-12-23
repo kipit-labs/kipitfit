@@ -168,7 +168,7 @@ kipitfit keeps a copy of its world: it pulls kipitid's changes at start, every 5
 `POST /api/kipitid/poke` (public, it carries nothing: set it as the client's `poke` URL), and the sync is the only
 writer of the friendships and blocks. Every person of the world is a user here, with no email until they sign in ("not on
 kipitfit yet" in friends lists). Friend requests, accepts, removals and blocks go to kipitid (0.10.0 or later), and
-answer `kipitid_failed` (503) when kipitid doesn't take them. The name, language, unit and visibility of an account
+answer `kipitid_failed` (503) when kipitid doesn't take them. The name, language and unit of an account
 kipitid made are kipitid's: Settings show the name and language and link to its account page to change them, and the admin pages link to its admin,
 and `PATCH /api/me` refuses them (`profile_at_provider`); plates and notifications stay here. People's pictures are kipitid's too: kipitfit shows them, fetched from kipitid for signed-in people only, and the
 avatar drawn from their id to everyone else, or without kipitid. The link opens
@@ -180,9 +180,7 @@ only the sessions signed in from it (`sessions.sid`, the ID token's `sid`) and t
 were made here or signed in at kipitid; the sign-ins from the person's other kipitid sessions still start sessions. A deletion
 there deletes the user here. On its first sync kipitfit pushes the friendships and blocks between accounts already
 linked; linking an account later pushes its own (the person the sync had made for it gives way, their
-friendships and blocks moving onto the account). A linked account's profile is kipitid's from then on. When kipitid's visibility
-is wider than the account's (or not known yet at the link), the workouts that followed the account's keep it, so the
-link shows them to no one new; same or narrower, they keep following the profile. Linking at another provider leaves
+friendships and blocks moving onto the account). A linked account's profile is kipitid's from then on. Linking at another provider leaves
 the profile here. An account the provider made while it wasn't kipitid is settled the same way once it is. A link kipitid doesn't take holds but signs no one in
 (`kipitid_failed`): the next sign-in at kipitid finishes it first.
 Friend requests and accepts push to the browsers from the sync, wherever they were made (another app's too), unless
@@ -193,6 +191,12 @@ yours here goes, but you stay a person of the world with your friendships and bl
 kipitfit can't reach the issuer at start to tell whether it is kipitid (kipitid deployed alongside, its certificate
 not ready yet), it waits for it, logging each wait, and doesn't start if it still can't after 2 minutes; nor does a
 database kipitid's sync wrote, with no issuer or one that isn't kipitid, until it leaves kipitid.
+
+**Who sees the workouts, connected to kipitid.** What the person set at kipitid, for every app, unless Settings here say
+otherwise: "Same as kipitid", or a choice of kipitfit's own, which kipitid isn't told and never changes. An account
+that is linked keeps showing its workouts as before: when kipitid's visibility isn't the same, the stricter of the two
+holds, then and at each later change there, until the person picks one here or "Same as kipitid". A workout's own
+visibility comes before all of these.
 
 **Leaving kipitid.** One command takes kipitfit off kipitid and keeps everyone, with their workouts and friends. It asks
 kipitid nothing, so it works once kipitid is gone.
@@ -278,7 +282,7 @@ summary, `card.png`, URLs from `KIPITFIT_APP_URL`), so chat apps show a preview.
 | POST | `/api/auth/logout` | none | Ends the session: `204`, or `200` `{redirect}` for a session signed in at the provider, where the page sends the browser to sign out there too. |
 | GET | `/api/auth/oidc/start` | none | `?next=/page`: sends the browser to the provider to sign in; `&prompt=login` asks it to check who it is again. |
 | GET | `/api/auth/oidc/callback` | the provider's code | Signs in or makes the account, then lands on `next`; the email of an account made here lands on `/link-account`; a failure lands on `/?external_error=<code>`. A refused or expired sign-in counts against the network (an IPv6 /64 as one) like a failed password sign-in (then `too_many_attempts`): each code fit redeems counts at the provider against fit's own address. |
-| PATCH | `/api/me` | session | `{name?, language?, unit?, visibility?, plates?, pushMuted?}` (`plates` `{barG, platesG}`: the bar and plate sizes you own, `plates_invalid` outside a 0–100 kg bar and 1–20 sizes; `null` on the user is the standard set of their unit): visibility (who sees your workouts) `private`, `friends` (the default) or `public`; language `""`, `en` or `fr`; unit `kg` or `lb`; `pushMuted` the notification kinds turned off (`rest`, `kudos`, `comment`, `friend`; `push_kind_invalid`). Connected to kipitid, an account it made edits its name, language, unit and visibility there: `403` `profile_at_provider`. |
+| PATCH | `/api/me` | session | `{name?, language?, unit?, visibility?, plates?, pushMuted?}` (`plates` `{barG, platesG}`: the bar and plate sizes you own, `plates_invalid` outside a 0–100 kg bar and 1–20 sizes; `null` on the user is the standard set of their unit): visibility (who sees your workouts) `private`, `friends` (the default) or `public`; language `""`, `en` or `fr`; unit `kg` or `lb`; `pushMuted` the notification kinds turned off (`rest`, `kudos`, `comment`, `friend`; `push_kind_invalid`). Connected to kipitid, a linked account edits its name, language and unit there: `403` `profile_at_provider`; its `visibility` is kipitfit's own choice, or `null` for the same as kipitid (`visibility_invalid` before a sync brought it). The user tells `kipitidVisibility`, missing until then, and `visibilityFrom`: `kipitid` followed, `link` kept when the account was linked, `app` picked here. |
 | DELETE | `/api/me` | session | The module's (`{password}`, or a fresh sign-in at kipitid for an account it made: `reauth_required`): deletes your account and everything of yours (workouts, routines, exercises, measurements, friendships, kudos, comments, devices) and signs you out; connected to kipitid, you stay a person of its world, with your friendships, not on kipitfit anymore. `wrong_password` (counts against the IP like a failed sign-in); `last_admin` for the last of kipitfit's own admins, or the last admin at all (make someone else admin first), leaving included. |
 | GET | `/api/exercises` | session | The library and your own exercises, by name, without instructions. Search and filters run in the app. |
 | GET | `/api/exercises/{id}` | session | One exercise with its instructions. Another user's exercise is a 404. |

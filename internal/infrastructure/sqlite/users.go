@@ -105,6 +105,16 @@ func (s *Store) UpdateProfile(ctx context.Context, u domain.User) error {
 	return affected(s.db.NewUpdate().Model(&row).Column("name", "language", "unit", "visibility", "plates", "push_muted").WherePK().Exec(ctx))
 }
 
+func (s *Store) ChooseVisibility(ctx context.Context, id string, v *social.Visibility) error {
+	q := s.db.NewUpdate().Model((*userRow)(nil)).Where("id = ?", id)
+	if v == nil {
+		q = q.Set("visibility = kipitid_visibility, visibility_from = ?", domain.FromKipitid).Where("kipitid_visibility IS NOT NULL")
+	} else {
+		q = q.Set("visibility = ?, visibility_from = ?", *v, domain.FromApp)
+	}
+	return affected(q.Exec(ctx))
+}
+
 func (s *Store) UpdateSettings(ctx context.Context, u domain.User) error {
 	row := newUserRow(u)
 	return affected(s.db.NewUpdate().Model(&row).Column("plates", "push_muted").WherePK().Exec(ctx))

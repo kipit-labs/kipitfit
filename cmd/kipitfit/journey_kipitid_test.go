@@ -191,7 +191,7 @@ func TestJourneyKipitidProfile(t *testing.T) {
 	if st.Account != w.k.URL+"/account?from=kipitfit" {
 		t.Errorf("account page = %q", st.Account)
 	}
-	for _, field := range []map[string]any{{"name": "Ana B"}, {"unit": "lb"}, {"language": "fr"}, {"visibility": "public"}} {
+	for _, field := range []map[string]any{{"name": "Ana B"}, {"unit": "lb"}, {"language": "fr"}} {
 		want(t, "profile here", ana.do("PATCH", "/api/me", field, nil), http.StatusForbidden, "profile_at_provider")
 	}
 	want(t, "plates", ana.do("PATCH", "/api/me", map[string]any{"plates": map[string]any{"barG": 15000, "platesG": []int{5000}}}, nil),
@@ -301,7 +301,7 @@ func TestJourneyKipitidLeave(t *testing.T) {
 
 // An app already linking people to the provider before it was kipitid pushes their friendships on its first sync;
 // one linking later pushes theirs as they link, in the place of the person kipitid's sync had made for them. Their
-// profile is kipitid's from then on, and the workouts that followed their visibility keep it.
+// profile is kipitid's from then on, but who sees their workouts, when that would show them to more people.
 func TestJourneyKipitidImport(t *testing.T) {
 	alone := newTestApp(t, nil)
 	admin := alone.setUp(t)
@@ -333,8 +333,8 @@ func TestJourneyKipitidImport(t *testing.T) {
 	}
 	w := connectTo(t, k, alone.restarted(t, withOIDC(k.Provider, false)))
 	w.pull()
-	// Linked before: kipitid's profile is Ana's now, public, but her private workout doesn't show to her friend Bo.
-	if u, _ := w.app.st.GetUser(ctx, anaID); u.Name != "Ana K" || u.Visibility != social.VisibilityPublic || u.LinkOwed {
+	// Linked before: kipitid's profile is Ana's now, but her private workout doesn't show to her friend Bo.
+	if u, _ := w.app.st.GetUser(ctx, anaID); u.Name != "Ana K" || u.Visibility != social.VisibilityPrivate || u.KipitidVisibility != social.VisibilityPublic || u.LinkOwed {
 		t.Errorf("ana = %+v", u)
 	}
 	want(t, "ana's workout", w.signInAgain("sub-bo").do("GET", "/api/workouts/"+hers, nil, nil), http.StatusNotFound)
@@ -357,6 +357,10 @@ func TestJourneyKipitidImport(t *testing.T) {
 	want(t, "link", b.do("POST", kipitid.LinkPath, map[string]string{"password": password}, &linked), http.StatusOK)
 	if linked.ID != cyID {
 		t.Fatalf("linked as %+v", linked)
+	}
+	// kipitid's is known at once: Cy can follow it from the settings.
+	if u, _ := w.app.st.GetUser(ctx, cyID); u.Visibility != social.VisibilityPrivate || u.KipitidVisibility != social.VisibilityPublic {
+		t.Errorf("cy = %+v", u)
 	}
 	if u, _ := k.User("sub-cy"); u.Visibility != social.VisibilityPublic {
 		t.Errorf("kipitid's cy = %+v", u)

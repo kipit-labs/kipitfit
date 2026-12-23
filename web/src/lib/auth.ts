@@ -26,6 +26,7 @@ const guest: User = {
   mfa: false,
   unit: "kg",
   visibility: "friends",
+  visibilityFrom: "kipitid",
   plates: null,
   pushMuted: null,
   createdAt: "",

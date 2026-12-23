@@ -55,7 +55,7 @@ test("friends made through kipitid, with someone not on kipitfit yet", async ({ 
   await tab(page, "Settings").click();
   const profile = page.getByRole("region", { name: "Profile", exact: true });
   await expect(profile.getByRole("group", { name: "Name" })).toContainText("Ana");
-  await expect(profile.getByText(/^localhost:\d+ keeps your name, language, weight unit and visibility, for all your apps: change them there\.$/)).toBeVisible();
+  await expect(profile.getByText(/^localhost:\d+ keeps your name, language and weight unit, for all your apps: change them there\.$/)).toBeVisible();
   await expect(profile.getByRole("link", { name: /^Open your localhost/ })).toHaveAttribute("href", `${kipitid}/account?from=kipitfit`);
   await expect(profile.getByRole("textbox")).toHaveCount(0);
   await expect(page.getByText(/Your name, language and friends stay there too/)).toBeVisible();
@@ -92,6 +92,33 @@ test("shows kipitid's pictures, and blocks someone there", async ({ page, guest:
   await expect(bo.getByRole("list", { name: "Blocked" })).toContainText("Ana");
   await bo.getByRole("button", { name: "Unblock" }).click();
   await expect(bo.getByRole("list", { name: "Blocked" })).toHaveCount(0);
+});
+
+test("follows who sees the workouts at kipitid, or keeps its own", async ({ page, request }) => {
+  const email = await signIn(page, "Ana", "/settings");
+  const atKipitid = async (visibility: string) =>
+    expect((await request.post(`${kipitid}/e2e/visibility`, { data: { email, visibility } })).status()).toBe(204);
+  const who = page.getByRole("group", { name: "Who sees your workouts" });
+  const shows = (follow: string, check: () => Promise<void>) =>
+    expect(async () => {
+      await page.reload();
+      await expect(who.getByRole("switch", { name: `Same as kipitid (${follow})` })).toBeVisible({ timeout: 1000 });
+      await check();
+    }).toPass();
+  // Once the first sync came.
+  await shows("Friends", () => expect(who.getByRole("switch")).toBeChecked({ timeout: 1000 }));
+  await expect(who.getByRole("radio")).toHaveCount(0);
+  await atKipitid("private");
+  await shows("Only me", () => expect(who.getByText("Nobody else sees your workouts.")).toBeVisible({ timeout: 1000 }));
+
+  // Its own from here on, whatever kipitid says.
+  await who.getByRole("switch").click();
+  await who.getByRole("radio", { name: "Friends" }).click();
+  await expect(who.getByText("kipitfit has its own setting.", { exact: false })).toBeVisible();
+  await atKipitid("public");
+  await shows("Everyone", () => expect(who.getByRole("radio", { name: "Friends" })).toBeChecked({ timeout: 1000 }));
+  await who.getByRole("switch").click();
+  await expect(who.getByText("Anyone with a link to your profile or a workout sees it.")).toBeVisible();
 });
 
 test("goes straight to kipitid and back to the page, but not right after signing out or leaving", async ({ page, guest }) => {

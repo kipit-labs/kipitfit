@@ -56,6 +56,10 @@ export type Plates = { barG: number; platesG: number[] };
 export type User = Account & {
   unit: Unit;
   visibility: Visibility;
+  /** The one set at kipitid; missing before a sync brought it. */
+  kipitidVisibility?: Visibility;
+  /** Whose choice visibility is: kipitid's, the account's own from before it was linked, or picked here. */
+  visibilityFrom: "kipitid" | "link" | "app";
   /** The version of their picture at kipitid (usePicture gives its address); missing without one. */
   picture?: string;
   /** null: the standard set of the unit. */

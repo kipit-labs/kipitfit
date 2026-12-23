@@ -23,6 +23,7 @@ func TestPeopleUpsert(t *testing.T) {
 	p := s.People(idp)
 	ana := linked(t, s, "ana@b.c", "Ana", "sub-ana")
 	for _, u := range []client.User{
+		{Subject: "sub-ana", Name: "Ana", Visibility: social.VisibilityFriends},
 		{Subject: "sub-ana", Name: "Ana B", Language: "fr", Unit: "lb", Visibility: social.VisibilityPublic},
 		{Subject: "sub-bo", Name: "Bo", Unit: "kg", Visibility: social.VisibilityFriends},
 		{Subject: "sub-cy", Name: "Cy"}, // no unit nor visibility: the defaults
@@ -319,7 +320,8 @@ func TestHandOverMovesFriendships(t *testing.T) {
 }
 
 // A link takes kipitid's profile, the person's the sync made, and owes kipitid the account's friendships until it's
-// settled; the sync writes kipitid's profile meanwhile too.
+// settled; the sync writes kipitid's profile meanwhile too. Who sees
+// their workouts stays theirs (TestVisibilityNeverWidens).
 func TestHandOverTakesKipitidProfile(t *testing.T) {
 	ctx := context.Background()
 	s := newStore(t)
@@ -334,7 +336,7 @@ func TestHandOverTakesKipitidProfile(t *testing.T) {
 		handOver(t, s, id, subject)
 	}
 	got, _ := s.GetUser(ctx, ana.ID)
-	if !got.LinkOwed || got.Name != "Ana K" || got.Language != "en" || got.Unit != domain.UnitLb || got.Visibility != social.VisibilityPublic {
+	if !got.LinkOwed || got.Name != "Ana K" || got.Language != "en" || got.Unit != domain.UnitLb || got.Visibility != social.VisibilityPrivate {
 		t.Errorf("ana linked = %+v", got)
 	}
 	if owed, err := s.OwedLinks(ctx); err != nil || len(owed) != 2 {
@@ -345,7 +347,7 @@ func TestHandOverTakesKipitidProfile(t *testing.T) {
 	if err := p.UpsertUser(ctx, client.User{Subject: "sub-bo", Name: "Bo K", Unit: "lb", Visibility: social.VisibilityPublic}); err != nil {
 		t.Fatal(err)
 	}
-	if got, _ := s.GetUser(ctx, bo.ID); !got.LinkOwed || got.Name != "Bo K" || got.Unit != domain.UnitLb || got.Visibility != social.VisibilityPublic {
+	if got, _ := s.GetUser(ctx, bo.ID); !got.LinkOwed || got.Name != "Bo K" || got.Unit != domain.UnitLb || got.Visibility != social.VisibilityPrivate {
 		t.Errorf("bo owed = %+v", got)
 	}
 	if err := s.SettleLink(ctx, bo.ID); err != nil {
@@ -356,77 +358,6 @@ func TestHandOverTakesKipitidProfile(t *testing.T) {
 	}
 	if owed, _ := s.OwedLinks(ctx); !slices.Equal(owed, []string{ana.ID}) {
 		t.Errorf("owed = %+v", owed)
-	}
-}
-
-// kipitid's visibility becomes the account's once linked: the workouts that followed the account's keep it only
-// when kipitid's is wider, or not known yet, so the link shows them to no one new; same or narrower, they keep
-// following it. Their own on a workout stays.
-func TestHandOverKeepsWorkoutVisibility(t *testing.T) {
-	ctx := context.Background()
-	friends, private, public := social.VisibilityFriends, social.VisibilityPrivate, social.VisibilityPublic
-	for _, tc := range []struct {
-		name   string
-		theirs social.Visibility // "": no person yet
-		want   social.Visibility // the followed workout's after the link
-	}{
-		{"wider at kipitid", public, friends},
-		{"same at kipitid", friends, ""},
-		{"narrower at kipitid", private, ""},
-		{"not known yet", "", friends},
-	} {
-		t.Run(tc.name, func(t *testing.T) {
-			s := newStore(t)
-			workout := workoutOf(t, s)
-			if tc.theirs != "" {
-				if err := s.People(idp).UpsertUser(ctx, client.User{Subject: "sub-ana", Name: "Ana K", Visibility: tc.theirs}); err != nil {
-					t.Fatal(err)
-				}
-			}
-			ana, _ := s.CreateUser(ctx, domain.User{Account: accounts.Account{Email: "ana@b.c", Name: "Ana", PasswordHash: "h"}, Visibility: friends})
-			followed, own := workout(ana.ID, ""), workout(ana.ID, public)
-			handOver(t, s, ana.ID, "sub-ana")
-			for id, want := range map[string]social.Visibility{followed: tc.want, own: public} {
-				if w, err := s.GetWorkout(ctx, ana.ID, id); err != nil || w.Visibility != want {
-					t.Errorf("%s: %q, %v; want %q", id, w.Visibility, err, want)
-				}
-			}
-		})
-	}
-}
-
-// A link made before kipitfit knew kipitid gets kipitid's profile from the sync: the workouts that followed the
-// account's visibility keep it when kipitid's is wider, and only while the link is owed.
-func TestSyncKeepsOwedWorkoutVisibility(t *testing.T) {
-	ctx := context.Background()
-	s := newStore(t)
-	p := s.People(idp)
-	workout := workoutOf(t, s)
-	user := func(name string, v social.Visibility) string {
-		u, _ := s.CreateUser(ctx, domain.User{Account: accounts.Account{Email: name + "@b.c", Name: name, PasswordHash: "h"}, Visibility: v})
-		// Linked before kipitfit knew kipitid: owed, the workouts left to follow the account.
-		if _, err := s.LinkOwedIdentity(ctx, accounts.ExternalIdentity{UserID: u.ID, Issuer: idp, Subject: "sub-" + name}); err != nil {
-			t.Fatal(err)
-		}
-		return u.ID
-	}
-	ana, bo, cy := user("ana", social.VisibilityPrivate), user("bo", social.VisibilityPublic), user("cy", social.VisibilityPrivate)
-	if err := s.SettleLink(ctx, cy); err != nil {
-		t.Fatal(err)
-	}
-	ws := map[string]string{ana: workout(ana, ""), bo: workout(bo, ""), cy: workout(cy, "")}
-	for _, sub := range []string{"sub-ana", "sub-bo", "sub-cy"} {
-		if err := p.UpsertUser(ctx, client.User{Subject: sub, Name: sub, Visibility: social.VisibilityFriends}); err != nil {
-			t.Fatal(err)
-		}
-	}
-	for id, want := range map[string]social.Visibility{ana: social.VisibilityPrivate, bo: "", cy: ""} {
-		if w, err := s.GetWorkout(ctx, id, ws[id]); err != nil || w.Visibility != want {
-			t.Errorf("%s: %q, %v; want %q", id, w.Visibility, err, want)
-		}
-	}
-	if u, _ := s.GetUser(ctx, ana); u.Visibility != social.VisibilityFriends {
-		t.Errorf("ana = %+v", u)
 	}
 }
 

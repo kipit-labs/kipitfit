@@ -48,9 +48,10 @@ func (p People) UpsertUser(ctx context.Context, u client.User) error {
 	} else if !row.Visibility.Valid() {
 		row.Visibility = social.VisibilityPrivate // the strictest
 	}
+	row.KipitidVisibility = row.Visibility
 	return p.s.synced(ctx, func(ctx context.Context, tx bun.Tx) error {
 		var have userRow
-		err := tx.NewSelect().Model(&have).Column("id", "link_owed").Where(of("u.id"), p.issuer, u.Subject).Scan(ctx)
+		err := tx.NewSelect().Model(&have).Column("id").Where(of("u.id"), p.issuer, u.Subject).Scan(ctx)
 		if errors.Is(err, sql.ErrNoRows) {
 			if _, err := tx.NewInsert().Model(&row).Exec(ctx); err != nil {
 				return mapErr(err)
@@ -60,15 +61,11 @@ func (p People) UpsertUser(ctx context.Context, u client.User) error {
 		} else if err != nil {
 			return mapErr(err)
 		}
-		// A link kipitid hasn't settled yet, made before kipitfit knew kipitid, gets kipitid's profile here first.
-		if have.LinkOwed {
-			if err := keepVisibility(ctx, tx, have.ID, row.Visibility); err != nil {
-				return err
-			}
+		if _, err := tx.NewUpdate().Model(&row).Column("name", "language", "unit", "kipitid_banned", "picture").
+			Where("id = ?", have.ID).Exec(ctx); err != nil {
+			return mapErr(err)
 		}
-		_, err = tx.NewUpdate().Model(&row).Column("name", "language", "unit", "visibility", "kipitid_banned", "picture").
-			Where("id = ?", have.ID).Exec(ctx)
-		return mapErr(err)
+		return follow(ctx, tx, have.ID, row.Visibility)
 	})
 }
 

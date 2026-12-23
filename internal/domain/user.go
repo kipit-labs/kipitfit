@@ -16,12 +16,27 @@ const (
 	UnitLb Unit = "lb"
 )
 
+// VisibilityFrom is whose choice an account's visibility is.
+type VisibilityFrom string
+
+const (
+	// FromKipitid follows kipitid's.
+	FromKipitid VisibilityFrom = "kipitid"
+	// FromLink is the account's own, kept when it was linked: kipitid's applies when stricter, never when wider.
+	FromLink VisibilityFrom = "link"
+	// FromApp was picked here once linked: kipitid doesn't change it.
+	FromApp VisibilityFrom = "app"
+)
+
 // User is an account (the accounts module's part) with kipitfit's own settings. It goes to its owner and to admins
 // whole: private fields are `json:"-"`.
 type User struct {
 	accounts.Account
 	Unit       Unit              `json:"unit"`
 	Visibility social.Visibility `json:"visibility"`
+	// KipitidVisibility is the last one kipitid's sync brought, "" before the first since the account was linked.
+	KipitidVisibility social.Visibility `json:"kipitidVisibility,omitempty"`
+	VisibilityFrom    VisibilityFrom    `json:"visibilityFrom"`
 	// Picture is the version of their picture at kipitid, "" without one.
 	Picture string `json:"picture,omitempty"`
 	// Plates are the bar and plates the user owns, nil for the standard set of their unit.
@@ -82,6 +97,9 @@ type UserRepository interface {
 	// UpdateSettings saves u's plates and muted notifications only: kipitfit's own settings, beside the fields a
 	// linked account's kipitid sync writes.
 	UpdateSettings(ctx context.Context, u User) error
+	// ChooseVisibility saves who sees the workouts of an account linked to kipitid, nil to follow kipitid's;
+	// ErrNotFound for nil before a sync brought it.
+	ChooseVisibility(ctx context.Context, id string, v *social.Visibility) error
 	// ListIdentities are the user's identities at the sign-in provider.
 	ListIdentities(ctx context.Context, userID string) ([]accounts.ExternalIdentity, error)
 	// LeaveUser deletes everything of the user's as deleting the account does, but what kipitid owns: their user

@@ -384,7 +384,7 @@
     "push_endpoint_invalid": "Ce navigateur ne peut pas recevoir de notifications.",
     "push_kind_invalid": "Type de notification inconnu.",
     "rest_end_invalid": "Un repos se termine dans l'heure.",
-    "profile_at_provider": "Votre nom, votre langue, votre unité et votre visibilité sont gérés par votre fournisseur de connexion.",
+    "profile_at_provider": "Votre nom, votre langue et votre unité sont gérés par votre fournisseur de connexion.",
     "kipitid_failed": "kipitid n'a pas pris en compte la modification. Réessayez."
   },
   "records": {
@@ -588,7 +588,7 @@
   },
   "accounts": {
     "account": {
-      "profileAtKipitid": "{{name}} garde votre nom, votre langue, votre unité de poids et votre visibilité, pour toutes vos applis : changez-les là-bas.",
+      "profileAtKipitid": "{{name}} garde votre nom, votre langue et votre unité de poids, pour toutes vos applis : changez-les là-bas.",
       "deleteDescription": "Tout ce que vous avez noté ici, définitivement : séances, programmes, exercices, mesures, amis, kudos et commentaires.",
       "deleteConfirmDescription": "Vos séances, programmes, exercices, mesures, amis, kudos et commentaires partent avec, sans retour possible. Exportez vos données d'abord pour les garder. Saisissez votre mot de passe pour confirmer.",
       "leaveDescription": "Ce que vous avez noté sur {{app}} disparaît pour de bon : séances, programmes, exercices, mesures, kudos et commentaires. Votre compte {{name}} reste.",

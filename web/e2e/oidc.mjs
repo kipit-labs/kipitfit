@@ -4,7 +4,8 @@
 // runs the client module against the real kipitid; this one tests kipitfit's side in a browser.
 // With "kipitid" last, it also serves kipitid's sync to the app (/api/v1, as clienttest.NewKipitid): the people who
 // signed in here and their friendships and blocks, an event per change, a poke to the app after each, and POST /e2e/befriend
-// for a test to make someone of the world, not on the app, ask one of its people. POST /e2e/picture gives one a picture.
+// for a test to make someone of the world, not on the app, ask one of its people. POST /e2e/picture gives one a picture,
+// POST /e2e/visibility sets who one says sees their posts.
 // It also stands in for an AI agent connecting to the app (agents.e2e.ts).
 // Usage: node e2e/oidc.mjs <port> <app URL> [kipitid]
 import { createHash, createSign, generateKeyPairSync, randomBytes } from "node:crypto";
@@ -131,6 +132,12 @@ async function handle(req, res) {
     const subject = `sub-${JSON.parse(await raw(req)).email}`;
     people.set(subject, { ...people.get(subject), picture: random() });
     event("user.upserted", subject);
+    return send(res, 204, "text/plain", "");
+  }
+  if (kipitid && url.pathname === "/e2e/visibility" && req.method === "POST") {
+    const { email, visibility } = JSON.parse(await raw(req));
+    people.set(`sub-${email}`, { ...people.get(`sub-${email}`), visibility });
+    event("user.upserted", `sub-${email}`);
     return send(res, 204, "text/plain", "");
   }
   if (kipitid && url.pathname === "/e2e/ban" && req.method === "POST") {
