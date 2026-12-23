@@ -86,8 +86,6 @@
     "noSets": "No sets in this period."
   },
   "me": {
-    "account": "Profile and account",
-    "accountDescription": "Name, language, unit and visibility, password and passkeys, at {{provider}}",
     "unit": "Weight unit",
     "saveFailed": "Couldn't save",
     "copy": "Copy link",
@@ -570,6 +568,7 @@
   },
   "accounts": {
     "account": {
+      "profileAtKipitid": "{{name}} keeps your name, language, weight unit and visibility, for all your apps: change them there.",
       "deleteDescription": "Everything you logged here, for good: workouts, routines, exercises, measurements, friends, kudos and comments.",
       "deleteConfirmDescription": "Your workouts, routines, exercises, measurements, friends, kudos and comments go with it, and it can't be undone. Export your data first to keep it. Type your password to confirm.",
       "leaveDescription": "What you logged on {{app}} goes for good: workouts, routines, exercises, measurements, kudos and comments. Your {{name}} account stays.",

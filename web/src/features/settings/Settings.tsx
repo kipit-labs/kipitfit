@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { FileUp, LogOut, ShieldCheck, UserRound } from "lucide-react";
+import { FileUp, LogOut, ShieldCheck } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import {
@@ -38,9 +38,8 @@ export function Settings() {
   const me = useMe();
   const logout = useSignOut(useErrorToast()());
   const auth = useQuery(authQuery).data;
-  // kipitid holds the profile and the ways to sign in of the accounts signing in there: they're edited on its account page.
+  // The ways to sign in of the accounts signing in at the provider are there.
   const atProvider = useAtProvider();
-  const account = atProvider ? auth?.account : undefined;
   return (
     <>
       <PageHeader title={t("nav.settings")} className="mb-6" />
@@ -61,18 +60,8 @@ export function Settings() {
         </nav>
         <div className="max-w-2xl min-w-0 space-y-4 md:space-y-8">
           <Group id="profile">
-            {account ? (
-              <LinkCard
-                href={account}
-                icon={UserRound}
-                heading={t("me.account")}
-                description={t("me.accountDescription", { provider: new URL(account).host })}
-              />
-            ) : (
-              <ProfileSection>
-                <Training />
-              </ProfileSection>
-            )}
+            {/* kipitid keeps the unit and the visibility too, as it says there. */}
+            <ProfileSection>{!auth?.atKipitid && <Training />}</ProfileSection>
             <InstallCard
               title={t("install.title")}
               description={t("install.description")}

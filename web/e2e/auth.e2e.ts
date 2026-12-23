@@ -144,6 +144,25 @@ test("an admin makes a member admin", async ({ page, account, admin, phone }) =>
   expect(linkIn(await mailTo(cy)).pathname).toBe("/invite");
 });
 
+// What happened to an account, from the People page: the log, filtered by a click, in both languages.
+test("an admin reads the audit log", async ({ account, admin }) => {
+  await admin.goto("/");
+  await navTo(admin, "Admin");
+  await admin.getByRole("link", { name: "Audit log" }).click();
+  await expect(admin.getByRole("heading", { name: "Audit log", level: 1 })).toBeFocused();
+  // A table where it has the room, else a list: one shows.
+  const log = admin.getByRole("table", { name: "Audit log" }).or(admin.getByRole("region", { name: "Audit log" }));
+  await log.getByRole("button", { name: account.email }).first().click();
+  await expect(admin).toHaveURL(`/admin/audit?email=${encodeURIComponent(account.email)}`);
+  await expect(log.getByRole("button", { name: "Invited", exact: true })).toBeVisible();
+  for (const email of await log.getByRole("button", { name: /^e2e-/ }).allInnerTexts()) expect(email).toBe(account.email);
+
+  await admin.evaluate(() => localStorage.setItem("lang", "fr"));
+  await admin.context().addCookies([{ name: "lang", value: "fr", url: admin.url() }]);
+  await admin.reload();
+  await expect(admin.getByRole("heading", { name: "Journal d'audit", level: 1 })).toBeVisible();
+});
+
 // A member deletes their account from Settings, with their password, and is signed out. (Wrong passwords are the API
 // tests': here they'd count against the shared IP's sign-in attempts.)
 // From the members page, the admin signs a member out of their devices, which isn't a ban, then deletes the account.

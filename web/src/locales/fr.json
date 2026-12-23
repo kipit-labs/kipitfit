@@ -90,8 +90,6 @@
     "noSets": "Aucune série sur cette période."
   },
   "me": {
-    "account": "Profil et compte",
-    "accountDescription": "Nom, langue, unité et visibilité, mot de passe et clés d'accès, sur {{provider}}",
     "unit": "Unité de poids",
     "saveFailed": "Enregistrement impossible",
     "copy": "Copier le lien",
@@ -588,6 +586,7 @@
   },
   "accounts": {
     "account": {
+      "profileAtKipitid": "{{name}} garde votre nom, votre langue, votre unité de poids et votre visibilité, pour toutes vos applis : changez-les là-bas.",
       "deleteDescription": "Tout ce que vous avez noté ici, définitivement : séances, programmes, exercices, mesures, amis, kudos et commentaires.",
       "deleteConfirmDescription": "Vos séances, programmes, exercices, mesures, amis, kudos et commentaires partent avec, sans retour possible. Exportez vos données d'abord pour les garder. Saisissez votre mot de passe pour confirmer.",
       "leaveDescription": "Ce que vous avez noté sur {{app}} disparaît pour de bon : séances, programmes, exercices, mesures, kudos et commentaires. Votre compte {{name}} reste.",

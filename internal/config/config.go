@@ -9,6 +9,9 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"time"
+
+	"github.com/kipit-labs/kipitid/accounts"
 )
 
 type Config struct {
@@ -46,6 +49,10 @@ type Config struct {
 	// SecretKey (KIPITFIT_SECRET_KEY) seals the authenticator apps' keys in the database; without it, no one can turn
 	// an authenticator app on (passkeys still serve as a second factor).
 	SecretKey string
+	// AdminMFAOptional lets admins without a second factor act as admins (KIPITFIT_ADMIN_MFA=false).
+	AdminMFAOptional bool
+	// AuditRetention is how long the audit log is kept (KIPITFIT_AUDIT_RETENTION_DAYS); accounts.KeepAudit for ever.
+	AuditRetention time.Duration
 
 	// Version is the running build (set by main, not the environment).
 	Version string
@@ -83,10 +90,18 @@ func Load() (Config, error) {
 		OIDCClientSecret: env("KIPITFIT_OIDC_CLIENT_SECRET", ""),
 		LocalLoginOff:    env("KIPITFIT_LOCAL_LOGIN", "true") == "false",
 		SecretKey:        env("KIPITFIT_SECRET_KEY", ""),
+		AdminMFAOptional: env("KIPITFIT_ADMIN_MFA", "true") == "false",
 	}
 	var err error
 	if c.SMTPPort, err = strconv.Atoi(env("KIPITFIT_SMTP_PORT", "587")); err != nil {
 		return c, errors.New("KIPITFIT_SMTP_PORT must be a number")
+	}
+	days, err := strconv.Atoi(env("KIPITFIT_AUDIT_RETENTION_DAYS", "365"))
+	if err != nil || days < 0 || days > 36500 {
+		return c, errors.New("KIPITFIT_AUDIT_RETENTION_DAYS must be a number of days, or 0 to keep the audit log for ever")
+	}
+	if c.AuditRetention = time.Duration(days) * 24 * time.Hour; days == 0 {
+		c.AuditRetention = accounts.KeepAudit
 	}
 	if c.RealIPHeader != "" && len(c.TrustedProxies) == 0 {
 		return c, errors.New("KIPITFIT_REAL_IP_HEADER needs KIPITFIT_TRUSTED_PROXIES: the proxies allowed to set it")
