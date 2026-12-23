@@ -56,6 +56,8 @@ export type Plates = { barG: number; platesG: number[] };
 export type User = Account & {
   unit: Unit;
   visibility: Visibility;
+  /** The version of their picture at kipitid (usePicture gives its address); missing without one. */
+  picture?: string;
   /** null: the standard set of the unit. */
   plates: Plates | null;
   /** The notification kinds turned off; null for none. */

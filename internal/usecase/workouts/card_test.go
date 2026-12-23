@@ -34,7 +34,7 @@ func TestCard(t *testing.T) {
 		}
 	}
 
-	card, err := c.Card(ctx, public)
+	card, err := c.Card(ctx, domain.User{}, public)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -47,16 +47,16 @@ func TestCard(t *testing.T) {
 
 	// In French and pounds.
 	c.users.byID[c.me.ID] = domain.User{Account: accounts.Account{ID: c.me.ID, Name: "Me", Language: "fr"}, Unit: domain.UnitLb, Visibility: social.VisibilityFriends}
-	card, _ = c.Card(ctx, public)
+	card, _ = c.Card(ctx, domain.User{}, public)
 	if card.Byline != "Me · ven. 20 nov. 2026" || !slices.Equal(card.Facts, []domain.Fact{{Label: "Durée", Value: "1:05:00"}, {Label: "Volume", Value: "2 006 lb"}, {Label: "Séries", Value: "5"}}) ||
 		card.Summary != "Me · ven. 20 nov. 2026 · 1:05:00 · 2 006 lb · 5 séries" || card.Exercises[0] != "poids_reps · 2 séries" || card.Exercises[1] != "duration · 1 série" || card.Exercises[3] != "+1 autre exercice" {
 		t.Errorf("French card = %+v", card)
 	}
 
-	if _, err := c.Card(ctx, private); !domain.IsKind(err, domain.ErrNotFound) {
+	if _, err := c.Card(ctx, domain.User{}, private); !domain.IsKind(err, domain.ErrNotFound) {
 		t.Errorf("friends-only card: %v", err)
 	}
-	png, err := c.CardPNG(ctx, public)
+	png, err := c.CardPNG(ctx, domain.User{}, public)
 	if err != nil || string(png) != "png:Push" {
 		t.Errorf("png = %q, %v", png, err)
 	}

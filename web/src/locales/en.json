@@ -360,6 +360,8 @@
     "set_value_missing": "A set is missing a value its exercise needs.",
     "rpe_invalid": "RPE goes from 6 to 10 in steps of 0.5.",
     "stats_from_invalid": "The period asked for must start within the last {{days}} days.",
+    "self_block": "You can't block yourself.",
+    "unblock_first": "You blocked this person. Unblock them first.",
     "self_friend": "You can't add yourself as a friend.",
     "visibility_invalid": "Pick who can see it: only you, friends or everyone.",
     "comment_empty": "Write a comment first.",
@@ -576,6 +578,9 @@
     }
   },
   "social": {
+    "blocks": {
+      "description": "You no longer see each other's workouts, comments and kudos, and can't comment or give kudos. If you are friends, that ends. They aren't told. Workouts you share with everyone stay public: they can still see them when signed out."
+    },
     "friends": {
       "unfriendDescription": "You'll no longer see each other's friends-only workouts."
     },

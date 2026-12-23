@@ -9,14 +9,17 @@ import (
 	"github.com/kipit-labs/kipitfit/internal/domain"
 )
 
+const workoutPageRoute = "GET /workouts/{id}"
+
 // WorkoutPage serves the web app's index for /workouts/{id}, with the link
 // preview tags of a public workout, so chat apps show its card.
 func (a *API) WorkoutPage(index []byte) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	mux := http.NewServeMux()
+	mux.HandleFunc(workoutPageRoute, func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		w.Header().Set("Cache-Control", "no-cache")
 		id := r.PathValue("id")
-		c, err := a.workouts.Card(r.Context(), id)
+		c, err := a.workouts.Card(r.Context(), a.user(r), id)
 		if err != nil {
 			if !domain.IsKind(err, domain.ErrNotFound) {
 				a.log.Error("workout card", "err", err)
@@ -45,4 +48,5 @@ func (a *API) WorkoutPage(index []byte) http.Handler {
 		}
 		_, _ = w.Write(page)
 	})
+	return a.acc.Protect(mux) // as HomePage: it records the client a session is read for
 }

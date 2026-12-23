@@ -22,6 +22,7 @@ const cookieName = "kipitfit"
 // publicRoutes are kipitfit's own routes reachable without a session, beside the accounts module's.
 var publicRoutes = []string{
 	homeRoute, // the app signed in, the home page signed out
+	workoutPageRoute,
 	"GET /api/health",
 	// kipitid's poke says only "pull": anyone may send one (client.PokePath).
 	"POST " + client.PokePath,

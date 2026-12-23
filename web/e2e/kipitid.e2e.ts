@@ -67,6 +67,33 @@ test("friends made through kipitid, with someone not on kipitfit yet", async ({ 
   await expect(kudos).not.toBeChecked();
 });
 
+test("shows kipitid's pictures, and blocks someone there", async ({ page, guest: bo, request }) => {
+  const email = await signIn(page, "Ana");
+  await friends(page);
+  const link = await page.getByRole("main").getByText(/\/users\/[0-9A-Z]{26}$/).innerText();
+  await signIn(bo, "Bo");
+  expect((await request.post(`${kipitid}/e2e/picture`, { data: { email } })).status()).toBe(204);
+
+  // Loaded, not the generated avatar's fallback; the server tells no one signed out.
+  const picture = bo.getByRole("main").locator('img[src^="/api/social/people/"]');
+  await expect(async () => {
+    await bo.goto(new URL(link).pathname);
+    await expect(picture).toBeVisible({ timeout: 1000 });
+  }).toPass();
+  expect(await picture.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
+  const src = await picture.getAttribute("src");
+  expect((await bo.request.get(src!)).headers()["content-type"]).toBe("image/jpeg");
+  expect((await request.get(CONNECTED_APP + src)).status()).toBe(401);
+
+  await bo.getByRole("button", { name: "Block", exact: true }).click();
+  await bo.getByRole("alertdialog").getByRole("button", { name: "Block", exact: true }).click();
+  await expect(bo.getByRole("button", { name: "Unblock" })).toBeVisible();
+  await friends(bo);
+  await expect(bo.getByRole("list", { name: "Blocked" })).toContainText("Ana");
+  await bo.getByRole("button", { name: "Unblock" }).click();
+  await expect(bo.getByRole("list", { name: "Blocked" })).toHaveCount(0);
+});
+
 test("goes straight to kipitid and back to the page, but not right after signing out or leaving", async ({ page, guest }) => {
   await signIn(page, "Ana", "/settings");
   await expect(page).toHaveURL(`${CONNECTED_APP}/settings`);

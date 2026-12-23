@@ -10,5 +10,5 @@ var ErrVisibility = Coded(ErrInvalid, "visibility_invalid", "visibility is priva
 // Person is u as others see them; someone kipitid's sync brought who never signed in here has no email.
 func (u User) Person() social.Person {
 	joined := u.Email != ""
-	return social.Person{ID: u.ID, Name: u.Name, Joined: &joined}
+	return social.Person{ID: u.ID, Name: u.Name, Picture: u.Picture, Joined: &joined}
 }

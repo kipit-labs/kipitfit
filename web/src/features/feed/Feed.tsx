@@ -10,7 +10,7 @@ import { Loading } from "@kipit-labs/kipitidy/loading";
 import { PageHeader } from "@kipit-labs/kipitidy/page-header";
 import { PersonAvatar } from "@kipit-labs/kipitidy/person-avatar";
 import { Section } from "@kipit-labs/kipitidy/section";
-import { KudosButton, useConnections } from "@kipit-labs/social";
+import { KudosButton, useConnections, usePicture } from "@kipit-labs/social";
 
 import { api, type LoggedWorkout, type Unit } from "@/lib/api";
 import { useMe } from "@/lib/auth";
@@ -147,6 +147,7 @@ const shownFriends = 8;
 /** Your friends, a link each to their profile, and the requests waiting. */
 function Friends() {
   const { t } = useTranslation();
+  const picture = usePicture();
   const connections = useConnections().data;
   if (!connections) return null;
   const { friends, incoming } = connections;
@@ -177,7 +178,7 @@ function Friends() {
           {friends.slice(0, shownFriends).map((f) => (
             <li key={f.id}>
               <Link to={`/users/${f.id}`} className="flex items-center gap-2 rounded-md px-2 py-1.5 text-sm hover:bg-muted">
-                <PersonAvatar person={f} size="sm" aria-hidden />
+                <PersonAvatar person={f} src={picture(f)} size="sm" aria-hidden />
                 <span className="min-w-0 truncate">{f.name || t("friends.noName")}</span>
               </Link>
             </li>
@@ -191,13 +192,14 @@ function Friends() {
 /** A workout in a list, with its kudos and comments; `byline` names its owner, off on their own profile. */
 export function FeedCard({ workout: w, unit, byline = true }: { workout: LoggedWorkout; unit: Unit; byline?: boolean }) {
   const { t } = useTranslation();
+  const picture = usePicture();
   const more = w.exercises.length - shownExercises;
   return (
     <article className="overflow-hidden rounded-xl border bg-card">
       <Link to={`/workouts/${w.id}`} className="block p-4 transition-colors hover:bg-muted">
         {w.owner && byline && (
           <div className="mb-3 flex items-center gap-2">
-            <PersonAvatar person={w.owner} size="sm" aria-hidden />
+            <PersonAvatar person={w.owner} src={picture(w.owner)} size="sm" aria-hidden />
             <span className="min-w-0 flex-1">
               <span className="block truncate text-sm font-medium">{w.owner.name || t("friends.noName")}</span>
               <span className="block text-xs text-muted-foreground">{formatWhen(w.startedAt)}</span>

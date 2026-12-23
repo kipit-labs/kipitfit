@@ -58,12 +58,14 @@ func (a *API) stats(w http.ResponseWriter, r *http.Request) {
 
 // cardPNG is a public workout's link preview picture.
 func (a *API) cardPNG(w http.ResponseWriter, r *http.Request) {
-	png, err := a.workouts.CardPNG(r.Context(), r.PathValue("id"))
+	png, err := a.workouts.CardPNG(r.Context(), a.user(r), r.PathValue("id"))
 	if err != nil {
 		a.fail(w, err)
 		return
 	}
 	w.Header().Set("Content-Type", "image/png")
+	// A block between the owner and who is signed in hides it.
+	w.Header().Set("Vary", "Cookie")
 	w.Header().Set("Cache-Control", "public, max-age=300") // short: the owner may make it private again
 	_, _ = w.Write(png)
 }

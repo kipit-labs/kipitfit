@@ -28,7 +28,7 @@ import { SidebarBrand } from "@kipit-labs/kipitidy/sidebar-brand";
 import { SidebarUser } from "@kipit-labs/kipitidy/sidebar-user";
 import { useIsMobile } from "@kipit-labs/kipitidy/use-mobile";
 import { useErrorToast, useSignOut } from "@kipit-labs/accounts";
-import { useConnections } from "@kipit-labs/social";
+import { useConnections, usePicture } from "@kipit-labs/social";
 
 import { isAdmin } from "@/lib/api";
 import { useMe } from "@/lib/auth";
@@ -184,7 +184,7 @@ function UserMenu() {
   const { setOpenMobile } = useSidebar();
   const signOut = useSignOut(useErrorToast()());
   return (
-    <SidebarUser person={me} detail={me.email} label={t("nav.user", { name: me.name })}>
+    <SidebarUser person={me} src={usePicture()(me)} detail={me.email} label={t("nav.user", { name: me.name })}>
       <DropdownMenuItem asChild onSelect={() => setOpenMobile(false)}>
         <Link to="/settings">
           <UserRound aria-hidden />

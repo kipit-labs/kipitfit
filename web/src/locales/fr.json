@@ -367,6 +367,8 @@
     "set_value_missing": "Il manque à une série une valeur que son exercice demande.",
     "rpe_invalid": "Le RPE va de 6 à 10 par pas de 0,5.",
     "stats_from_invalid": "La période demandée doit commencer dans les {{days}} derniers jours.",
+    "self_block": "Vous ne pouvez pas vous bloquer vous-même.",
+    "unblock_first": "Vous avez bloqué cette personne. Débloquez-la d'abord.",
     "self_friend": "Vous ne pouvez pas vous ajouter vous-même.",
     "visibility_invalid": "Choisissez qui peut la voir : vous seul, vos amis ou tout le monde.",
     "comment_empty": "Écrivez d'abord un commentaire.",
@@ -594,6 +596,9 @@
     }
   },
   "social": {
+    "blocks": {
+      "description": "Vous ne voyez plus les séances, commentaires et kudos l'un de l'autre, et ne pouvez plus commenter ni donner de kudos. Si vous êtes amis, cela prend fin. Cette personne n'est pas prévenue. Les séances que vous partagez avec tout le monde restent publiques : elle peut encore les voir sans être connectée."
+    },
     "friends": {
       "unfriendDescription": "Vous ne verrez plus vos séances réservées aux amis."
     },

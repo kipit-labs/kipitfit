@@ -11,7 +11,7 @@ import (
 )
 
 // HandOver links i to account i.UserID in place of the person kipitid's sync made for i, who never signed in here, if
-// any: their friendships move onto the account and their profile, kipitid's, becomes the account's, in this
+// any: their friendships and blocks move onto the account and their profile, kipitid's, becomes the account's, in this
 // transaction, so no later sync has to bring them back. The account then owes kipitid the link.
 func (s *Store) HandOver(ctx context.Context, i accounts.ExternalIdentity) error {
 	return s.db.RunInTx(ctx, nil, func(ctx context.Context, tx bun.Tx) error {
@@ -29,7 +29,7 @@ func (s *Store) HandOver(ctx context.Context, i accounts.ExternalIdentity) error
 		q := tx.NewUpdate().Model((*userRow)(nil)).Set("link_owed = 1")
 		if person != nil {
 			q = q.Set("name = ?", person.Name).Set("language = ?", person.Language).Set("unit = ?", person.Unit).
-				Set("visibility = ?", person.Visibility).Set("kipitid_banned = ?", person.KipitidBanned).
+				Set("visibility = ?", person.Visibility).Set("kipitid_banned = ?", person.KipitidBanned).Set("picture = ?", person.Picture).
 				Set("sessions_revoked_at = ?", person.SessionsRevokedAt)
 		}
 		if err := affected(q.Where("id = ?", i.UserID).Exec(ctx)); err != nil {
@@ -69,7 +69,7 @@ func rank(v string) string {
 	return "CASE " + v + " WHEN 'private' THEN 0 WHEN 'friends' THEN 1 ELSE 2 END"
 }
 
-// takePerson moves the friendships of the person kipitid's sync made for i, if any, onto account i.UserID, deletes the
+// takePerson moves the friendships and blocks of the person kipitid's sync made for i, if any, onto account i.UserID, deletes the
 // person (and their identity), and returns them (nil without one). Where the account has a friendship with the same
 // person, accepted wins over pending.
 func takePerson(ctx context.Context, tx bun.Tx, i accounts.ExternalIdentity) (*userRow, error) {
@@ -111,12 +111,15 @@ func takePerson(ctx context.Context, tx bun.Tx, i accounts.ExternalIdentity) (*u
 			return nil, mapErr(err)
 		}
 	}
+	if err := takeBlocks(ctx, tx, id, person.ID); err != nil {
+		return nil, err
+	}
 	_, err = tx.NewDelete().Model((*userRow)(nil)).Where("id = ?", person.ID).Exec(ctx)
 	return &person, mapErr(err)
 }
 
 // LeaveUser deletes the user, which every table with a user column cascades, and makes them again as kipitid's
-// person, with their identity and friendships; an account with no identity, or only one kept from a kipitid the app
+// person, with their identity, friendships and blocks; an account with no identity, or only one kept from a kipitid the app
 // left, is only deleted. One transaction reads the identities and decides, so a link at the same time can't turn a
 // leave into a deletion. ErrConflict for the last admin (keepsAdmin).
 func (s *Store) LeaveUser(ctx context.Context, id string) error {
@@ -147,11 +150,16 @@ func (s *Store) LeaveUser(ctx context.Context, id string) error {
 			Scan(ctx); err != nil {
 			return mapErr(err)
 		}
+		// All of them, those with accounts never linked too: a block lost here would show them to each other again.
+		var bs []blockRow
+		if err := tx.NewSelect().Model(&bs).Where("? IN (blocker_id, blocked_id)", id).Scan(ctx); err != nil {
+			return mapErr(err)
+		}
 		if _, err := tx.NewDelete().Model((*userRow)(nil)).Where("id = ?", id).Exec(ctx); err != nil {
 			return mapErr(err)
 		}
 		person := userRow{ID: u.ID, Name: u.Name, Language: u.Language, Unit: u.Unit, Visibility: u.Visibility,
-			CreatedAt: u.CreatedAt, SessionsRevokedAt: u.SessionsRevokedAt, KipitidBanned: u.KipitidBanned}
+			CreatedAt: u.CreatedAt, SessionsRevokedAt: u.SessionsRevokedAt, KipitidBanned: u.KipitidBanned, Picture: u.Picture}
 		if _, err := tx.NewInsert().Model(&person).Exec(ctx); err != nil {
 			return mapErr(err)
 		}
@@ -159,7 +167,12 @@ func (s *Store) LeaveUser(ctx context.Context, id string) error {
 			return mapErr(err)
 		}
 		if len(fs) > 0 {
-			_, err := tx.NewInsert().Model(&fs).Exec(ctx)
+			if _, err := tx.NewInsert().Model(&fs).Exec(ctx); err != nil {
+				return mapErr(err)
+			}
+		}
+		if len(bs) > 0 {
+			_, err := tx.NewInsert().Model(&bs).Exec(ctx)
 			return mapErr(err)
 		}
 		return nil

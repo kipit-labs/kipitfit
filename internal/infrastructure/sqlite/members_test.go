@@ -109,7 +109,7 @@ func TestDeleteUser(t *testing.T) {
 	if rs, _ := s.ListRoutines(ctx, ana.ID); len(rs) != 1 {
 		t.Errorf("Ana's routines = %d", len(rs))
 	}
-	if cs, _ := s.ListComments(ctx, anaW.ID); len(cs) != 0 {
+	if cs, _ := s.ListComments(ctx, "", anaW.ID); len(cs) != 0 {
 		t.Errorf("Bo's comment stayed: %+v", cs)
 	}
 	if _, err := s.GetSession(ctx, "t-"+ana.ID); err != nil {

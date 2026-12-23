@@ -26,12 +26,13 @@ type commentRow struct {
 	UserID    string
 	Body      string
 	CreatedAt time.Time
-	// AuthorName is read with the comment, never written.
-	AuthorName string `bun:"author_name,scanonly"`
+	// AuthorName and AuthorPicture are read with the comment, never written.
+	AuthorName    string `bun:"author_name,scanonly"`
+	AuthorPicture string `bun:"author_picture,scanonly"`
 }
 
 func (r commentRow) social() social.Comment {
-	return social.Comment{ID: r.ID, ItemID: r.WorkoutID, Author: social.Person{ID: r.UserID, Name: r.AuthorName},
+	return social.Comment{ID: r.ID, ItemID: r.WorkoutID, Author: social.Person{ID: r.UserID, Name: r.AuthorName, Picture: r.AuthorPicture},
 		Body: r.Body, CreatedAt: r.CreatedAt}
 }
 
@@ -46,7 +47,8 @@ func (s *Store) InteractionCounts(ctx context.Context, viewerID string, workoutI
 		N         int    `bun:"n"`
 		Mine      int    `bun:"mine"`
 	}
-	err := s.db.NewSelect().Model((*kudosRow)(nil)).ColumnExpr("workout_id, COUNT(*) AS n, SUM(CASE WHEN user_id = ? THEN 1 ELSE 0 END) AS mine", viewerID).
+	err := shown(s.db.NewSelect().Model((*kudosRow)(nil)), "k", viewerID).
+		ColumnExpr("workout_id, COUNT(*) AS n, SUM(CASE WHEN user_id = ? THEN 1 ELSE 0 END) AS mine", viewerID).
 		Where("workout_id IN (?)", bun.List(workoutIDs)).Group("workout_id").Scan(ctx, &kudos)
 	if err != nil {
 		return nil, mapErr(err)
@@ -58,7 +60,7 @@ func (s *Store) InteractionCounts(ctx context.Context, viewerID string, workoutI
 		WorkoutID string `bun:"workout_id"`
 		N         int    `bun:"n"`
 	}
-	err = s.db.NewSelect().Model((*commentRow)(nil)).ColumnExpr("workout_id, COUNT(*) AS n").
+	err = shown(s.db.NewSelect().Model((*commentRow)(nil)), "c", viewerID).ColumnExpr("workout_id, COUNT(*) AS n").
 		Where("workout_id IN (?)", bun.List(workoutIDs)).Group("workout_id").Scan(ctx, &comments)
 	if err != nil {
 		return nil, mapErr(err)
@@ -81,14 +83,15 @@ func (s *Store) RemoveKudos(ctx context.Context, workoutID, userID string) error
 	return mapErr(err)
 }
 
-// withAuthor reads a comment query with its author's name.
+// withAuthor reads a comment query with its author's name and picture.
 func withAuthor(q *bun.SelectQuery) *bun.SelectQuery {
-	return q.ColumnExpr("c.*").ColumnExpr("(SELECT u.name FROM users AS u WHERE u.id = c.user_id) AS author_name")
+	return q.ColumnExpr("c.*, au.name AS author_name, au.picture AS author_picture").Join("JOIN users AS au ON au.id = c.user_id")
 }
 
-func (s *Store) ListComments(ctx context.Context, workoutID string) ([]social.Comment, error) {
+func (s *Store) ListComments(ctx context.Context, viewerID, workoutID string) ([]social.Comment, error) {
 	var rows []commentRow
-	if err := withAuthor(s.db.NewSelect().Model(&rows)).Where("c.workout_id = ?", workoutID).OrderExpr("c.created_at, c.id").Scan(ctx); err != nil {
+	if err := shown(withAuthor(s.db.NewSelect().Model(&rows)), "c", viewerID).Where("c.workout_id = ?", workoutID).
+		OrderExpr("c.created_at, c.id").Scan(ctx); err != nil {
 		return nil, mapErr(err)
 	}
 	out := make([]social.Comment, len(rows))
