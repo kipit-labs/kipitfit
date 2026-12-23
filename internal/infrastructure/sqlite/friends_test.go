@@ -98,6 +98,12 @@ func TestVisibilityCases(t *testing.T) {
 				t.Fatal(err)
 			}
 		}
+		by := map[social.Relation][2]string{social.RelationBlocked: {viewer, owner}, social.RelationHidden: {owner, viewer}}
+		if b, ok := by[c.Relation]; ok {
+			if err := soc.Block(ctx, b[0], b[1]); err != nil {
+				t.Fatal(err)
+			}
+		}
 		if rel, err := soc.Relation(ctx, viewer, owner); err != nil || rel != c.Relation {
 			t.Fatalf("%+v: relation set up as %q, %v", c, rel, err)
 		}

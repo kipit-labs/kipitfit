@@ -36,11 +36,16 @@ var cardWords = map[string]struct {
 }
 
 // Card is the link preview of a public workout, in its owner's language and
-// unit; any other workout is not found.
-func (s *Service) Card(ctx context.Context, id string) (domain.WorkoutCard, error) {
+// unit; any other workout is not found, nor is one whose owner has a block with me ("" signed out).
+func (s *Service) Card(ctx context.Context, me domain.User, id string) (domain.WorkoutCard, error) {
 	w, err := s.GetWorkout(ctx, domain.User{}, id)
 	if err != nil {
 		return domain.WorkoutCard{}, err
+	}
+	if blocked, err := s.social.Blocked(ctx, me.ID, w.UserID); err != nil {
+		return domain.WorkoutCard{}, err
+	} else if blocked {
+		return domain.WorkoutCard{}, domain.ErrNotFound
 	}
 	owner, err := s.users.GetUser(ctx, w.UserID)
 	if err != nil {
@@ -91,8 +96,8 @@ func (s *Service) Card(ctx context.Context, id string) (domain.WorkoutCard, erro
 }
 
 // CardPNG draws the card of a public workout.
-func (s *Service) CardPNG(ctx context.Context, id string) ([]byte, error) {
-	c, err := s.Card(ctx, id)
+func (s *Service) CardPNG(ctx context.Context, me domain.User, id string) ([]byte, error) {
+	c, err := s.Card(ctx, me, id)
 	if err != nil {
 		return nil, err
 	}

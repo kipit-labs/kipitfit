@@ -22,6 +22,8 @@ type User struct {
 	accounts.Account
 	Unit       Unit              `json:"unit"`
 	Visibility social.Visibility `json:"visibility"`
+	// Picture is the version of their picture at kipitid, "" without one.
+	Picture string `json:"picture,omitempty"`
 	// Plates are the bar and plates the user owns, nil for the standard set of their unit.
 	Plates *Plates `json:"plates"`
 	// PushMuted are the notification kinds the user turned off.

@@ -315,6 +315,7 @@ func wire(ctx context.Context, cfg config.Config, st *sqlite.Store, m domain.Med
 		}
 		services.Social = kipitid.Friends{Friends: puller.Friends(soc), Local: soc, People: st.People(cfg.OIDCIssuer)}
 		services.Poke = puller.Poke
+		services.Picture = puller.Picture
 		services.Kipitid = true
 		go func() {
 			if err := app.sync(ctx); err != nil && ctx.Err() == nil {

@@ -3,8 +3,8 @@
 // and sign-out. kipitid's own suite
 // runs the client module against the real kipitid; this one tests kipitfit's side in a browser.
 // With "kipitid" last, it also serves kipitid's sync to the app (/api/v1, as clienttest.NewKipitid): the people who
-// signed in here and their friendships, an event per change, a poke to the app after each, and POST /e2e/befriend
-// for a test to make someone of the world, not on the app, ask one of its people.
+// signed in here and their friendships and blocks, an event per change, a poke to the app after each, and POST /e2e/befriend
+// for a test to make someone of the world, not on the app, ask one of its people. POST /e2e/picture gives one a picture.
 // It also stands in for an AI agent connecting to the app (agents.e2e.ts).
 // Usage: node e2e/oidc.mjs <port> <app URL> [kipitid]
 import { createHash, createSign, generateKeyPairSync, randomBytes } from "node:crypto";
@@ -127,6 +127,12 @@ async function handle(req, res) {
     befriend(from, `sub-${b.to}`);
     return send(res, 204, "text/plain", "");
   }
+  if (kipitid && url.pathname === "/e2e/picture" && req.method === "POST") {
+    const subject = `sub-${JSON.parse(await raw(req)).email}`;
+    people.set(subject, { ...people.get(subject), picture: random() });
+    event("user.upserted", subject);
+    return send(res, 204, "text/plain", "");
+  }
   if (kipitid && url.pathname === "/e2e/ban" && req.method === "POST") {
     const subject = `sub-${JSON.parse(await raw(req)).email}`;
     people.set(subject, { ...people.get(subject), banned: true });
@@ -152,10 +158,14 @@ async function handle(req, res) {
   send(res, 404, "text/plain", "not found");
 }
 
-// kipitid's world: people by subject, friendships by pair, and the event log the app pulls.
+// Everyone's picture: a pink square.
+const jpeg = Buffer.from("/9j/2wCEABsSFBcUERsXFhceHBsgKEIrKCUlKFE6PTBCYFVlZF9VXVtqeJmBanGQc1tdhbWGkJ6jq62rZ4C8ybqmx5moq6QBHB4eKCMoTisrTqRuXW6kpKSkpKSkpKSkpKSkpKSkpKSkpKSkpKSkpKSkpKSkpKSkpKSkpKSkpKSkpKSkpKSkpP/AABEIABAAEAMBIgACEQEDEQH/xAGiAAABBQEBAQEBAQAAAAAAAAAAAQIDBAUGBwgJCgsQAAIBAwMCBAMFBQQEAAABfQECAwAEEQUSITFBBhNRYQcicRQygZGhCCNCscEVUtHwJDNicoIJChYXGBkaJSYnKCkqNDU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6g4SFhoeIiYqSk5SVlpeYmZqio6Slpqeoqaqys7S1tre4ubrCw8TFxsfIycrS09TV1tfY2drh4uPk5ebn6Onq8fLz9PX29/j5+gEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoLEQACAQIEBAMEBwUEBAABAncAAQIDEQQFITEGEkFRB2FxEyIygQgUQpGhscEJIzNS8BVictEKFiQ04SXxFxgZGiYnKCkqNTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqCg4SFhoeIiYqSk5SVlpeYmZqio6Slpqeoqaqys7S1tre4ubrCw8TFxsfIycrS09TV1tfY2dri4+Tl5ufo6ery8/T19vf4+fr/2gAMAwEAAhEDEQA/AI6KKKZ6p//Z", "base64");
+
+// kipitid's world: people by subject, friendships by pair, blocks by who blocked then whom, and the event log the app pulls.
 const epoch = random();
 const people = new Map();
 const friendships = new Map();
+const blocks = new Map();
 const events = [];
 const pair = (a, b) => (a < b ? `${a} ${b}` : `${b} ${a}`);
 
@@ -191,15 +201,22 @@ async function sync(req, res, url) {
   const path = `${req.method} ${url.pathname.slice("/api/v1".length)}`;
   const last = events.length;
   if (path === "GET /snapshot") {
-    return json(200, { epoch, cursor: last, users: [...people.values()], friendships: [...friendships.values()], deleted: [] });
+    return json(200, { epoch, cursor: last, users: [...people.values()], friendships: [...friendships.values()], blocks: [...blocks.values()], deleted: [] });
   }
   if (path === "GET /changes") {
     const after = Number(url.searchParams.get("after"));
     const page = events.filter((e) => e.seq > after).map((e) => ({
       ...e,
-      ...(e.kind.startsWith("user.") ? { user: people.get(e.subject) } : { friendship: friendships.get(pair(e.subject, e.other)) }),
+      ...(e.kind.startsWith("user.") && { user: people.get(e.subject) }),
+      ...(e.kind.startsWith("friendship.") && { friendship: friendships.get(pair(e.subject, e.other)) }),
+      ...(e.kind.startsWith("block.") && { block: blocks.get(`${e.subject} ${e.other}`) }),
     }));
     return json(200, { epoch, cursor: Math.max(after, last), more: false, events: page });
+  }
+  const [, who, version] = /^GET \/users\/([^/]+)\/picture\/([^/]+)$/.exec(path) ?? [];
+  if (who) {
+    if (people.get(decodeURIComponent(who))?.picture !== version) return json(404, { error: "no picture", code: "no_picture" });
+    return send(res, 200, "image/jpeg", jpeg);
   }
   let b = {};
   try {
@@ -213,6 +230,17 @@ async function sync(req, res, url) {
     if (req.method === "POST") return json(200, { relation: befriend(b.from, b.to) });
     if (!friendships.delete(pair(b.from, b.to))) return json(404, { error: "no friendship", code: "not_found" });
     event("friendship.deleted", b.from, b.to);
+    return send(res, 204, "text/plain", "");
+  }
+  if (path === "PUT /blocks") {
+    if (friendships.delete(pair(b.from, b.to))) event("friendship.deleted", b.from, b.to);
+    blocks.set(`${b.from} ${b.to}`, { blocker: b.from, blocked: b.to, createdAt: new Date().toISOString() });
+    event("block.upserted", b.from, b.to);
+    return send(res, 204, "text/plain", "");
+  }
+  if (path === "DELETE /blocks") {
+    if (!blocks.delete(`${b.from} ${b.to}`)) return json(404, { error: "no block", code: "not_found" });
+    event("block.deleted", b.from, b.to);
     return send(res, 204, "text/plain", "");
   }
   // The app's import: its people here sign in at kipitid first, so it has nothing to merge.

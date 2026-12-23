@@ -30,9 +30,13 @@ type Friendships struct {
 	}
 }
 
-// news is whether what happened at at between a and b is worth a push.
+// news is whether what happened at at between a and b is worth a push: never with a block between them, as a request
+// from someone the addressee blocked is stored for its sender alone to see.
 func (f Friendships) news(ctx context.Context, at time.Time, a, b string) bool {
 	if time.Since(at) >= fresh {
+		return false
+	}
+	if ab, ba, err := f.BlocksBetween(ctx, a, b); err != nil || ab || ba {
 		return false
 	}
 	if f.Links == nil {

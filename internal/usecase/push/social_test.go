@@ -106,6 +106,28 @@ func TestOldFriendshipsSendNothing(t *testing.T) {
 	}
 }
 
+// A friend request to someone who blocked its sender, made here or brought by the sync, tells them nothing.
+func TestBlockedRequestSendsNothing(t *testing.T) {
+	ctx := context.Background()
+	e := newEnv()
+	if err := e.Subscribe(ctx, e.bo, sub("https://web.push.apple.com/bo")); err != nil {
+		t.Fatal(err)
+	}
+	fake := socialtest.NewFake()
+	fake.AddPersonWithID(e.ana.ID, e.ana.Name, social.VisibilityFriends)
+	fake.AddPersonWithID(e.bo.ID, e.bo.Name, social.VisibilityFriends)
+	soc := social.NewService(Friendships{Repo: fake, Push: e.Service}, time.Now)
+	if err := soc.Block(ctx, e.bo.ID, e.ana.ID); err != nil {
+		t.Fatal(err)
+	}
+	if rel, err := soc.AddFriend(ctx, e.ana.ID, e.bo.ID); err != nil || rel != social.RelationOutgoing {
+		t.Fatalf("ana asks = %q, %v", rel, err)
+	}
+	if len(e.sender.sent) != 0 {
+		t.Errorf("sent %+v", e.sender.sent)
+	}
+}
+
 // owed are the accounts owing kipitid their link.
 type owed []string
 

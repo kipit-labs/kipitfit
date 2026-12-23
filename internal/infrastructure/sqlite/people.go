@@ -35,7 +35,7 @@ const cursorSetting = "kipitid_cursor"
 // and the sign-ins from the user's other ones must still start sessions. RevokeSessions keeps the sign-outs everywhere.
 func (p People) UpsertUser(ctx context.Context, u client.User) error {
 	row := userRow{ID: ids.New(), Name: u.Name, Language: u.Language, Unit: domain.Unit(u.Unit), Visibility: u.Visibility,
-		CreatedAt: now(), KipitidBanned: u.Banned}
+		CreatedAt: now(), KipitidBanned: u.Banned, Picture: u.Picture}
 	// Values kipitfit doesn't know (kipitid's newer ones) take a default rather than stall the sync every link waits on.
 	if row.Language != "en" && row.Language != "fr" {
 		row.Language = ""
@@ -66,7 +66,7 @@ func (p People) UpsertUser(ctx context.Context, u client.User) error {
 				return err
 			}
 		}
-		_, err = tx.NewUpdate().Model(&row).Column("name", "language", "unit", "visibility", "kipitid_banned").
+		_, err = tx.NewUpdate().Model(&row).Column("name", "language", "unit", "visibility", "kipitid_banned", "picture").
 			Where("id = ?", have.ID).Exec(ctx)
 		return mapErr(err)
 	})

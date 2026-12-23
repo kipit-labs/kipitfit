@@ -78,6 +78,47 @@ test("friends see each other's workouts once a request is accepted", async ({ pa
   await expect(page.getByText("No comments yet.")).toBeVisible();
 });
 
+test("blocking someone ends the friendship without telling them, until unblocked", async ({ page, account: _, friend: bo }) => {
+  await tab(page, "Settings").click();
+  await page.getByRole("radio", { name: "Everyone" }).click();
+  await expect(page.getByText("Anyone with a link to your profile or a workout sees it.")).toBeVisible();
+  await navTo(page, "Friends");
+  const link = await page.getByRole("main").getByText(/\/users\/[0-9A-Z]{26}$/).innerText();
+  await navTo(bo, "Friends");
+  const bosLink = await bo.getByRole("main").getByText(/\/users\/[0-9A-Z]{26}$/).innerText();
+  await bo.getByLabel("Profile link or ID").fill(link);
+  await bo.getByRole("button", { name: "Add friend" }).click();
+  await expect(bo.getByRole("list", { name: "Sent" })).toContainText("Ana");
+  await page.reload();
+  await page.getByRole("list", { name: "Requests" }).getByRole("button", { name: "Accept" }).click();
+
+  // From his page.
+  await page.getByRole("list", { name: "1 friend" }).getByRole("link", { name: /Bo/ }).click();
+  await page.getByRole("button", { name: "Block", exact: true }).click();
+  await expect(page.getByRole("alertdialog")).toContainText("You no longer see each other's workouts");
+  await page.getByRole("alertdialog").getByRole("button", { name: "Block", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Unblock" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Add friend" })).toHaveCount(0);
+
+  // To him she keeps everything private, and his request waits, for him alone to see.
+  await bo.goto(new URL(link).pathname);
+  await expect(bo.getByRole("heading", { name: "Ana", level: 1 })).toBeVisible();
+  await expect(bo.getByText("Ana keeps their workouts private.")).toBeVisible();
+  await bo.getByRole("button", { name: "Add friend" }).click();
+  await expect(bo.getByRole("button", { name: "Cancel request" })).toBeVisible();
+
+  // Her friends page lists him as blocked, and his link offers to unblock.
+  await navTo(page, "Friends");
+  const blocked = page.getByRole("list", { name: "Blocked" });
+  await expect(blocked).toContainText("Bo");
+  await expect(page.getByRole("list", { name: "Requests" })).toHaveCount(0);
+  await page.getByLabel("Profile link or ID").fill(bosLink);
+  await page.getByRole("button", { name: "Unblock" }).first().click();
+  await expect(page.getByRole("button", { name: "Add friend" })).toBeVisible();
+  await expect(blocked).toHaveCount(0);
+  await expect(page.getByRole("list", { name: "Requests" })).toHaveCount(0);
+});
+
 test("a workout can be kept private, and the profile's choice is remembered", async ({ page, account: _ }) => {
   await tab(page, "Settings").click();
   await page.getByRole("radio", { name: "Everyone" }).click();

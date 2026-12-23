@@ -21,6 +21,12 @@ func TestSyncAfterLeaving(t *testing.T) {
 	s := newStore(t)
 	p := s.People(idp)
 	ana, bo := linked(t, s, "ana@b.c", "Ana", "sub-ana"), linked(t, s, "bo@b.c", "Bo", "sub-bo")
+	if err := p.UpsertUser(ctx, client.User{Subject: "sub-bo", Name: "Bo", Picture: "v1"}); err != nil {
+		t.Fatal(err)
+	}
+	if u, _ := s.GetUser(ctx, bo.ID); u.Picture != "v1" {
+		t.Fatalf("bo's picture = %q", u.Picture)
+	}
 	asked := social.Friendship{RequesterID: ana.ID, AddresseeID: bo.ID, CreatedAt: now()}
 	if err := (SyncedFriendships{s}).CreateFriendship(ctx, asked); err != nil {
 		t.Fatal(err)
@@ -36,6 +42,8 @@ func TestSyncAfterLeaving(t *testing.T) {
 		"CreateFriendship": SyncedFriendships{s}.CreateFriendship(ctx, asked),
 		"AcceptFriendship": SyncedFriendships{s}.AcceptFriendship(ctx, ana.ID, bo.ID, time.Now()),
 		"DeleteFriendship": SyncedFriendships{s}.DeleteFriendship(ctx, ana.ID, bo.ID),
+		"CreateBlock":      SyncedFriendships{s}.CreateBlock(ctx, social.Block{BlockerID: ana.ID, BlockedID: bo.ID, CreatedAt: now()}),
+		"DeleteBlock":      SyncedFriendships{s}.DeleteBlock(ctx, ana.ID, bo.ID),
 	} {
 		if !errors.Is(err, accounts.ErrLeftKipitid) {
 			t.Errorf("%s = %v", what, err)
@@ -43,6 +51,9 @@ func TestSyncAfterLeaving(t *testing.T) {
 	}
 	if err := s.AcceptFriendship(ctx, ana.ID, bo.ID, time.Now()); err != nil {
 		t.Errorf("bo accepts ana here: %v", err)
+	}
+	if u, err := s.GetUser(ctx, bo.ID); err != nil || u.Picture != "" {
+		t.Errorf("bo's picture, kipitid's to serve: %q, %v", u.Picture, err)
 	}
 }
 

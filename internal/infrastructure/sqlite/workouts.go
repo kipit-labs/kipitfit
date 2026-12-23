@@ -93,7 +93,8 @@ func (s *Store) ListFeed(ctx context.Context, userID, after string, limit int) (
 	var rows []workoutRow
 	q := withExercises(s.db.NewSelect().Model(&rows)).
 		Where(`w.user_id IN (SELECT CASE WHEN f.user_a = ? THEN f.user_b ELSE f.user_a END FROM friendships AS f
-			WHERE ? IN (f.user_a, f.user_b) AND f.accepted_at IS NOT NULL)`, userID, userID).
+			WHERE ? IN (f.user_a, f.user_b) AND f.accepted_at IS NOT NULL
+				AND NOT EXISTS (SELECT 1 FROM blocks AS b WHERE b.blocker_id IN (f.user_a, f.user_b) AND b.blocked_id IN (f.user_a, f.user_b)))`, userID, userID).
 		Where(visibleAs+" IN (?)", bun.List(social.VisibleTo(social.RelationFriends))).
 		OrderExpr("w.started_at DESC, w.id DESC").Limit(limit)
 	if after != "" {

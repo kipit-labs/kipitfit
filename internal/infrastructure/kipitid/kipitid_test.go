@@ -176,8 +176,9 @@ func TestOwedLinkDoesNotBringBackRemovals(t *testing.T) {
 	}
 }
 
-// Removing a friendship with an account kipitid doesn't know happens here; one between linked users at kipitid.
-func TestFriendsRemovesLocalFriendships(t *testing.T) {
+// Removing a friendship with an account kipitid doesn't know, or blocking them, happens here; between linked users, at
+// kipitid.
+func TestFriendsLocalWrites(t *testing.T) {
 	ctx := t.Context()
 	w := newWorld(t)
 	for _, s := range []string{"sub-ana", "sub-bo"} {
@@ -207,6 +208,36 @@ func TestFriendsRemovesLocalFriendships(t *testing.T) {
 	}
 	if err := f.RemoveFriend(ctx, ana.ID, bo.ID); err != nil || len(w.k.Friendships()) != 0 {
 		t.Errorf("ana and bo = %v, kipitid's %+v", err, w.k.Friendships())
+	}
+
+	// Blocks alike: kipitid never hears of lo, and holds ana's of bo.
+	if err := f.Block(ctx, "", lo.ID); !errors.Is(err, social.ErrUnauthorized) {
+		t.Errorf("signed out = %v", err)
+	}
+	for _, other := range []string{lo.ID, bo.ID} {
+		if err := f.Block(ctx, ana.ID, other); err != nil {
+			t.Fatal(err)
+		}
+		if blocked, err := local.Blocked(ctx, ana.ID, other); err != nil || !blocked {
+			t.Errorf("ana blocked %s = %v, %v", other, blocked, err)
+		}
+	}
+	if bs := w.k.Blocks(); len(bs) != 1 || bs[0].Blocker != "sub-ana" || bs[0].Blocked != "sub-bo" {
+		t.Errorf("kipitid's blocks = %+v", bs)
+	}
+	for _, other := range []string{lo.ID, bo.ID} {
+		if err := f.Unblock(ctx, ana.ID, other); err != nil {
+			t.Fatal(err)
+		}
+		if blocked, err := local.Blocked(ctx, ana.ID, other); err != nil || blocked {
+			t.Errorf("ana unblocked %s = %v, %v", other, blocked, err)
+		}
+	}
+	if bs := w.k.Blocks(); len(bs) != 0 {
+		t.Errorf("kipitid's blocks = %+v", bs)
+	}
+	if err := f.Block(ctx, ana.ID, "nobody"); !errors.Is(err, social.ErrNotFound) {
+		t.Errorf("nobody = %v", err)
 	}
 }
 

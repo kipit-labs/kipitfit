@@ -48,6 +48,8 @@ type Services struct {
 	Routines     *routines.Service
 	// Social is the friends' service: a *social.Service, or connected to kipitid, its client.Friends.
 	Social socialhttp.Service
+	// Picture is someone's picture at kipitid; nil without it.
+	Picture func(ctx context.Context, id, version string) ([]byte, error)
 	// Interactions are the kudos and comments on workouts.
 	Interactions *social.Interactions
 	Workouts     *workouts.Service
@@ -133,7 +135,7 @@ func New(s Services, cfg config.Config, log *slog.Logger) *API {
 	so := socialhttp.Options{WriteError: func(w http.ResponseWriter, _ *http.Request, err error) { a.fail(w, err) }, CurrentUser: func(r *http.Request) (string, bool) {
 		u := a.user(r)
 		return u.ID, u.ID != ""
-	}}
+	}, Picture: s.Picture}
 	socialhttp.Mount(mux, s.Social, so)
 	socialhttp.MountItems(mux, workoutItem, s.Interactions, s.Workouts.Item, so)
 	mux.HandleFunc("GET /api/stats", a.stats)

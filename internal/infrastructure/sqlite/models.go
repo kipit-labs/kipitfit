@@ -35,6 +35,7 @@ type userRow struct {
 	// SessionsRevokedAt and KipitidBanned are kipitid's, for the sign-ins it made before them.
 	SessionsRevokedAt *time.Time
 	KipitidBanned     bool
+	Picture           string
 	MFA               bool       `bun:"mfa,scanonly"`
 	LastSignInAt      *time.Time `bun:"last_sign_in_at,scanonly"`
 	Groups            []groupRow `bun:"rel:has-many,join:id=user_id"`
@@ -51,7 +52,7 @@ func newUserRow(u domain.User) userRow {
 	return userRow{ID: u.ID, Email: u.Email, EmailVerifiedAt: tsp(u.EmailVerifiedAt), Name: u.Name, Username: u.Username,
 		PasswordHash: u.PasswordHash, Language: u.Language, Unit: u.Unit, Visibility: u.Visibility, Plates: u.Plates,
 		PushMuted: u.PushMuted, BannedAt: tsp(u.BannedAt), BanReason: u.BanReason, CreatedAt: u.CreatedAt, TOTPSecret: u.TOTPSecret,
-		LinkOwed: u.LinkOwed, SessionsRevokedAt: tsp(u.SessionsRevokedAt), KipitidBanned: u.KipitidBanned}
+		LinkOwed: u.LinkOwed, SessionsRevokedAt: tsp(u.SessionsRevokedAt), KipitidBanned: u.KipitidBanned, Picture: u.Picture}
 }
 
 // domain lists groups as an empty list rather than nil, for the JSON.
@@ -65,7 +66,7 @@ func (r userRow) domain() domain.User {
 		BanReason: r.BanReason, CreatedAt: r.CreatedAt, TOTPSecret: r.TOTPSecret, MFA: r.MFA, LastSignInAt: r.LastSignInAt,
 		LinkOwed: r.LinkOwed},
 		Unit: r.Unit, Visibility: r.Visibility, Plates: r.Plates, PushMuted: r.PushMuted, SessionsRevokedAt: r.SessionsRevokedAt,
-		KipitidBanned: r.KipitidBanned}
+		KipitidBanned: r.KipitidBanned, Picture: r.Picture}
 }
 
 type sessionRow struct {

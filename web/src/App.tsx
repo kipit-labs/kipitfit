@@ -55,10 +55,12 @@ export function Social({ children }: { children: ReactNode }) {
       // Signing in there comes back to this page (Home).
       navigate={(to) => navigate(to, to === "/login" ? { state: { from: pathname } } : undefined)}
       onChange={(change) => {
-        // The feed and profiles list workouts with their counts; friendships decide which.
+        // The feed and profiles list workouts with their counts; friendships and blocks decide which.
         void qc.invalidateQueries({ queryKey: ["feed"] });
         void qc.invalidateQueries({ queryKey: ["users"] });
-        if (change.type !== "friend") void qc.invalidateQueries({ queryKey: ["workouts", change.path.split("/").pop()] });
+        // A block hides the person's kudos and comments on any workout.
+        if (change.type === "block") void qc.invalidateQueries({ queryKey: ["workouts"] });
+        if ("path" in change) void qc.invalidateQueries({ queryKey: ["workouts", change.path.split("/").pop()] });
       }}
       fetcher={socialFetcher}
     >
@@ -66,6 +68,9 @@ export function Social({ children }: { children: ReactNode }) {
     </SocialProvider>
   );
 }
+
+/** Where an account's picture is: kipitid's, served by kipitfit (usePicture's address, outside the SocialProvider). */
+const picture = (u: { id: string; picture?: string }) => u.picture && `/api/social/people/${u.id}/picture?v=${encodeURIComponent(u.picture)}`;
 
 const onLanguage = (lng: string) => isLanguage(lng) && setLanguage(lng);
 
@@ -83,6 +88,7 @@ export function App() {
       home={home}
       providers={false}
       usernames={false}
+      picture={picture}
       // Not "/", the server's home page for the signed out: reloading would leave the sign-in.
       paths={{ signIn: "/login", audit: (email) => `/admin/audit?${new URLSearchParams(email ? { email } : {})}` }}
       agentScopes={{ read: t("agents.read"), write: t("agents.write") }}

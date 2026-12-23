@@ -105,6 +105,11 @@ read-only with a link to its account page), Notifications, Security, Data and Da
   worked out from its owner's history.
 - Feed of friends' workouts, kudos, comments.
 - Public link to a workout with an Open Graph card.
+- Blocks (kipitid's rule, its `docs/design.md`): from someone's page, undone there or on the Friends page. Neither sees the
+  other's workouts, kudos and comments; the person blocked finds someone private who isn't their friend, and nothing says
+  why. Their new friend request waits, unseen and unannounced. Signed out, a public workout stays public.
+  `TestReadsRespectBlocks` runs every read of other people through `socialtest.RunBlocked`, and fails on a route it doesn't list.
+- Pictures are kipitid's, shown wherever a person is, to the signed-in; without one, the avatar drawn from their id.
 
 ### Account and data
 - The shared accounts module of kipitid and its pages (`@kipit-labs/accounts`): email + password, passkeys,
@@ -223,7 +228,7 @@ seconds. No floats in the database, so 92.5 kg is always 92 500 and conversion t
 
 | Table | Key columns | Notes |
 |---|---|---|
-| `users` | email, password_hash, name, unit (kg\|lb), visibility, language, plates (JSON `{barG, platesG}`, NULL for the unit's standard set), push_muted, link_owed, kipitid_banned, sessions_revoked_at | the accounts module's account + kipitfit's settings for units, plates and notifications |
+| `users` | email, password_hash, name, unit (kg\|lb), visibility, language, plates (JSON `{barG, platesG}`, NULL for the unit's standard set), push_muted, link_owed, kipitid_banned, sessions_revoked_at, picture (its version at kipitid) | the accounts module's account + kipitfit's settings for units, plates and notifications |
 | `user_groups`, `identities`, `sessions`, `invites`, `password_resets`, `signups`, `passkeys`, `recovery_codes`, `usernames`, `audit_events` | as the accounts module's `Repo` needs them (migration 00022) | `github.com/kipit-labs/kipitid/accounts`; its contract test (`accountstest.Run`, `RunKipitid`) runs on the store |
 | `exercises` | owner_id (NULL = library), slug, name, kind, category, equipment, primary_muscles / secondary_muscles / instructions (JSON), force, level, mechanic | library rows upserted by slug on start when the embedded dataset changes (`meta.exercise_library_version`), never deleted; custom rows per user, archived (`archived_at`) instead of deleted while a routine or workout uses them |
 | `routine_folders` | user_id, name, position | |
@@ -235,6 +240,7 @@ seconds. No floats in the database, so 92.5 kg is always 92 500 and conversion t
 | `sets` | workout_exercise_id, position, type, weight_g, reps, rpe, duration_s, distance_m | rpe stored ×10 (8.5 → 85); "previous" joins workouts by exercise and start; records are worked out from the sets, not stored (see Records) |
 | `measurements` | user_id, kind, value, measured_at | one row per value, in the kind's base unit (grams, tenths of a percent, millimetres); kinds: weight, body_fat, neck, chest, waist, hips, arm_l/r, thigh_l/r, calf_l/r |
 | `friendships` | user_a, user_b, requested_by, accepted_at | one row per pair (user_a < user_b), like kipitrek |
+| `blocks` | blocker_id, blocked_id, created_at | one way; a friendship of the pair goes with it |
 | `kudos`, `comments` | workout_id, user_id, body | |
 | `push_subscriptions` | user_id, name, endpoint (unique), p256dh, auth | one row per browser; dropped when its push service answers 404/410. `users.push_muted` (JSON) lists the kinds turned off |
 | `settings` | key, value | the instance's own values: the VAPID key pair (`webpush`), how far kipitid's sync got (`kipitid_cursor`), the kipitid the app left (`kipitid_left`) |
@@ -256,6 +262,8 @@ simplest for a reorderable editor; `PUT /api/routines/order` reorders folders an
 | GET POST DELETE | `/api/measurements` | built: body measurements; lengths show in cm, or inches for lb accounts |
 | GET | `/api/feed?after=` | built: friends' visible workouts, 20 a page |
 | PUT DELETE | `/api/social/friends/{id}` · `/api/workouts/{id}/kudos` | built (kipitid `social` module): request/accept, unfriend; kudos |
+| GET PUT DELETE | `/api/social/blocks` · `/api/social/blocks/{id}` | built: the people you blocked; block, unblock |
+| GET | `/api/social/people/{id}/picture?v=` | built: their picture, from kipitid |
 | GET POST DELETE | `/api/workouts/{id}/comments` | built: a comment goes away by its author or the workout's owner |
 | POST | `/api/import/preview` → `/api/import` (multipart) | built: parse and propose exercise matches; then the app sends the file again with the changed picks. Stateless: nothing staged, only the mapping is kept for the next import |
 | GET | `/api/export.csv` · `/api/export.json` | built: your workouts as a Hevy CSV (what Hevy, Strong and the import read), or everything as JSON |

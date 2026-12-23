@@ -20,7 +20,8 @@ Invite-only unless you open registration, English and French, kg and lb.
   the phone, so it works without signal.
 - **Routines** in folders, from over 850 exercises or your own.
 - **Progress**: records spotted as you lift, charts per exercise, sets per muscle and body measurements.
-- **Friends**: a feed with kudos and comments. Each workout is private, for friends or public.
+- **Friends**: a feed with kudos and comments. Each workout is private, for friends or public. Block someone, and neither
+  finds the other's.
 - **Your data**: import from Hevy and Strong, export as CSV or JSON.
 - **AI agents** read your training and plan routines over [MCP](#ai-agents), once you let them in.
 
@@ -165,20 +166,21 @@ the admin role are refused (`at_provider`), and the People page doesn't offer th
 **Friends and profiles from kipitid.** When the issuer is kipitid (its discovery names `kipitid_changes_endpoint`),
 kipitfit keeps a copy of its world: it pulls kipitid's changes at start, every 5 minutes and when kipitid pokes
 `POST /api/kipitid/poke` (public, it carries nothing: set it as the client's `poke` URL), and the sync is the only
-writer of the friendships. Every person of the world is a user here, with no email until they sign in ("not on
-kipitfit yet" in friends lists). Friend requests, accepts and removals go to kipitid, and
+writer of the friendships and blocks. Every person of the world is a user here, with no email until they sign in ("not on
+kipitfit yet" in friends lists). Friend requests, accepts, removals and blocks go to kipitid (0.10.0 or later), and
 answer `kipitid_failed` (503) when kipitid doesn't take them. The name, language, unit and visibility of an account
 kipitid made are kipitid's: Settings show the name and language and link to its account page to change them, and the admin pages link to its admin,
-and `PATCH /api/me` refuses them (`profile_at_provider`); plates and notifications stay here. The link opens
+and `PATCH /api/me` refuses them (`profile_at_provider`); plates and notifications stay here. People's pictures are kipitid's too: kipitfit shows them, fetched from kipitid for signed-in people only, and the
+avatar drawn from their id to everyone else, or without kipitid. The link opens
 `<issuer>/account?from=<client ID>`, so kipitid's page links back to kipitfit. A ban or a sign-out everywhere at
 kipitid ends the sessions here, and a sign-in kipitid made before it (one waiting to link, say) starts none
 (`sign_in_revoked`); a session such a sign-in started anyway (dated by kipitid's sign-in) ends at its next use,
 and a ban's never comes back once it is lifted. Signing out of one kipitid session (one browser, or another app) ends
 only the sessions signed in from it (`sessions.sid`, the ID token's `sid`) and those that kept none, by the time they
 were made here or signed in at kipitid; the sign-ins from the person's other kipitid sessions still start sessions. A deletion
-there deletes the user here. On its first sync kipitfit pushes the friendships between accounts already
-linked; linking an account later pushes its friendships (the person the sync had made for it gives way, their
-friendships moving onto the account). A linked account's profile is kipitid's from then on. When kipitid's visibility
+there deletes the user here. On its first sync kipitfit pushes the friendships and blocks between accounts already
+linked; linking an account later pushes its own (the person the sync had made for it gives way, their
+friendships and blocks moving onto the account). A linked account's profile is kipitid's from then on. When kipitid's visibility
 is wider than the account's (or not known yet at the link), the workouts that followed the account's keep it, so the
 link shows them to no one new; same or narrower, they keep following the profile. Linking at another provider leaves
 the profile here. An account the provider made while it wasn't kipitid is settled the same way once it is. A link kipitid doesn't take holds but signs no one in
@@ -187,7 +189,7 @@ Friend requests and accepts push to the browsers from the sync, wherever they we
 older than 15 minutes (a snapshot storing old ones again), or of an
 account whose link kipitid is still taking (its friendships come back from their import, as if just made).
 Deleting the account only leaves kipitfit: everything of
-yours here goes, but you stay a person of the world with your friendships (the account is kipitid's to delete). If
+yours here goes, but you stay a person of the world with your friendships and blocks (the account is kipitid's to delete). If
 kipitfit can't reach the issuer at start to tell whether it is kipitid (kipitid deployed alongside, its certificate
 not ready yet), it waits for it, logging each wait, and doesn't start if it still can't after 2 minutes; nor does a
 database kipitid's sync wrote, with no issuer or one that isn't kipitid, until it leaves kipitid.
@@ -211,11 +213,11 @@ kipitid nothing, so it works once kipitid is gone.
 5. On **Admin → People**, everyone marked *Pending* has no way in yet: *Password link* makes theirs. Someone who had never
    signed in here types their email with it.
 
-Everyone who signed in at kipitid is signed out and their AI agents disconnected; kipitid's other admins become members,
+Friendships and blocks are kipitfit's own from then on; pictures go, being kipitid's. Everyone who signed in at kipitid is signed out and their AI agents disconnected; kipitid's other admins become members,
 and its bans are kipitfit's, for an admin to lift. A command refused or interrupted changes nothing.
 
 To come back, set the same issuer again and restart. Whoever has no password or passkey here signs in at kipitid as
-before; the others are asked to link their account once. Profiles are kipitid's again, and so are friendships: those made
+before; the others are asked to link their account once. Profiles are kipitid's again, and so are friendships and blocks: those made
 meanwhile go to kipitid, and one removed meanwhile comes back if kipitid still has it. A ban taken over when leaving
 stays until an admin lifts it here too.
 
@@ -295,18 +297,22 @@ summary, `card.png`, URLs from `KIPITFIT_APP_URL`), so chat apps show a preview.
 | DELETE | `/api/folders/{id}` | session | Deletes a folder; its routines stay, in no folder. |
 | PUT | `/api/workouts/{id}` | session | `{title, notes?, visibility?, routineId?, startedAt, endedAt, exercises: [{exerciseId, superset?, notes?, sets: [{type, weightG?, reps?, rpe?, durationS?, distanceM?}]}]}` under the ULID the phone made at start: creates the workout, or replaces it, so a retried finish saves once. Values follow the exercise kind; `rpe` 6–10 by 0.5. Returns it with `volumeG` (weight × reps of the non-warm-up sets; under bodyweight exercises your bodyweight of the day counts too, added or less the assistance, for you only) and the `records` it beat (`{exerciseId, kind, value, previous, exercise, set, …}`; `set` −1 for a workout total). `visibility` `""` (the default) follows your profile's. Another user's id is a 404. |
 | GET | `/api/workouts?after=` | session | `{workouts, next?}`: 20 workouts with their exercises, sets and `records`, newest first; pass `next` as `after` for the next page. |
-| GET | `/api/workouts/{id}` | optional | One workout with its exercises, sets and `records`. Someone else's when its visibility (its own, else its owner's) lets you see it, with its `owner` `{id, name}`; else 404. Signed out, only `public` ones. |
-| GET | `/api/workouts/{id}/card.png` | optional | A `public` workout's 1200×630 link preview, in its owner's language and unit; else 404. Cached 5 minutes. |
+| GET | `/api/workouts/{id}` | optional | One workout with its exercises, sets and `records`. Someone else's when its visibility (its own, else its owner's) lets you see it, with its `owner` `{id, name, picture?}`; else 404, as when either of you blocked the other. Signed out, only `public` ones. |
+| GET | `/api/workouts/{id}/card.png` | optional | A `public` workout's 1200×630 link preview, in its owner's language and unit; else 404, as signed in with a block between you and its owner. Cached 5 minutes. |
 | DELETE | `/api/workouts/{id}` | session | Deletes a workout; records are worked out from what's left. |
 | POST | `/api/workouts/{id}/routine` | session | `{name?}`: a new routine of yours from a workout you may see (yours or a friend's), named after it unless `name`: its exercises, supersets and notes, each set a target (reps as min and max). Someone else's custom exercise becomes yours of the same name, made the first time. `201` with the routine. |
-| PUT DELETE | `/api/workouts/{id}/kudos` | session | Gives or takes back your kudos on a workout you may see (yours too); 204 either way. Workouts carry `kudos`, `comments` (counts) and `kudoed`. |
-| GET POST | `/api/workouts/{id}/comments` | optional (`GET`) | The comments on a workout you may see, oldest first: `{id, author: {id, name}, body, createdAt}`; `POST {body}` adds one (1–1000 characters; `comment_empty`, `comment_too_long`, `invalid_body`). |
+| PUT DELETE | `/api/workouts/{id}/kudos` | session | Gives or takes back your kudos on a workout you may see (yours too); 204 either way. Workouts carry `kudos`, `comments` (counts) and `kudoed`, without those of someone who has a block with you or the owner. |
+| GET POST | `/api/workouts/{id}/comments` | optional (`GET`) | The comments on a workout you may see, oldest first, but those of someone who has a block with you or its owner: `{id, author: {id, name, picture?}, body, createdAt}`; `POST {body}` adds one (1–1000 characters; `comment_empty`, `comment_too_long`, `invalid_body`). |
 | DELETE | `/api/workouts/{id}/comments/{commentId}` | session | Its author or the workout's owner deletes a comment; anyone else gets 404. |
 | GET | `/api/feed?after=` | session | Like `/api/workouts`: your friends' workouts they share with friends or everyone, newest first, each with its `owner` and the `records` it beat in its owner's history. Never yours. |
-| GET | `/api/social/connections` | session | `{friends, incoming, outgoing}`: people (`{id, name, joined}`, never an email; `joined` false for someone of kipitid not on kipitfit yet), newest first. |
-| PUT | `/api/social/friends/{id}` | session | Sends a friend request, or accepts theirs: `{relation}`, `outgoing` or `friends`. `self_friend` for yourself. |
+| GET | `/api/social/connections` | session | `{friends, incoming, outgoing}`: people (`{id, name, joined, picture?}`, never an email; `joined` false for someone of kipitid not on kipitfit yet), newest first. Not the requests of people you blocked. |
+| PUT | `/api/social/friends/{id}` | session | Sends a friend request, or accepts theirs: `{relation}`, `outgoing` or `friends`. `self_friend` for yourself, `unblock_first` for someone you blocked. To someone who blocked you it stays pending: they never see it. |
 | DELETE | `/api/social/friends/{id}` | session | Unfriends, cancels a request or declines one; 404 when there is none. |
-| GET | `/api/social/people/{id}` | optional | `{user, visibility, relation, canView}`: a user as you see them; `relation` `none`, `self`, `friends`, `outgoing` or `incoming`. Signed out, 404 unless their workouts are `public`. |
+| GET | `/api/social/people/{id}` | optional | `{user, visibility, relation, canView}`: a user as you see them; `relation` `none`, `self`, `friends`, `outgoing`, `incoming`, or `blocked` for someone you blocked. Someone who blocked you looks private and not your friend. Signed out, 404 unless their workouts are `public`. |
+| GET | `/api/social/people/{id}/picture?v=` | session | Their picture at kipitid, a JPEG; `v` is their `picture`, new with each one. 404 for any other, and without kipitid. |
+| GET | `/api/social/blocks` | session | The people you blocked, newest first. |
+| PUT | `/api/social/blocks/{id}` | session | Blocks them: a friendship or request between you ends, and they aren't told. 204; `self_block` for yourself. |
+| DELETE | `/api/social/blocks/{id}` | session | Unblocks them, 404 when you didn't block them. The friendship doesn't come back. |
 | GET | `/api/users/{id}/workouts?after=` | optional | Like `/api/workouts`, the user's workouts you may see: all yours, a friend's `friends` and `public` ones, anyone else's `public` ones. |
 | GET | `/api/measurements` | session | Your body measurements, oldest first: `{id, kind, value, measuredAt}`. `kind` `weight` (grams), `body_fat` (tenths of a percent), or a length in millimetres: `neck`, `chest`, `waist`, `hips`, `arm_l`, `arm_r`, `thigh_l`, `thigh_r`, `calf_l`, `calf_r`. |
 | POST | `/api/measurements` | session | `{kind, value, measuredAt}`: adds one (`measurement_kind_invalid`, `measurement_value_invalid` above 1 t, 100 % or 3 m, `measurement_date_invalid` more than a day ahead). |

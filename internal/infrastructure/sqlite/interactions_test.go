@@ -15,7 +15,10 @@ func TestInteractionRepo(t *testing.T) {
 		s := newStore(t)
 		put := workoutOf(t, s)
 		return socialtest.InteractionFixture{Repo: s, NewPerson: personOf(t, s),
-			NewItem: func(ownerID string) string { return put(ownerID, "") }}
+			NewItem: func(ownerID string) string { return put(ownerID, "") },
+			Block: func(blocker, blocked string) error {
+				return s.CreateBlock(context.Background(), social.Block{BlockerID: blocker, BlockedID: blocked, CreatedAt: time.Now()})
+			}}
 	})
 }
 

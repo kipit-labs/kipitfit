@@ -202,6 +202,16 @@ func TestLeaveUser(t *testing.T) {
 	// A friend made here and never linked: kipitid doesn't know them, the friendship goes with the account.
 	lo, _ := s.CreateUser(ctx, domain.User{Account: accounts.Account{Email: "lo@b.c", Name: "Lo", PasswordHash: "h"}})
 	_ = s.CreateFriendship(ctx, social.Friendship{RequesterID: lo.ID, AddresseeID: ana.ID, CreatedAt: at})
+	// Blocks stay, either way round, and with an account kipitid doesn't know: they'd find each other again.
+	mo, _ := s.CreateUser(ctx, domain.User{Account: accounts.Account{Email: "mo@b.c", Name: "Mo", PasswordHash: "h"}})
+	_ = p.UpsertUser(ctx, client.User{Subject: "sub-di", Name: "Di"})
+	di, _ := p.UserID(ctx, "sub-di")
+	for _, b := range []social.Block{{BlockerID: ana.ID, BlockedID: di, CreatedAt: at}, {BlockerID: mo.ID, BlockedID: ana.ID, CreatedAt: at}} {
+		if err := s.CreateBlock(ctx, b); err != nil {
+			t.Fatal(err)
+		}
+	}
+	_ = p.UpsertUser(ctx, client.User{Subject: "sub-ana", Name: "Ana", Unit: "lb", Visibility: social.VisibilityPublic, Picture: "v1"})
 	w := workoutOf(t, s)(ana.ID, "")
 	session(t, s, "ana", ana.ID, "", time.Now())
 	// Another admin of kipitfit's own: the last one couldn't leave.
@@ -214,8 +224,13 @@ func TestLeaveUser(t *testing.T) {
 	}
 	got, err := s.GetUser(ctx, ana.ID)
 	if err != nil || got.Joined() || got.IsAdmin() || got.Plates != nil || got.Name != "Ana" || got.Unit != domain.UnitLb ||
-		got.Visibility != social.VisibilityPublic {
+		got.Visibility != social.VisibilityPublic || got.Picture != "v1" {
 		t.Errorf("ana = %+v, %v", got, err)
+	}
+	for blocker, blocked := range map[string]string{ana.ID: di, mo.ID: ana.ID} {
+		if there, back, err := s.BlocksBetween(ctx, blocker, blocked); err != nil || !there || back {
+			t.Errorf("block of %s by %s = %v, %v, %v", blocked, blocker, there, back, err)
+		}
 	}
 	if _, err := s.FindWorkout(ctx, w); !domain.IsKind(err, domain.ErrNotFound) {
 		t.Errorf("her workout: %v", err)
