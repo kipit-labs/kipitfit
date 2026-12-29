@@ -44,7 +44,7 @@ export function HomePage({ open }: { open: boolean }) {
 
 function Header({ open }: { open: boolean }) {
   const { t, i18n } = useTranslation();
-  const filled = "rounded-full bg-[#f7f2f8] px-4 py-2 text-plum hover:bg-white";
+  const filled = "rounded-full bg-mint px-4 py-2 text-[#16161a] hover:bg-[#6be3c6]";
   return (
     <header className="hero absolute inset-x-0 top-0 z-20 mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-4 text-[#f7f2f8] sm:px-8">
       <a href="/" className="flex items-center gap-2 rounded-md font-display text-lg font-bold tracking-tight">

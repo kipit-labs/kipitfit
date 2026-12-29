@@ -123,7 +123,8 @@ export function RecordsPanel() {
   );
 }
 
-const people = { ana: { id: "home-ana", name: "Ana" }, lea: { id: "home-lea", name: "Léa" }, tomas: { id: "home-tomas", name: "Tomás" } };
+/** Ids whose critters tell the three apart. */
+const people = { ana: { id: "Ana-1690", name: "Ana" }, lea: { id: "Léa-5548", name: "Léa" }, tomas: { id: "Tomás-629", name: "Tomás" } };
 
 function FeedCard({ who, title, when, durationS, workout, records: broken, kudos, comments }: {
   who: { id: string; name: string };
