@@ -34,6 +34,7 @@ var (
 	_ domain.ExerciseRepository      = (*Store)(nil)
 	_ domain.LibraryRepository       = (*Store)(nil)
 	_ domain.RoutineRepository       = (*Store)(nil)
+	_ domain.ProgramRepository       = (*Store)(nil)
 	_ domain.WorkoutRepository       = (*Store)(nil)
 	_ social.Repo                    = (*Store)(nil)
 	_ social.InteractionRepo         = (*Store)(nil)

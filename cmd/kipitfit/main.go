@@ -38,6 +38,7 @@ import (
 	"github.com/kipit-labs/kipitfit/internal/usecase/imports"
 	librarysvc "github.com/kipit-labs/kipitfit/internal/usecase/library"
 	"github.com/kipit-labs/kipitfit/internal/usecase/measurements"
+	"github.com/kipit-labs/kipitfit/internal/usecase/programs"
 	"github.com/kipit-labs/kipitfit/internal/usecase/push"
 	"github.com/kipit-labs/kipitfit/internal/usecase/records"
 	"github.com/kipit-labs/kipitfit/internal/usecase/routines"
@@ -284,14 +285,16 @@ func wire(ctx context.Context, cfg config.Config, st *sqlite.Store, m domain.Med
 	inter := social.NewInteractions(soc, push.Interactions{InteractionRepo: st, Push: ps, Workouts: st})
 	wk := workouts.NewService(st, st, st, ogimage.Renderer{}, ex, rec, soc, inter)
 	rt, ms := routines.NewService(st, ex, wk), measurements.NewService(st)
+	pr := programs.NewService(st, rt)
 	services := httpdelivery.Services{
 		Accounts:     acc,
 		Users:        users.NewService(st, puller != nil),
 		Exercises:    ex,
-		Exports:      exports.NewService(st, importer.Writer{}, ex, rt, ms),
+		Exports:      exports.NewService(st, importer.Writer{}, ex, rt, pr, ms),
 		Imports:      imports.NewService(importer.Parser{}, st, st, ex, wk),
 		Library:      lib,
 		Measurements: ms,
+		Programs:     pr,
 		Push:         ps,
 		Records:      rec,
 		Routines:     rt,

@@ -12,6 +12,7 @@ import (
 	"github.com/kipit-labs/kipitfit/internal/domain"
 	"github.com/kipit-labs/kipitfit/internal/usecase/exercises"
 	"github.com/kipit-labs/kipitfit/internal/usecase/measurements"
+	"github.com/kipit-labs/kipitfit/internal/usecase/programs"
 	"github.com/kipit-labs/kipitfit/internal/usecase/routines"
 )
 
@@ -64,6 +65,12 @@ func (fakeRoutines) ListRoutines(context.Context, string) ([]domain.Routine, err
 	return []domain.Routine{{ID: "r", Name: "Push"}}, nil
 }
 
+type fakePrograms struct{ domain.ProgramRepository }
+
+func (fakePrograms) ListPrograms(context.Context, string) ([]domain.Program, error) {
+	return []domain.Program{{ID: "p", Name: "Strength"}}, nil
+}
+
 type fakeMeasures struct{ domain.MeasurementRepository }
 
 func (fakeMeasures) ListMeasurements(context.Context, string) ([]domain.Measurement, error) {
@@ -96,7 +103,8 @@ func newService(w *fakeWriter) (*Service, domain.User) {
 		list:     []domain.Exercise{{ID: "bench", Name: "Bench Press"}, {ID: "mine", Name: "Mine", Custom: true}},
 		archived: domain.Exercise{ID: "old", Name: "Old Curl", Custom: true, OwnerID: "me", Archived: true},
 	})
-	return NewService(ws, w, ex, routines.NewService(fakeRoutines{}, ex, nil), measurements.NewService(fakeMeasures{})), me
+	rt := routines.NewService(fakeRoutines{}, ex, nil)
+	return NewService(ws, w, ex, rt, programs.NewService(fakePrograms{}, rt), measurements.NewService(fakeMeasures{})), me
 }
 
 func TestCSV(t *testing.T) {
@@ -123,7 +131,7 @@ func TestJSON(t *testing.T) {
 		t.Fatal(err)
 	}
 	if d.Account.ID != "me" || d.ExportedAt.IsZero() || len(d.Exercises) != 1 || d.Exercises[0].ID != "mine" || d.Steps["bench"] != 2500 ||
-		len(d.Routines.Routines) != 1 || len(d.Routines.Folders) != 1 || len(d.Measurements) != 1 || len(d.Workouts) != 1 ||
+		len(d.Routines.Routines) != 1 || len(d.Routines.Folders) != 1 || len(d.Measurements) != 1 || len(d.Programs) != 1 || len(d.Workouts) != 1 ||
 		d.Workouts[0].Exercises[1].Exercise.Name != "Old Curl" {
 		t.Errorf("data = %+v", d)
 	}
