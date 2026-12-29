@@ -20,6 +20,7 @@ Invite-only unless you open registration, English and French, kg and lb.
   the phone, so it works without signal.
 - **Next weight**: each exercise of a routine says what to lift next and why, from your last sessions.
 - **Routines** in folders, from over 850 exercises or your own.
+- **Programs**: your routines in order over several weeks. The app says which is today's; miss a day and the plan waits.
 - **Progress**: records spotted as you lift, charts per exercise, sets per muscle and body measurements.
 - **Friends**: a feed with kudos and comments. Each workout is private, for friends or public. Block someone, and neither
   finds the other's.
@@ -251,7 +252,7 @@ enforces the layers.
 cmd/kipitfit/              composition root: wire(), the HTTP server, `kipitfit pack import`, `kipitfit leave-kipitid`
 internal/
   domain/                  entities, repository and service ports, coded errors, shared rules
-  usecase/                 the logic, one Service per area: users, exercises, library, routines, workouts, records
+  usecase/                 the logic, one Service per area: users, exercises, library, routines, programs, workouts, records
   infrastructure/
     sqlite/                bun models, repositories, goose migrations (WAL, one connection, snapshot before upgrades)
     media/                 S3-compatible bucket for pack pictures (minio-go), and an in-memory one for tests
@@ -301,7 +302,13 @@ summary, `card.png`, URLs from `KIPITFIT_APP_URL`), so chat apps show a preview.
 | POST | `/api/folders` | session | `{name}`: added after your others. |
 | PATCH | `/api/folders/{id}` | session | `{name}`: renames. |
 | DELETE | `/api/folders/{id}` | session | Deletes a folder; its routines stay, in no folder. |
-| PUT | `/api/workouts/{id}` | session | `{title, notes?, visibility?, routineId?, startedAt, endedAt, exercises: [{exerciseId, superset?, notes?, sets: [{type, weightG?, reps?, rpe?, durationS?, distanceM?}]}]}` under the ULID the phone made at start: creates the workout, or replaces it, so a retried finish saves once. Values follow the exercise kind; `rpe` 6–10 by 0.5. Returns it with `volumeG` (weight × reps of the non-warm-up sets; under bodyweight exercises your bodyweight of the day counts too, added or less the assistance, for you only) and the `records` it beat (`{exerciseId, kind, value, previous, exercise, set, …}`; `set` −1 for a workout total). `visibility` `""` (the default) follows your profile's. Another user's id is a 404. |
+| GET | `/api/programs` | session | `[{id, name, weeks, days: [{day, routineId}], startedAt, last: {week, day, doneAt}}]`: `startedAt` set on the one followed, `last` the furthest day done since, `null` before the first. Weeks and days count from 0; `day` has holes where a routine was deleted. |
+| POST | `/api/programs` | session | `{name, weeks, routines: [id]}`: a week's routines in order, 1 to 14 (`program_days_invalid`), for 1 to 52 weeks (`program_weeks_invalid`). |
+| PUT | `/api/programs/{id}` | session | Same body: replaces the program. The one followed keeps its place. |
+| DELETE | `/api/programs/{id}` | session | Deletes a program; its routines and your workouts stay. |
+| PUT | `/api/programs/{id}/active` | session | Follows it from week 1; the one followed stops. |
+| DELETE | `/api/programs/{id}/active` | session | Stops it; your workouts stay. |
+| PUT | `/api/workouts/{id}` | session | `{title, notes?, visibility?, routineId?, program?, startedAt, endedAt, exercises: [{exerciseId, superset?, notes?, sets: [{type, weightG?, reps?, rpe?, durationS?, distanceM?}]}]}` under the ULID the phone made at start: creates the workout, or replaces it, so a retried finish saves once. Values follow the exercise kind; `rpe` 6–10 by 0.5. Returns it with `volumeG` (weight × reps of the non-warm-up sets; under bodyweight exercises your bodyweight of the day counts too, added or less the assistance, for you only) and the `records` it beat (`{exerciseId, kind, value, previous, exercise, set, …}`; `set` −1 for a workout total). `visibility` `""` (the default) follows your profile's. `program` `{id, week, day}` marks that day of a program done; it isn't returned, and one that no longer exists is ignored. Another user's id is a 404. |
 | GET | `/api/workouts?after=` | session | `{workouts, next?}`: 20 workouts with their exercises, sets and `records`, newest first; pass `next` as `after` for the next page. |
 | GET | `/api/workouts/{id}` | optional | One workout with its exercises, sets and `records`. Someone else's when its visibility (its own, else its owner's) lets you see it, with its `owner` `{id, name, picture?}`; else 404, as when either of you blocked the other. Signed out, only `public` ones. |
 | GET | `/api/workouts/{id}/card.png` | optional | A `public` workout's 1200×630 link preview, in its owner's language and unit; else 404, as signed in with a block between you and its owner. Cached 5 minutes. |
@@ -326,7 +333,7 @@ summary, `card.png`, URLs from `KIPITFIT_APP_URL`), so chat apps show a preview.
 | POST | `/api/import/preview` | session | Multipart `file` (a Hevy or Strong CSV, ≤ 10 MB, else `file_too_large`), `unit` (`kg`/`lb`: Strong's unlabelled weights), `tz` (IANA, the phone's): `{source, workouts, new, exercises: [{name, sets, exercise, kind}]}`, `exercise` `null` for a new custom one of `kind`. `import_format`, `import_empty`. |
 | POST | `/api/import` | session | The same form plus `mapping` (JSON `{name: exerciseId or ""}` for a new exercise, the names whose match you changed): imports the workouts not in your history yet (same start minute), private. `{imported, skipped, exercises}` (created); the picks are kept for the next import. |
 | GET | `/api/export.csv?tz=` | session | Your workouts as a Hevy CSV download (`weight_kg`, `distance_km`), local times in `tz` (IANA, UTC when none): what Hevy, Strong and `/api/import` read. |
-| GET | `/api/export.json` | session | Everything kipitfit keeps of you as a JSON download: `{exportedAt, account, exercises (your own), exerciseSteps, routines, workouts, measurements}`; no password or sessions. |
+| GET | `/api/export.json` | session | Everything kipitfit keeps of you as a JSON download: `{exportedAt, account, exercises (your own), exerciseSteps, routines, programs, workouts, measurements}`; no password or sessions. |
 | GET | `/api/push` | session | `{publicKey, devices: [{name, endpoint, createdAt}]}`: the VAPID key browsers subscribe with, and your browsers that get notifications. |
 | PUT | `/api/push/subscription` | session | `{name, endpoint, keys: {p256dh, auth}}` (the browser's `PushSubscription.toJSON()` and a device name): this browser gets your notifications (kudos, comments, friend requests), in your language. Only known push services (`push_endpoint_invalid`). |
 | DELETE | `/api/push/subscription` | session | `{endpoint}`: that browser of yours stops getting them. A browser its push service says is gone is dropped too. |

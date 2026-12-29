@@ -6,7 +6,7 @@ Design doc: `docs/design.md` — read before architectural changes. Roadmap in "
 - ONE process with one SQLite file: no Postgres/Redis/worker containers for its own state. No Node at runtime.
 - Clean architecture, dependencies point inward: `internal/domain` (entities, ports, coded errors, rules several use
   cases share) has no framework imports; `internal/usecase/<area>` holds the logic, one `Service` per area (users,
-  exercises, library, routines, workouts, records, measurements, imports, exports; the friend, visibility, kudos and comment rules come from the `github.com/kipit-labs/kipitid/social` module, the
+  exercises, library, routines, programs, workouts, records, measurements, imports, exports; the friend, visibility, kudos and comment rules come from the `github.com/kipit-labs/kipitid/social` module, the
   accounts (sign-in, sessions, passkeys, second factors, invites, members, audit; its passkeys, SMTP and key sealing too) from `github.com/kipit-labs/kipitid/accounts`,
   mounted with `accountshttp`; `usecase/users` holds only kipitfit's own profile rules); `internal/infrastructure` the adapters
   (SQLite, the S3 media bucket, the built-in exercise dataset, pack readers, the Hevy/Strong CSV reader and writer); `internal/delivery/http` the handlers; `internal/delivery/mcp` the AI agents' tools at `/mcp`: the signed-in
