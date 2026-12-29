@@ -369,6 +369,7 @@
     "measurement_kind_invalid": "Unknown measurement.",
     "measurement_value_invalid": "That value is out of range.",
     "measurement_date_invalid": "A measurement can't be in the future.",
+    "step_invalid": "A step goes from 0.1 to 50 kg.",
     "plates_invalid": "Pick a bar of 0 to 100 kg and at least one plate size.",
     "import_format": "This isn't a Hevy or Strong CSV export.",
     "import_empty": "The file has no workouts.",

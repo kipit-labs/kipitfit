@@ -43,6 +43,8 @@ type Profile struct {
 	Plates *domain.Plates `json:"plates"`
 	// PushMuted replaces the notification kinds turned off.
 	PushMuted *[]domain.PushKind `json:"pushMuted"`
+	// SuggestOff turns the suggested weights off, or on again.
+	SuggestOff *bool `json:"suggestOff"`
 }
 
 // Choice is a visibility to change to: absent, nothing changes; null, kipitid's is followed.
@@ -126,6 +128,9 @@ func (p Profile) apply(me *domain.User) error {
 		slices.Sort(muted)
 		me.PushMuted = slices.Compact(muted)
 	}
+	if p.SuggestOff != nil {
+		me.SuggestOff = *p.SuggestOff
+	}
 	return nil
 }
 
@@ -148,7 +153,7 @@ func (s *Service) updateSettings(ctx context.Context, me domain.User) (domain.Us
 	if err != nil {
 		return domain.User{}, err
 	}
-	fresh.Plates, fresh.PushMuted = me.Plates, me.PushMuted
+	fresh.Plates, fresh.PushMuted, fresh.SuggestOff = me.Plates, me.PushMuted, me.SuggestOff
 	return fresh, s.users.UpdateSettings(ctx, fresh)
 }
 

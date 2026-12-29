@@ -31,6 +31,7 @@ type userRow struct {
 	LinkVisibility    social.Visibility     `bun:",nullzero"`
 	Plates            *domain.Plates        `bun:"plates,type:json"`
 	PushMuted         []domain.PushKind     `bun:"push_muted,type:json"`
+	SuggestOff        bool
 	BannedAt          *time.Time
 	BanReason         string
 	CreatedAt         time.Time
@@ -56,7 +57,7 @@ func newUserRow(u domain.User) userRow {
 	return userRow{ID: u.ID, Email: u.Email, EmailVerifiedAt: tsp(u.EmailVerifiedAt), Name: u.Name, Username: u.Username,
 		PasswordHash: u.PasswordHash, Language: u.Language, Unit: u.Unit, Visibility: u.Visibility,
 		KipitidVisibility: u.KipitidVisibility, VisibilityFrom: u.VisibilityFrom, Plates: u.Plates,
-		PushMuted: u.PushMuted, BannedAt: tsp(u.BannedAt), BanReason: u.BanReason, CreatedAt: u.CreatedAt, TOTPSecret: u.TOTPSecret,
+		PushMuted: u.PushMuted, SuggestOff: u.SuggestOff, BannedAt: tsp(u.BannedAt), BanReason: u.BanReason, CreatedAt: u.CreatedAt, TOTPSecret: u.TOTPSecret,
 		LinkOwed: u.LinkOwed, SessionsRevokedAt: tsp(u.SessionsRevokedAt), KipitidBanned: u.KipitidBanned, Picture: u.Picture}
 }
 
@@ -71,7 +72,7 @@ func (r userRow) domain() domain.User {
 		BanReason: r.BanReason, CreatedAt: r.CreatedAt, TOTPSecret: r.TOTPSecret, MFA: r.MFA, LastSignInAt: r.LastSignInAt,
 		LinkOwed: r.LinkOwed},
 		Unit: r.Unit, Visibility: r.Visibility, KipitidVisibility: r.KipitidVisibility, VisibilityFrom: r.VisibilityFrom,
-		Plates: r.Plates, PushMuted: r.PushMuted, SessionsRevokedAt: r.SessionsRevokedAt,
+		Plates: r.Plates, PushMuted: r.PushMuted, SuggestOff: r.SuggestOff, SessionsRevokedAt: r.SessionsRevokedAt,
 		KipitidBanned: r.KipitidBanned, Picture: r.Picture}
 }
 
@@ -398,6 +399,7 @@ func (w workoutRow) domain() domain.Workout {
 
 // loggedSetRow is what ExerciseSets scans; it converts to domain.LoggedSet as is.
 type loggedSetRow struct {
+	RoutineID  string `bun:"routine_id"`
 	WorkoutID  string `bun:"workout_id"`
 	Title      string `bun:"title"`
 	StartedAt  time.Time

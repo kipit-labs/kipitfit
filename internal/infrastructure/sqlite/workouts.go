@@ -190,14 +190,14 @@ func (s *Store) ExerciseSets(ctx context.Context, userID string, exerciseIDs []s
 	err := s.db.NewSelect().TableExpr("sets AS s").
 		Join("JOIN workout_exercises AS we ON we.id = s.workout_exercise_id").
 		Join("JOIN workouts AS w ON w.id = we.workout_id").
-		ColumnExpr("w.id AS workout_id, w.title, w.started_at, we.exercise_id, we.position AS exercise").
+		ColumnExpr("w.id AS workout_id, COALESCE(w.routine_id, '') AS routine_id, w.title, w.started_at, we.exercise_id, we.position AS exercise").
 		ColumnExpr(`s.position AS "set", s.type, s.weight_g, s.reps, s.rpe, s.duration_s, s.distance_m`).
 		Where("w.user_id = ? AND we.exercise_id IN (?)", userID, bun.List(exerciseIDs)).
 		OrderExpr("w.started_at, w.id, we.position, s.position").
 		Scan(ctx, &rows)
 	out := make([]domain.LoggedSet, len(rows))
 	for i, r := range rows {
-		out[i] = domain.LoggedSet{WorkoutID: r.WorkoutID, Title: r.Title, StartedAt: r.StartedAt, ExerciseID: r.ExerciseID, Exercise: r.Exercise,
+		out[i] = domain.LoggedSet{WorkoutID: r.WorkoutID, RoutineID: r.RoutineID, Title: r.Title, StartedAt: r.StartedAt, ExerciseID: r.ExerciseID, Exercise: r.Exercise,
 			Set: r.Set, Type: r.Type, WeightG: r.WeightG, Reps: r.Reps, RPE: r.RPE, DurationS: r.DurationS, DistanceM: r.DistanceM}
 	}
 	return out, mapErr(err)

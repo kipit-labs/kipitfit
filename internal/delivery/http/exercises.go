@@ -58,6 +58,16 @@ func (a *API) deleteExercise(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
+func (a *API) setStep(w http.ResponseWriter, r *http.Request) {
+	var in struct {
+		StepG *int `json:"stepG"`
+	}
+	if !decode(w, r, &in) {
+		return
+	}
+	noContent(a, w, a.exercises.SetStep(r.Context(), a.user(r), r.PathValue("id"), in.StepG))
+}
+
 func (a *API) exerciseProgress(w http.ResponseWriter, r *http.Request) {
 	p, err := a.records.ExerciseProgress(r.Context(), a.user(r), r.PathValue("id"))
 	reply(a, w, http.StatusOK, p, err)

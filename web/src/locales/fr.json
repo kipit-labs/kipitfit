@@ -376,6 +376,7 @@
     "measurement_kind_invalid": "Mesure inconnue.",
     "measurement_value_invalid": "Cette valeur est hors limites.",
     "measurement_date_invalid": "Une mesure ne peut pas être dans le futur.",
+    "step_invalid": "Un palier va de 0,1 à 50 kg.",
     "plates_invalid": "Choisissez une barre de 0 à 100 kg et au moins un disque.",
     "import_format": "Ce n'est pas un export CSV de Hevy ou Strong.",
     "import_empty": "Le fichier ne contient aucune séance.",

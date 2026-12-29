@@ -21,8 +21,13 @@ func ptr[T any](v T) *T { return &v }
 
 // fakeExercises is a fixed set of exercises.
 type fakeExercises struct {
-	domain.ExerciseRepository // only GetExercise is used
+	domain.ExerciseRepository // only what follows is used
 	byID                      map[string]domain.Exercise
+	steps                     map[string]int
+}
+
+func (f fakeExercises) ExerciseSteps(context.Context, string) (map[string]int, error) {
+	return f.steps, nil
 }
 
 func (f fakeExercises) GetExercise(_ context.Context, id string) (domain.Exercise, error) {
@@ -35,7 +40,7 @@ func (f fakeExercises) GetExercise(_ context.Context, id string) (domain.Exercis
 
 // fakeRoutines holds routines by id.
 type fakeRoutines struct {
-	domain.RoutineRepository // only GetRoutine is used
+	domain.RoutineRepository // only what follows is used
 	byID                     map[string]domain.Routine
 }
 
@@ -45,6 +50,16 @@ func (f fakeRoutines) GetRoutine(_ context.Context, userID, id string) (domain.R
 		return domain.Routine{}, domain.ErrNotFound
 	}
 	return r, nil
+}
+
+func (f fakeRoutines) ListRoutines(_ context.Context, userID string) ([]domain.Routine, error) {
+	var out []domain.Routine
+	for _, r := range f.byID {
+		if r.UserID == userID {
+			out = append(out, r)
+		}
+	}
+	return out, nil
 }
 
 // fakeUsers holds accounts by id.
@@ -192,7 +207,7 @@ func (f *fakeWorkouts) ExerciseSets(_ context.Context, userID string, exerciseID
 				continue
 			}
 			for j, s := range we.Sets {
-				out = append(out, domain.LoggedSet{WorkoutID: w.ID, Title: w.Title, StartedAt: w.StartedAt, ExerciseID: we.ExerciseID,
+				out = append(out, domain.LoggedSet{WorkoutID: w.ID, RoutineID: w.RoutineID, Title: w.Title, StartedAt: w.StartedAt, ExerciseID: we.ExerciseID,
 					Exercise: i, Set: j, Type: s.Type, WeightG: s.WeightG, Reps: s.Reps, RPE: s.RPE, DurationS: s.DurationS, DistanceM: s.DistanceM})
 			}
 		}
@@ -233,7 +248,7 @@ type env struct {
 }
 
 func newEnv() env {
-	exs := fakeExercises{byID: map[string]domain.Exercise{}}
+	exs := fakeExercises{byID: map[string]domain.Exercise{}, steps: map[string]int{}}
 	byKind := map[domain.Kind]domain.Exercise{}
 	for _, k := range domain.Kinds {
 		e := domain.Exercise{ID: "ex-" + string(k), Name: string(k), Kind: k, PrimaryMuscles: []string{"chest", "triceps"}}

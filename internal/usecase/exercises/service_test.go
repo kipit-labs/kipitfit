@@ -82,3 +82,33 @@ func TestExercises(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func TestSetStep(t *testing.T) {
+	ctx := context.Background()
+	c := NewService(newFakeExercises("Bench Press"))
+	me, friend := domain.User{Account: accounts.Account{ID: "me"}}, domain.User{Account: accounts.Account{ID: "friend"}}
+	mine, err := c.CreateExercise(ctx, me, ExerciseInput{Name: ptr("Mine"), Kind: ptr(domain.KindWeightReps), PrimaryMuscles: &[]string{"chest"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := c.SetStep(ctx, me, "lib-1", ptr(1250)); err != nil {
+		t.Fatal(err)
+	}
+	if steps, err := c.Steps(ctx, me); err != nil || steps["lib-1"] != 1250 {
+		t.Errorf("steps = %v, %v", steps, err)
+	}
+	for _, g := range []int{0, -2500, minStepG - 1, maxStepG + 1} {
+		if err := c.SetStep(ctx, me, "lib-1", &g); !errors.Is(err, ErrStep) {
+			t.Errorf("step of %d g: %v", g, err)
+		}
+	}
+	if err := c.SetStep(ctx, friend, mine.ID, ptr(1000)); !domain.IsKind(err, domain.ErrNotFound) {
+		t.Errorf("a step on someone else's exercise: %v", err)
+	}
+	if err := c.SetStep(ctx, me, "lib-1", nil); err != nil {
+		t.Fatal(err)
+	}
+	if steps, _ := c.Steps(ctx, me); len(steps) != 0 {
+		t.Errorf("steps once forgotten = %v", steps)
+	}
+}

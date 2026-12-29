@@ -59,7 +59,9 @@ type WorkoutSet struct {
 // LoggedSet is a set with where it was logged: its workout, and its place in
 // it (Exercise is the workout exercise's position, Set the set's).
 type LoggedSet struct {
-	WorkoutID  string
+	WorkoutID string
+	// RoutineID is the routine its workout started from, "" for none.
+	RoutineID  string
 	Title      string
 	StartedAt  time.Time
 	ExerciseID string

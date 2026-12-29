@@ -57,6 +57,12 @@ func (s *Store) ReplaceLibrary(ctx context.Context, p domain.Pack, exs []domain.
 				n, _ := r.RowsAffected()
 				res.Repointed += int(n)
 			}
+			// A step already set on the new exercise wins.
+			if _, err := tx.ExecContext(ctx, `UPDATE exercise_steps AS es SET exercise_id = (SELECT id FROM exercises WHERE slug = ?)
+				WHERE exercise_id = (SELECT id FROM exercises WHERE slug = ?) AND NOT EXISTS (SELECT 1 FROM exercise_steps AS o
+					WHERE o.user_id = es.user_id AND o.exercise_id = (SELECT id FROM exercises WHERE slug = ?))`, to, from, to); err != nil {
+				return err
+			}
 		}
 		// The rest of the old library is archived, not deleted: a workout under
 		// way on a phone still holds its ids, and must still save.
