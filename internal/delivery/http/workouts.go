@@ -40,6 +40,11 @@ func (a *API) previous(w http.ResponseWriter, r *http.Request) {
 	reply(a, w, http.StatusOK, prev, err)
 }
 
+func (a *API) recent(w http.ResponseWriter, r *http.Request) {
+	rec, err := a.workouts.Recent(r.Context(), a.user(r))
+	reply(a, w, http.StatusOK, rec, err)
+}
+
 func (a *API) bests(w http.ResponseWriter, r *http.Request) {
 	var exs []string
 	if q := r.URL.Query().Get("exercise"); q != "" {

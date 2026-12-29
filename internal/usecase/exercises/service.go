@@ -9,7 +9,12 @@ import (
 	"github.com/kipit-labs/kipitfit/internal/domain"
 )
 
-const maxExerciseName = 100
+const (
+	maxExerciseName = 100
+	// Bounds of a step: 100 g to 50 kg.
+	minStepG = 100
+	maxStepG = 50_000
+)
 
 var (
 	ErrLibraryReadonly    = domain.Coded(domain.ErrForbidden, "library_exercise_readonly", "library exercises can't be changed: create your own instead")
@@ -17,6 +22,7 @@ var (
 	ErrExerciseName       = domain.Coded(domain.ErrInvalid, "exercise_name_invalid", "the name must be 1 to 100 characters")
 	ErrExerciseField      = domain.Coded(domain.ErrInvalid, "exercise_field_invalid", "an exercise field has a value the app doesn't know")
 	ErrPrimaryMuscleEmpty = domain.Coded(domain.ErrInvalid, "primary_muscle_required", "pick at least one primary muscle")
+	ErrStep               = domain.Coded(domain.ErrInvalid, "step_invalid", "a step goes from 0.1 to 50 kg")
 )
 
 func init() { ErrExerciseName.Params = map[string]any{"max": maxExerciseName} }
@@ -91,6 +97,22 @@ func (s *Service) DeleteExercise(ctx context.Context, me domain.User, id string)
 		return err
 	}
 	return s.repo.DeleteExercise(ctx, id)
+}
+
+// Steps are the steps me set for suggested weights, in grams, by exercise id.
+func (s *Service) Steps(ctx context.Context, me domain.User) (map[string]int, error) {
+	return s.repo.ExerciseSteps(ctx, me.ID)
+}
+
+// SetStep sets how much a suggestion moves me's weight on an exercise by; nil goes back to its equipment's usual step.
+func (s *Service) SetStep(ctx context.Context, me domain.User, id string, stepG *int) error {
+	if stepG != nil && (*stepG < minStepG || *stepG > maxStepG) {
+		return ErrStep
+	}
+	if _, err := s.GetExercise(ctx, me, id); err != nil {
+		return err
+	}
+	return s.repo.SetExerciseStep(ctx, me.ID, id, stepG)
 }
 
 // ownExercise is me's custom exercise id, for a change.

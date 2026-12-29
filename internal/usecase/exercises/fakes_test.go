@@ -14,13 +14,27 @@ func ptr[T any](v T) *T { return &v }
 // fakeExercises keeps exercises in memory, like the SQLite store: custom
 // names are unique per owner (ASCII case ignored), lists are sorted by name.
 type fakeExercises struct {
-	byID map[string]domain.Exercise
-	n    int
+	byID  map[string]domain.Exercise
+	n     int
+	steps map[string]int
+}
+
+func (f *fakeExercises) ExerciseSteps(context.Context, string) (map[string]int, error) {
+	return f.steps, nil
+}
+
+func (f *fakeExercises) SetExerciseStep(_ context.Context, _, exerciseID string, stepG *int) error {
+	if stepG == nil {
+		delete(f.steps, exerciseID)
+	} else {
+		f.steps[exerciseID] = *stepG
+	}
+	return nil
 }
 
 // newFakeExercises holds a library of the given names, all weight × reps.
 func newFakeExercises(library ...string) *fakeExercises {
-	f := &fakeExercises{byID: map[string]domain.Exercise{}}
+	f := &fakeExercises{byID: map[string]domain.Exercise{}, steps: map[string]int{}}
 	for _, name := range library {
 		f.n++
 		id := fmt.Sprintf("lib-%d", f.n)

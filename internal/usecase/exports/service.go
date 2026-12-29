@@ -76,9 +76,11 @@ func (s *Service) CSV(ctx context.Context, me domain.User, out io.Writer, loc *t
 
 // Data is everything kipitfit keeps of a user, but their password and sessions.
 type Data struct {
-	ExportedAt   time.Time            `json:"exportedAt"`
-	Account      domain.User          `json:"account"`
-	Exercises    []domain.Exercise    `json:"exercises"` // their own
+	ExportedAt time.Time         `json:"exportedAt"`
+	Account    domain.User       `json:"account"`
+	Exercises  []domain.Exercise `json:"exercises"` // their own
+	// Steps are those they set for suggested weights, in grams, by exercise id.
+	Steps        map[string]int       `json:"exerciseSteps"`
 	Routines     routines.Routines    `json:"routines"`
 	Workouts     []domain.Workout     `json:"workouts"`
 	Measurements []domain.Measurement `json:"measurements"`
@@ -99,6 +101,9 @@ func (s *Service) JSON(ctx context.Context, me domain.User) (Data, error) {
 		if e.Custom {
 			d.Exercises = append(d.Exercises, e)
 		}
+	}
+	if d.Steps, err = s.exercises.Steps(ctx, me); err != nil {
+		return Data{}, err
 	}
 	if d.Routines, err = s.routines.ListRoutines(ctx, me); err != nil {
 		return Data{}, err

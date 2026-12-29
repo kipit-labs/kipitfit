@@ -85,6 +85,10 @@ type ExerciseRepository interface {
 	// DeleteExercise deletes the exercise, or archives it when a routine or a
 	// workout uses it.
 	DeleteExercise(ctx context.Context, id string) error
+	// ExerciseSteps returns the steps the user set for suggested weights, in grams, by exercise id.
+	ExerciseSteps(ctx context.Context, userID string) (map[string]int, error)
+	// SetExerciseStep saves the user's step of an exercise; nil forgets it.
+	SetExerciseStep(ctx context.Context, userID, exerciseID string, stepG *int) error
 }
 
 // LibraryRepository keeps where the library exercises came from.
@@ -97,7 +101,7 @@ type LibraryRepository interface {
 	// while it is the built-in one.
 	LibraryPack(ctx context.Context) (Pack, error)
 	// ReplaceLibrary makes exs the library, in one transaction: it upserts
-	// them by slug, re-points routines and workouts from each old slug in
+	// them by slug, re-points routines, workouts and steps from each old slug in
 	// repoint to its new one, archives the other library exercises, and
 	// records p.
 	ReplaceLibrary(ctx context.Context, p Pack, exs []Exercise, repoint map[string]string) (Replaced, error)

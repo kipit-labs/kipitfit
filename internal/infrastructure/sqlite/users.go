@@ -102,7 +102,7 @@ func (s *Store) ListUsers(ctx context.Context) ([]domain.User, error) {
 
 func (s *Store) UpdateProfile(ctx context.Context, u domain.User) error {
 	row := newUserRow(u)
-	return affected(s.db.NewUpdate().Model(&row).Column("name", "language", "unit", "visibility", "plates", "push_muted").WherePK().Exec(ctx))
+	return affected(s.db.NewUpdate().Model(&row).Column("name", "language", "unit", "visibility", "plates", "push_muted", "suggest_off").WherePK().Exec(ctx))
 }
 
 func (s *Store) ChooseVisibility(ctx context.Context, id string, v *social.Visibility) error {
@@ -117,7 +117,7 @@ func (s *Store) ChooseVisibility(ctx context.Context, id string, v *social.Visib
 
 func (s *Store) UpdateSettings(ctx context.Context, u domain.User) error {
 	row := newUserRow(u)
-	return affected(s.db.NewUpdate().Model(&row).Column("plates", "push_muted").WherePK().Exec(ctx))
+	return affected(s.db.NewUpdate().Model(&row).Column("plates", "push_muted", "suggest_off").WherePK().Exec(ctx))
 }
 
 func (s *Store) SetUsername(ctx context.Context, id, name string) error {

@@ -43,6 +43,8 @@ type User struct {
 	Plates *Plates `json:"plates"`
 	// PushMuted are the notification kinds the user turned off.
 	PushMuted []PushKind `json:"pushMuted"`
+	// SuggestOff is whether the live workout leaves the next weight unsaid.
+	SuggestOff bool `json:"suggestOff"`
 	// SessionsRevokedAt is kipitid's last sign-out everywhere of the user, nil for none: a sign-in it made before
 	// starts no session. KipitidBanned is kipitid's ban: no sign-in starts one, and the sessions from before hold no
 	// more. Both come from kipitid's sync.
@@ -92,9 +94,9 @@ func (p Plates) Tidy() (Plates, error) {
 // UserRepository keeps what is kipitfit's own of the accounts; the rest is the accounts module's Repo.
 type UserRepository interface {
 	GetUser(ctx context.Context, id string) (User, error)
-	// UpdateProfile saves u's name, language, unit, visibility, plates and muted notifications.
+	// UpdateProfile saves u's name, language, unit, visibility and the settings UpdateSettings saves.
 	UpdateProfile(ctx context.Context, u User) error
-	// UpdateSettings saves u's plates and muted notifications only: kipitfit's own settings, beside the fields a
+	// UpdateSettings saves u's plates, muted notifications and whether weights are suggested only: kipitfit's own settings, beside the fields a
 	// linked account's kipitid sync writes.
 	UpdateSettings(ctx context.Context, u User) error
 	// ChooseVisibility saves who sees the workouts of an account linked to kipitid, nil to follow kipitid's;

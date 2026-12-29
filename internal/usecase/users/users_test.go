@@ -54,7 +54,7 @@ func (f *fakeUsers) UpdateProfile(_ context.Context, u domain.User) error {
 
 func (f *fakeUsers) UpdateSettings(_ context.Context, u domain.User) error {
 	have := f.users[u.ID]
-	have.Plates, have.PushMuted = u.Plates, u.PushMuted
+	have.Plates, have.PushMuted, have.SuggestOff = u.Plates, u.PushMuted, u.SuggestOff
 	f.users[u.ID] = have
 	return nil
 }
@@ -159,8 +159,8 @@ func TestUpdateMeAtKipitid(t *testing.T) {
 		synced.Name = "Ana from trek"
 		users.users["ana"] = synced
 	}
-	got, err := c.UpdateMe(ctx, me, Profile{Plates: &plates})
-	if saved := users.users["ana"]; err != nil || got.Plates == nil || saved.Plates == nil || saved.Name != "Ana from trek" {
+	got, err := c.UpdateMe(ctx, me, Profile{Plates: &plates, SuggestOff: new(true)})
+	if saved := users.users["ana"]; err != nil || got.Plates == nil || saved.Plates == nil || !saved.SuggestOff || saved.Name != "Ana from trek" {
 		t.Errorf("plates = %+v, %v; saved %+v", got, err, saved)
 	}
 	users.readHook = nil

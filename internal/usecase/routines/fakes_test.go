@@ -211,3 +211,9 @@ func exInput(name string, k domain.Kind) exercises.ExerciseInput {
 	muscles := []string{"shoulders"}
 	return exercises.ExerciseInput{Name: &name, Kind: &k, PrimaryMuscles: &muscles}
 }
+
+func (f *fakeExercises) ExerciseSteps(context.Context, string) (map[string]int, error) {
+	return map[string]int{}, nil
+}
+
+func (f *fakeExercises) SetExerciseStep(context.Context, string, string, *int) error { return nil }

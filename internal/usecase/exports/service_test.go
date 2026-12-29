@@ -50,6 +50,10 @@ func (f fakeExercises) GetExercise(_ context.Context, id string) (domain.Exercis
 	return domain.Exercise{}, domain.ErrNotFound
 }
 
+func (f fakeExercises) ExerciseSteps(context.Context, string) (map[string]int, error) {
+	return map[string]int{"bench": 2500}, nil
+}
+
 type fakeRoutines struct{ domain.RoutineRepository }
 
 func (fakeRoutines) ListFolders(context.Context, string) ([]domain.Folder, error) {
@@ -118,7 +122,7 @@ func TestJSON(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if d.Account.ID != "me" || d.ExportedAt.IsZero() || len(d.Exercises) != 1 || d.Exercises[0].ID != "mine" ||
+	if d.Account.ID != "me" || d.ExportedAt.IsZero() || len(d.Exercises) != 1 || d.Exercises[0].ID != "mine" || d.Steps["bench"] != 2500 ||
 		len(d.Routines.Routines) != 1 || len(d.Routines.Folders) != 1 || len(d.Measurements) != 1 || len(d.Workouts) != 1 ||
 		d.Workouts[0].Exercises[1].Exercise.Name != "Old Curl" {
 		t.Errorf("data = %+v", d)
