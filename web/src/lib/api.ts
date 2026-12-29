@@ -157,6 +157,24 @@ export type Routine = {
 
 export type RoutineInput = Omit<Routine, "id" | "lastDoneAt">;
 
+/** The day of a program a workout is: week from 0, day a day's of the program. */
+export type ProgramRef = { id: string; week: number; day: number };
+
+/** Routines done in order, weeks times over. */
+export type Program = {
+  id: string;
+  name: string;
+  weeks: number;
+  /** A week's workouts in order; day has holes where a routine was deleted. */
+  days: { day: number; routineId: string }[];
+  /** Set on the one followed. */
+  startedAt: string | null;
+  /** The furthest day done since. */
+  last: { week: number; day: number; doneAt: string } | null;
+};
+
+export type ProgramInput = { name: string; weeks: number; routines: string[] };
+
 export type RecordKind =
   | "e1rm"
   | "weight"
@@ -304,6 +322,12 @@ export const api = {
   updateRoutine: (id: string, b: RoutineInput) => send<Routine>("PUT", `/routines/${id}`, b),
   deleteRoutine: (id: string) => send<void>("DELETE", `/routines/${id}`),
   reorder: (b: { folders?: string[]; routines?: string[] }) => send<void>("PUT", "/routines/order", b),
+  programs: () => request<Program[]>("/programs"),
+  createProgram: (b: ProgramInput) => send<Program>("POST", "/programs", b),
+  updateProgram: (id: string, b: ProgramInput) => send<Program>("PUT", `/programs/${id}`, b),
+  deleteProgram: (id: string) => send<void>("DELETE", `/programs/${id}`),
+  startProgram: (id: string) => send<void>("PUT", `/programs/${id}/active`),
+  stopProgram: (id: string) => send<void>("DELETE", `/programs/${id}/active`),
   createFolder: (name: string) => send<Folder>("POST", "/folders", { name }),
   renameFolder: (id: string, name: string) => send<Folder>("PATCH", `/folders/${id}`, { name }),
   deleteFolder: (id: string) => send<void>("DELETE", `/folders/${id}`),

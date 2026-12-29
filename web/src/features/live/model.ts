@@ -1,5 +1,5 @@
 // The live workout: a pure model the device keeps in localStorage after every change.
-import type { ExerciseKind, ExerciseSummary, LoggedWorkout, Plates, RecordKind, Routine, RoutineInput, RoutineSet, SetType, Unit, Visibility } from "@/lib/api";
+import type { ExerciseKind, ExerciseSummary, LoggedWorkout, Plates, ProgramRef, RecordKind, Routine, RoutineInput, RoutineSet, SetType, Unit, Visibility } from "@/lib/api";
 import { beaten } from "@/lib/records";
 import { defaultRestS, leaveSuperset, move, relabel, supersetWithNext } from "@/lib/routines";
 import { fieldsOf } from "@/lib/sets";
@@ -47,6 +47,8 @@ export type Live = {
   userId: string;
   /** The routine it started from, as it was then. */
   routine?: Routine;
+  /** The day of the program followed that it is. */
+  program?: ProgramRef;
   startedAt: number;
   exercises: LiveExercise[];
   /**
@@ -73,8 +75,8 @@ const blankSet = (type: SetType = "normal"): LiveSet => ({
   done: false,
 });
 
-export function start(id: string, userId: string, now: number, routine?: Routine, recent?: Recent): Live {
-  const live: Live = { id, userId, routine, startedAt: now, exercises: [], nextKey: 0 };
+export function start(id: string, userId: string, now: number, routine?: Routine, recent?: Recent, program?: ProgramRef): Live {
+  const live: Live = { id, userId, routine, program, startedAt: now, exercises: [], nextKey: 0 };
   if (!routine) return live;
   return {
     ...live,
@@ -334,6 +336,7 @@ export type WorkoutBody = {
   /** "" follows the profile's. */
   visibility: Visibility | "";
   routineId?: string;
+  program?: ProgramRef;
   startedAt: string;
   endedAt: string;
   exercises: {
@@ -351,6 +354,7 @@ export function toWorkout(live: Live, title: string, notes: string, visibility: 
     notes,
     visibility,
     routineId: live.edit ? live.edit.routineId : live.routine?.id,
+    program: live.program,
     startedAt: new Date(live.startedAt).toISOString(),
     endedAt: new Date(Math.max(endedAt, live.startedAt)).toISOString(),
     exercises: doneExercises(live).map((e) => ({

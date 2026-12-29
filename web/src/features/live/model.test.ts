@@ -84,6 +84,14 @@ describe("a suggested weight", () => {
   });
 });
 
+describe("a program's workout", () => {
+  it("says which day it was once finished, and an edit doesn't", () => {
+    const day = { id: "p", week: 1, day: 0 };
+    expect(toWorkout(start("id", "u", t0, routine, undefined, day), "t", "", "", t0).program).toEqual(day);
+    expect(toWorkout(start("id", "u", t0, routine), "t", "", "", t0).program).toBeUndefined();
+  });
+});
+
 describe("live workout", () => {
   it("goes from a set to the next row, on into the next exercise", () => {
     const l = run(start("id", "u", t0, routine), { type: "removeSet", i: 1, j: 0 });

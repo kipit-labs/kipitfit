@@ -5,6 +5,7 @@ import {
   ChevronDown,
   ClipboardList,
   Calculator,
+  CalendarRange,
   CloudAlert,
   CloudOff,
   FolderPlus,
@@ -43,6 +44,9 @@ import { errorMessage } from "@/lib/errors";
 import { move, routinesQuery } from "@/lib/routines";
 import { discardFinish, retryFinish, useOutbox } from "@/features/live/store";
 
+import { TodayCard } from "@/features/programs/TodayCard";
+import { useProgram } from "@/features/programs/useProgram";
+
 import { NameDialog } from "./NameDialog";
 import { useStartWorkout } from "./StartWorkout";
 import { exerciseName } from "@/lib/exercises";
@@ -54,11 +58,13 @@ type Start = (routine?: Routine) => void;
 export function Workout() {
   const { t } = useTranslation();
   const [begin, startDialog] = useStartWorkout();
+  const followed = useProgram();
   return (
     <>
       <PageHeader title={t("nav.workout")} className="mb-6" />
       <Outbox />
-      <Button size="lg" className="w-full" onClick={() => begin()}>
+      <TodayCard begin={begin} />
+      <Button size="lg" variant={followed ? "outline" : "default"} className="w-full" onClick={() => begin()}>
         <Play data-icon="inline-start" />
         {t("workout.startEmpty")}
       </Button>
@@ -72,6 +78,9 @@ export function Workout() {
 
       {/* From md the sidebar has them. */}
       <div className="mt-8 space-y-3 md:hidden">
+        <LinkCard asChild icon={CalendarRange} heading={t("programs.title")} description={t("programs.description")}>
+          <Link to="/programs" />
+        </LinkCard>
         <LinkCard asChild icon={History} heading={t("workout.history")} description={t("workout.historyDescription")}>
           <Link to="/history" />
         </LinkCard>
