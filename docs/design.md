@@ -67,6 +67,7 @@ read-only with a link to its account page), Notifications, Security, Data and Da
 - Set table with "previous" values, kg/lb, reps, optional RPE, notes per exercise.
 - Set types: normal, warm-up, drop, failure; supersets of 2+ exercises.
 - Exercise kinds: weight × reps, reps only, weighted bodyweight, assisted bodyweight, duration, distance + duration.
+- The next weight suggested from the last sessions (see "Next weight"), with a step per exercise; it can be turned off.
 - Rest timer per exercise, adjustable live; push notification when it ends with the app in the background.
 - Works with no signal: the live workout lives on the phone and syncs on finish.
 - Edit or delete past workouts; records recompute.
@@ -128,7 +129,7 @@ read-only with a link to its account page), Notifications, Security, Data and Da
 - Delete account and all data.
 
 ### Later, not in v1
-Programs (multi-week plans with progression rules), auto-progression suggestions, public follow and discovery,
+Programs (multi-week plans with progression rules), public follow and discovery,
 leaderboards, Apple Health / Google Fit sync (needs a native wrapper), watch app, coach/client accounts, a Postgres store
 behind the same interface.
 
@@ -232,9 +233,10 @@ seconds. No floats in the database, so 92.5 kg is always 92 500 and conversion t
 
 | Table | Key columns | Notes |
 |---|---|---|
-| `users` | email, password_hash, name, unit (kg\|lb), visibility (in force), kipitid_visibility (the last synced, NULL before), visibility_from (kipitid\|link\|app: whose choice), link_visibility (the sync's person's, until the link is settled), language, plates (JSON `{barG, platesG}`, NULL for the unit's standard set), push_muted, link_owed, kipitid_banned, sessions_revoked_at, picture (its version at kipitid) | the accounts module's account + kipitfit's settings for units, plates and notifications |
+| `users` | email, password_hash, name, unit (kg\|lb), visibility (in force), kipitid_visibility (the last synced, NULL before), visibility_from (kipitid\|link\|app: whose choice), link_visibility (the sync's person's, until the link is settled), language, plates (JSON `{barG, platesG}`, NULL for the unit's standard set), push_muted, suggest_off, link_owed, kipitid_banned, sessions_revoked_at, picture (its version at kipitid) | the accounts module's account + kipitfit's settings for units, plates and notifications |
 | `user_groups`, `identities`, `sessions`, `invites`, `password_resets`, `signups`, `passkeys`, `recovery_codes`, `usernames`, `audit_events` | as the accounts module's `Repo` needs them (migration 00022) | `github.com/kipit-labs/kipitid/accounts`; its contract test (`accountstest.Run`, `RunKipitid`) runs on the store |
 | `exercises` | owner_id (NULL = library), slug, name, kind, category, equipment, primary_muscles / secondary_muscles / instructions (JSON), force, level, mechanic | library rows upserted by slug on start when the embedded dataset changes (`meta.exercise_library_version`), never deleted; custom rows per user, archived (`archived_at`) instead of deleted while a routine or workout uses them |
+| `exercise_steps` | user_id, exercise_id, step_g | how much a suggested weight moves by, when the user changed it; follows its exercise into a new pack |
 | `routine_folders` | user_id, name, position | |
 | `routines` | user_id, folder_id, name, notes, position | |
 | `routine_exercises` | routine_id, exercise_id, position, superset, rest_s, notes | `superset` = group letter, NULL when alone |
@@ -261,6 +263,8 @@ simplest for a reorderable editor; `PUT /api/routines/order` reorders folders an
 | POST PATCH DELETE | `/api/exercises/{id}` | custom exercises only |
 | GET | `/api/exercises/{id}/progress` | built: records, rep records, and each workout with it (sets, chart values, records beaten) |
 | GET | `/api/bests?exercise=` | built: current bests, for live detection |
+| GET | `/api/recent` | built: the last 6 sessions of each exercise in your routines and your step for it, what the next weight comes from; no parameters, so the service worker keeps one answer |
+| PUT | `/api/exercises/{id}/step` | built: your step for an exercise |
 | PUT GET | `/api/workouts/{id}` | built; answers carry the `records` the workout beat |
 | GET | `/api/stats?from=` | built: each workout since `from` (at most 400 days back) in figures — times, volume, sets, working sets per primary muscle; the phone buckets them into its own weeks and days, so time zones stay on the phone |
 | GET POST DELETE | `/api/measurements` | built: body measurements; lengths show in cm, or inches for lb accounts |
@@ -316,6 +320,31 @@ nothing to rebuild, and workouts saved before P5 have their records with no back
 takes milliseconds; a records table is the upgrade if it ever shows. `PUT /api/workouts/{id}` answers with the records
 the workout beat; the phone runs the same rules live from the bests it fetched at start, and a Go test and a TS test
 share one fixture file (`internal/usecase/records/testdata/records.json`) so both agree.
+
+### Next weight
+An exercise started from a routine says what to lift next and why, above its sets ("Try 62.5 kg. All sets hit 12 last
+time."). The phone works it out (`web/src/lib/suggest.ts`) from the routine's rep ranges and the last sessions, which the
+Workout and Routines pages ask for ahead and the live workout keeps from its start, so it needs no signal. Three cases:
+
+| Last time | Suggested |
+|---|---|
+| every working set reached the top of its rep range | one step more |
+| the last two sessions, at the same weight, each had a set under the bottom of its range | one step less |
+| anything else, a skipped set included | the same weight |
+
+- It is only text until "Use" is tapped, which writes the weight in the sets left without ticking any: the fields keep
+  last time's weight as their hint, and only a ticked set is saved, counted or a record.
+- Working sets are the normal ones and those to failure; warm-ups and drops are left out. A target of `5` is a range
+  of 5 to 5. With a working set that has no reps to aim for, or no routine, there is no suggestion.
+- When the sets had different weights (a pyramid, back-off sets), it is about the heaviest, and "Use" leaves the others.
+- A session of another routine counts only when one of its sets was in today's range: a heavy day says nothing of a
+  light one, but squats at 5 × 5 in both A and B follow each other.
+- Weighted bodyweight moves the added weight, from none. Assisted moves the help the other way: less is progress. Reps
+  only, duration and distance get no suggestion: there is no weight to pick.
+- A step is twice the smallest plate you own on a barbell, 2.5 kg or 5 lb on the rest, or the one picked on the
+  exercise's page. The weight lands on a whole number of steps, from the bar on a barbell, so it can be loaded; kg and
+  lb are worked out in the account's unit. Never less than the empty bar.
+- Settings turn it off (`users.suggest_off`).
 
 ### Volume and units
 Volume = Σ weight × reps over non-warm-up sets. Weighted bodyweight adds the bodyweight; assisted subtracts it. The
