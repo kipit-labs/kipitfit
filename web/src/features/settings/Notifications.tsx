@@ -53,7 +53,7 @@ function ThisDevice() {
   return <Toggle label={t("push.thisDevice")} checked={on} disabled={!server.data || mine.isPending || toggle.isPending} onChange={(v) => toggle.mutate(v)} />;
 }
 
-function Toggle({ label, checked, disabled, onChange }: { label: string; checked: boolean; disabled?: boolean; onChange: (on: boolean) => void }) {
+export function Toggle({ label, checked, disabled, onChange }: { label: string; checked: boolean; disabled?: boolean; onChange: (on: boolean) => void }) {
   const id = useId();
   return (
     <div className="flex items-center justify-between gap-4">

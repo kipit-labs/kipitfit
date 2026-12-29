@@ -2,8 +2,9 @@ import { describe, expect, it } from "vitest";
 
 import type { ExerciseSummary, Routine } from "@/lib/api";
 
-import { doneSets, editing, elapsedS, hint, nextRow, previousSet, recordsOf, reduce, start, toWorkout, updatedRoutine, volumeOf, type Live } from "./model";
+import { doneSets, editing, elapsedS, hint, nextRow, previousSet, recordsOf, reduce, start, toWorkout, updatedRoutine, suggestionOf, volumeOf, type Live } from "./model";
 import { ulid } from "./ulid";
+import { standardPlates } from "@/lib/plates";
 
 const ex = (id: string, kind: ExerciseSummary["kind"] = "weight_reps"): ExerciseSummary => ({
   id,
@@ -41,6 +42,47 @@ const routine: Routine = {
 
 const t0 = 1_700_000_000_000;
 const run = (live: Live, ...actions: Parameters<typeof reduce>[1][]) => actions.reduce(reduce, live);
+
+describe("a suggested weight", () => {
+  const lifted = (weightG: number, reps: number, type: "normal" | "warmup" = "normal") => ({ type, weightG, reps, rpe: null, durationS: null, distanceM: null });
+  const recent = {
+    bench: { stepG: null, sessions: [{ routineId: "r1", times: [[lifted(40000, 10, "warmup"), lifted(80000, 8)]] }] },
+    other: { stepG: null, sessions: [] },
+  };
+  const next = (l: Live, i = 0) => suggestionOf(l, i, "kg", standardPlates.kg)?.weightG;
+
+  it("comes from what the workout started with, or got since, and goes with the exercise", () => {
+    const l = start("id", "u", t0, routine, recent);
+    expect(Object.keys(l.recent!)).toEqual(["bench"]);
+    expect(next(l)).toBe(82500);
+    expect(next(start("id", "u", t0, routine))).toBeUndefined();
+    expect(next(run(start("id", "u", t0, routine), { type: "recent", recent }))).toBe(82500);
+    // Another exercise in its place, or one added, has no targets.
+    expect(next(run(l, { type: "swapExercise", i: 0, exercise: fly }))).toBeUndefined();
+    expect(next(run(l, { type: "addExercises", exercises: [bench] }), 3)).toBeUndefined();
+    expect(run(start("id", "u", t0), { type: "recent", recent }).recent).toBeUndefined();
+  });
+
+  it("is no set lifted: shown or taken, nothing is done, counted, saved or a record", () => {
+    const bests = { bench: { weight: 80000 } };
+    let l = run(start("id", "u", t0, routine, recent), { type: "previous", previous: { bench: recent.bench.sessions[0].times }, bests });
+    expect(l.exercises[0].sets.every((s) => s.weightG === null)).toBe(true);
+    expect(hint(l, 0, 1).weightG).toBe(80000);
+    l = run(l, { type: "useWeight", i: 0, weightG: 82500, lighter: [] });
+    // The warm-up keeps its own.
+    expect(l.exercises[0].sets.map((s) => [s.weightG, s.done])).toEqual([[null, false], [82500, false]]);
+    expect([doneSets(l), volumeOf(l), recordsOf(l, 0), toWorkout(l, "t", "", "", t0).exercises]).toEqual([0, 0, [], []]);
+    // Lifted, it is a set like any other.
+    l = run(l, { type: "toggleSet", i: 0, j: 1, now: t0 });
+    expect(toWorkout(l, "t", "", "", t0).exercises[0].sets).toMatchObject([{ weightG: 82500, reps: 8 }]);
+  });
+
+  it("leaves the sets done, and those lighter last time", () => {
+    let l = run(start("id", "u", t0, routine), { type: "addSet", i: 0 }, { type: "addSet", i: 0 }, { type: "updateSet", i: 0, j: 2, patch: { weightG: 80000, reps: 5 } });
+    l = run(l, { type: "toggleSet", i: 0, j: 2, now: t0 }, { type: "useWeight", i: 0, weightG: 82500, lighter: [0] });
+    expect(l.exercises[0].sets.map((s) => s.weightG)).toEqual([null, null, 80000, 82500]);
+  });
+});
 
 describe("live workout", () => {
   it("goes from a set to the next row, on into the next exercise", () => {

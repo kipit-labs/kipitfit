@@ -28,7 +28,7 @@ import { AppVisibility, VisibilityPicker } from "@kipit-labs/social";
 import { api, isAdmin, type User } from "@/lib/api";
 import { authQuery, useMe } from "@/lib/auth";
 
-import { Notifications } from "@/features/settings/Notifications";
+import { Notifications, Toggle } from "@/features/settings/Notifications";
 
 const sections = ["profile", "notifications", "security", "data", "danger"] as const;
 
@@ -65,6 +65,7 @@ export function Settings() {
               {!auth?.atKipitid && <WeightUnit />}
               <WhoSees />
             </ProfileSection>
+            <SuggestedWeights />
             <InstallCard
               title={t("install.title")}
               description={t("install.description")}
@@ -131,6 +132,19 @@ function WeightUnit() {
         <SegmentedItem value="lb">lb</SegmentedItem>
       </Segmented>
     </Setting>
+  );
+}
+
+/** Whether the live workout says what to lift next. */
+function SuggestedWeights() {
+  const { t } = useTranslation();
+  const me = useMe();
+  const toastError = useErrorToast();
+  const update = useUpdateMe<User>(toastError(t("me.saveFailed")));
+  return (
+    <Section title={t("suggest.title")} description={t("suggest.description")}>
+      <Toggle label={t("suggest.on")} checked={!me.suggestOff} disabled={update.isPending} onChange={(on) => update.mutate({ suggestOff: !on })} />
+    </Section>
   );
 }
 

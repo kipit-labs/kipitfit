@@ -1,8 +1,9 @@
 // The live workout: a pure model the device keeps in localStorage after every change.
-import type { ExerciseKind, ExerciseSummary, LoggedWorkout, RecordKind, Routine, RoutineInput, RoutineSet, SetType, Visibility } from "@/lib/api";
+import type { ExerciseKind, ExerciseSummary, LoggedWorkout, Plates, RecordKind, Routine, RoutineInput, RoutineSet, SetType, Unit, Visibility } from "@/lib/api";
 import { beaten } from "@/lib/records";
 import { defaultRestS, leaveSuperset, move, relabel, supersetWithNext } from "@/lib/routines";
 import { fieldsOf } from "@/lib/sets";
+import { isWorking, suggest, type Recent } from "@/lib/suggest";
 
 export type LiveSet = {
   type: SetType;
@@ -35,6 +36,8 @@ export type LiveExercise = {
   sets: LiveSet[];
   /** The routine's targets, matched to the sets by type and rank. */
   targets?: RoutineSet[];
+  /** Counts the suggested weights taken, for the fields to read their new value. */
+  filled?: number;
 };
 
 export type Live = {
@@ -53,6 +56,8 @@ export type Live = {
   lastTime?: Record<string, LoggedSet[][]>;
   /** Each exercise's bests before this workout, by exercise id; missing when never done or not loaded yet. */
   bests?: Record<string, Partial<Record<RecordKind, number>>>;
+  /** What the routine's exercises' next weights come from, by exercise id; missing until loaded. */
+  recent?: Recent;
   rest?: { endsAt: number; totalS: number };
   nextKey: number;
   /** A saved workout being edited: it keeps its times, title, notes and routine; no rest timer, no badges. */
@@ -68,11 +73,12 @@ const blankSet = (type: SetType = "normal"): LiveSet => ({
   done: false,
 });
 
-export function start(id: string, userId: string, now: number, routine?: Routine): Live {
+export function start(id: string, userId: string, now: number, routine?: Routine, recent?: Recent): Live {
   const live: Live = { id, userId, routine, startedAt: now, exercises: [], nextKey: 0 };
   if (!routine) return live;
   return {
     ...live,
+    recent: recent && ofRoutine(routine, recent),
     nextKey: routine.exercises.length,
     exercises: routine.exercises.map((e, i) => ({
       key: i,
@@ -86,6 +92,10 @@ export function start(id: string, userId: string, now: number, routine?: Routine
     })),
   };
 }
+
+/** The part of recent about the routine's exercises: the workout is saved whole on each change. */
+const ofRoutine = (r: Routine, recent: Recent): Recent =>
+  Object.fromEntries(r.exercises.filter((e) => recent[e.exerciseId]).map((e) => [e.exerciseId, recent[e.exerciseId]]));
 
 /** A saved workout loaded back to edit, all its sets done. */
 export function editing(w: LoggedWorkout, userId: string): Live {
@@ -111,6 +121,8 @@ export const elapsedS = (live: Live, now: number) => Math.max(0, Math.floor(((li
 
 export type Action =
   | { type: "previous"; previous: NonNullable<Live["lastTime"]>; bests: NonNullable<Live["bests"]> }
+  | { type: "recent"; recent: Recent }
+  | { type: "useWeight"; i: number; weightG: number; lighter: number[] }
   | { type: "addExercises"; exercises: ExerciseSummary[] }
   | { type: "removeExercise"; i: number }
   | { type: "moveExercise"; i: number; by: -1 | 1 }
@@ -130,6 +142,14 @@ export function reduce(live: Live, a: Action): Live {
   switch (a.type) {
     case "previous":
       return { ...live, lastTime: { ...live.lastTime, ...Object.fromEntries(Object.entries(a.previous).filter(([, v]) => isTimes(v))) }, bests: { ...live.bests, ...a.bests } };
+    case "recent":
+      return live.routine ? { ...live, recent: ofRoutine(live.routine, a.recent) } : live;
+    case "useWeight": {
+      // The sets left to do, but those lighter last time. None is ticked: only lifting a set makes it one.
+      let n = 0;
+      const take = (s: LiveSet) => isWorking(s) && !a.lighter.includes(n++) && !s.done;
+      return { ...live, exercises: at(a.i, (e) => ({ ...e, filled: (e.filled ?? 0) + 1, sets: e.sets.map((s) => (take(s) ? { ...s, weightG: a.weightG } : s)) })) };
+    }
     case "addExercises":
       return {
         ...live,
@@ -200,13 +220,21 @@ function sameRank<T extends { type: SetType }>(sets: { type: SetType }[], j: num
   return from?.filter((s) => s.type === type)[n];
 }
 
+/** How many times exercise i's exercise comes before it in the workout. */
+const nthTime = (live: Live, i: number) => live.exercises.slice(0, i).filter((x) => x.exercise.id === live.exercises[i].exercise.id).length;
+
+/** The next weight for exercise i, from the routine's rep ranges and the sessions kept at the start. */
+export function suggestionOf(live: Live, i: number, unit: Unit, plates: Plates) {
+  const e = live.exercises[i];
+  return suggest({ exercise: e.exercise, targets: e.targets, nth: nthTime(live, i), routineId: live.routine?.id }, live.recent?.[e.exercise.id], unit, plates);
+}
+
 /** Last time's set matching set j of exercise i: from the same time it was done, the n-th card the n-th, else the first. */
 export function previousSet(live: Live, i: number, j: number): LoggedSet | undefined {
   const e = live.exercises[i];
   const times = live.lastTime?.[e.exercise.id];
   if (!isTimes(times)) return undefined;
-  const n = live.exercises.slice(0, i).filter((x) => x.exercise.id === e.exercise.id).length;
-  return sameRank(e.sets, j, times[n] ?? times[0]);
+  return sameRank(e.sets, j, times[nthTime(live, i)] ?? times[0]);
 }
 
 /** What the fields of set j show greyed: last time's matching set, else the routine's target. */

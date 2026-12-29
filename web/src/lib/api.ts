@@ -1,6 +1,7 @@
 import type { Account, AuthState as AccountsState } from "@kipit-labs/accounts";
 
 import type { LoggedSet, WorkoutBody } from "@/features/live/model";
+import type { Recent } from "@/lib/suggest";
 
 export { isAdmin } from "@kipit-labs/accounts";
 
@@ -66,6 +67,8 @@ export type User = Account & {
   plates: Plates | null;
   /** The notification kinds turned off; null for none. */
   pushMuted: PushKind[] | null;
+  /** Whether the live workout suggests no weights. */
+  suggestOff: boolean;
 };
 
 export type PushKind = "rest" | "kudos" | "comment" | "friend";
@@ -278,7 +281,7 @@ const importForm = ({ file, unit }: ImportFile, mapping?: Record<string, string>
 export const api = {
   authState: () => request<AuthState>("/auth/state"),
   /** redirect: the provider's sign-out, to send the browser to, for a session signed in there. */
-  updateMe: (b: Partial<Pick<User, "unit" | "visibility"> & { plates: Plates; pushMuted: PushKind[] }>) => send<User>("PATCH", "/me", b),
+  updateMe: (b: Partial<Pick<User, "unit" | "visibility"> & { plates: Plates; pushMuted: PushKind[]; suggestOff: boolean }>) => send<User>("PATCH", "/me", b),
   push: () => request<{ publicKey: string; devices: PushDevice[] }>("/push"),
   subscribePush: (name: string, sub: PushSubscriptionJSON) => send<void>("PUT", "/push/subscription", { name, ...sub }),
   unsubscribePush: (endpoint: string) => send<void>("DELETE", "/push/subscription", { endpoint }),
@@ -292,6 +295,9 @@ export const api = {
   createExercise: (b: ExerciseInput) => send<Exercise>("POST", "/exercises", b),
   updateExercise: (id: string, b: ExerciseInput) => send<Exercise>("PATCH", `/exercises/${id}`, b),
   deleteExercise: (id: string) => send<void>("DELETE", `/exercises/${id}`),
+  /** null: the usual step of its equipment. */
+  setStep: (id: string, stepG: number | null) => send<void>("PUT", `/exercises/${id}/step`, { stepG }),
+  recent: () => request<Recent>("/recent"),
   routines: () => request<{ folders: Folder[]; routines: Routine[] }>("/routines"),
   createRoutine: (b: RoutineInput) => send<Routine>("POST", "/routines", b),
   routineFromWorkout: (workoutId: string) => send<Routine>("POST", `/workouts/${workoutId}/routine`, {}),
