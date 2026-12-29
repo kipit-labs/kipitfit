@@ -287,6 +287,20 @@ func TestSettleLinkKeepsTheSync(t *testing.T) {
 	}
 }
 
+// An account made by a provider that wasn't kipitid yet owes it a link: what it showed since is its own.
+func TestOwedAccountKeepsItsVisibility(t *testing.T) {
+	r := newTrial(t, newStore(t))
+	sc := scene{subject: "sub-ana"}
+	u, err := r.s.CreateExternalUser(context.Background(), domain.User{Account: accounts.Account{Email: "ana@b.c", Name: "Ana", LinkOwed: true}},
+		accounts.ExternalIdentity{Issuer: idp, Subject: sc.subject})
+	r.must(err)
+	sc.account = u.ID
+	r.sync(sc, social.VisibilityPublic)
+	if u := r.user(sc); u.Visibility != social.VisibilityFriends || u.VisibilityFrom != domain.FromLink {
+		t.Errorf("synced: %+v", u)
+	}
+}
+
 // Undone, a link leaves the visibility as it is and forgets kipitid's.
 func TestUnlinkForgetsKipitidVisibility(t *testing.T) {
 	ctx := context.Background()
