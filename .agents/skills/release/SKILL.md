@@ -44,8 +44,8 @@ tag. Tags are bare semver, no `v` prefix.
    --exit-status`; on failure stop and show `gh run view <id> --log-failed`). Check the image is pullable:
    `docker manifest inspect ghcr.io/kipit-labs/kipitfit:X.Y.Z`.
 
-6. **Deploy.** Prod runs on the homelab k3s cluster: ArgoCD auto-syncs `main` of `~/work/homelab/ops` (origin
-   `git.mathieuhoyer.fr/homelab/ops`), so the push is the deploy. Pin the tag only now that the image exists:
+6. **Deploy.** Prod runs on the homelab k3s cluster: ArgoCD auto-syncs `main` of `~/work/homelab/ops`, so
+   the push is the deploy. Pin the tag only now that the image exists:
    ```sh
    cd ~/work/homelab/ops
    git status --porcelain            # must be empty, else stop
@@ -58,7 +58,7 @@ tag. Tags are bare semver, no `v` prefix.
    to notice: `ssh mat@morpheus 'sudo -n kubectl -n argocd annotate application kipitfit
    argocd.argoproj.io/refresh=hard --overwrite'`. Check the rollout there:
    `sudo -n kubectl -n kipitfit rollout status deploy/kipitfit`, then `curl -s -o /dev/null -w '%{http_code}'
-   https://kipitfit.mathieuhoyer.fr/api/health` answers 204.
+   https://<production host>/api/health` answers 204.
    To roll back, pin the previous version's tag and digest the same way (the git log of that file has it).
 
 7. **Report**: version, GitHub release URL, image tag, ops commit and the rollout and health check results.
