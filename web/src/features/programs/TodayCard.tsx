@@ -19,17 +19,22 @@ export function TodayCard({ begin }: { begin: (routine: Routine) => void }) {
       {program.name}
     </Link>
   );
-  if (!next || next === "done" || !routine)
+  if (!next || next === "done" || !routine) {
+    const title = t(next === "done" ? "programs.finished" : "programs.noDays");
     return (
-      <Section title={t(next === "done" ? "programs.finished" : "programs.noDays")} description={name} className="mb-4">
+      <Section role="region" aria-label={title} title={title} description={name} className="mb-4">
         <Button variant="outline" asChild>
           <Link to="/programs">{t("programs.title")}</Link>
         </Button>
       </Section>
     );
+  }
+  const title = t(doneToday ? "programs.doneToday" : "programs.today");
   return (
     <Section
-      title={t(doneToday ? "programs.doneToday" : "programs.today")}
+      role="region"
+      aria-label={title}
+      title={title}
       description={
         <>
           {name} · {t("programs.at", { week: next.week + 1, weeks: program.weeks, day: next.index + 1, days: program.days.length })}

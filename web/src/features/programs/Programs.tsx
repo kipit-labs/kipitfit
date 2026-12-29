@@ -69,13 +69,6 @@ function ProgramCard({ program: p, following }: { program: Program; following: b
     <Section
       title={p.name}
       description={`${t("programs.weeks", { count: p.weeks })} · ${p.days.map((d) => routines?.find((r) => r.id === d.routineId)?.name ?? "…").join(", ") || t("programs.noDays")}`}
-      actions={
-        <Button size="icon-sm" variant="ghost" asChild>
-          <Link to={`/programs/${p.id}`} aria-label={t("programs.editNamed", { name: p.name })}>
-            <Pencil />
-          </Link>
-        </Button>
-      }
     >
       {at?.next && <Standing done={at.next === "done" ? p.weeks * p.days.length : at.next.week * p.days.length + at.next.index} total={p.weeks * p.days.length} />}
       <div className="flex flex-wrap gap-2">
@@ -104,6 +97,12 @@ function ProgramCard({ program: p, following }: { program: Program; following: b
         ) : (
           start
         )}
+        <Button size="sm" variant="ghost" asChild>
+          <Link to={`/programs/${p.id}`} aria-label={t("programs.editNamed", { name: p.name })}>
+            <Pencil data-icon="inline-start" />
+            {t("programs.editShort")}
+          </Link>
+        </Button>
       </div>
     </Section>
   );
