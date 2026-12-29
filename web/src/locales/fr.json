@@ -362,6 +362,7 @@
     "description": "Suivez un plan sur plusieurs semaines.",
     "new": "Nouveau programme",
     "edit": "Modifier le programme",
+    "editShort": "Modifier",
     "editNamed": "Modifier {{name}}",
     "name": "Nom du programme",
     "weeksLabel": "Semaines",

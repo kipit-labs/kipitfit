@@ -355,6 +355,7 @@
     "description": "Follow a plan over several weeks.",
     "new": "New program",
     "edit": "Edit program",
+    "editShort": "Edit",
     "editNamed": "Edit {{name}}",
     "name": "Program name",
     "weeksLabel": "Weeks",
