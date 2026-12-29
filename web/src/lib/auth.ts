@@ -29,6 +29,7 @@ const guest: User = {
   visibilityFrom: "kipitid",
   plates: null,
   pushMuted: null,
+  suggestOff: false,
   createdAt: "",
 };
 

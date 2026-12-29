@@ -34,6 +34,7 @@ import { isAdmin } from "@/lib/api";
 import { useMe } from "@/lib/auth";
 import { useLg } from "@/lib/media";
 import { routinesQuery } from "@/lib/routines";
+import { recentQuery } from "@/lib/suggest";
 import { flush, onFinishSaved, useLive } from "@/features/live/store";
 import { useWakeLock } from "@/features/live/useWakeLock";
 import { LiveBar, LivePanel, RestClock } from "@/features/live/RestBar";
@@ -105,6 +106,7 @@ export function Layout() {
     onFinishSaved(() => {
       toast.success(t("live.saved"));
       void qc.invalidateQueries({ queryKey: routinesQuery.queryKey });
+      void qc.invalidateQueries({ queryKey: recentQuery.queryKey });
       void qc.invalidateQueries({ queryKey: ["progress"] });
       void qc.invalidateQueries({ queryKey: ["workouts"] });
     });

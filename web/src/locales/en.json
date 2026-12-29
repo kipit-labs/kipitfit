@@ -330,6 +330,25 @@
     "summary": "This workout",
     "jumpTo": "Exercises"
   },
+  "suggest": {
+    "title": "Suggested weights",
+    "description": "In a routine with rep ranges, the workout says what to lift next: one step more once every set reached the top of its range, one step less after two sessions in a row under it, else the same.",
+    "on": "Suggest the next weight",
+    "try": "Try {{weight}}.",
+    "stay": "Stay at {{weight}}.",
+    "top": "All sets hit {{reps}} last time.",
+    "topRange": "All sets hit the top of their range last time.",
+    "same": "Not every set hit {{reps}} last time.",
+    "sameRange": "Not every set hit the top of its range last time.",
+    "missed": "Under {{reps}} reps twice in a row at {{weight}}.",
+    "missedRange": "Under the rep range twice in a row at {{weight}}.",
+    "bodyweight": "your bodyweight alone",
+    "use": "Use",
+    "useWeight": "Use {{weight}}",
+    "step": "Weight step",
+    "stepDescription": "How much a suggested weight goes up or down by for this exercise.",
+    "usualStep": "Usual ({{weight}})"
+  },
   "errors": {
     "generic": "Something went wrong",
     "network": "Can't reach the server. Check your connection.",

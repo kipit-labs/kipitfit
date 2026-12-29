@@ -23,6 +23,7 @@ import { ExerciseForm } from "./ExerciseForm";
 import { ExerciseFrames } from "./ExerciseMedia";
 import { History, HistoryTable, ProgressChart, Records } from "./ExerciseProgress";
 import { chip } from "./Exercises";
+import { StepSetting } from "./StepSetting";
 import { PageTitle } from "@/features/layout/Layout";
 
 export function ExerciseDetail() {
@@ -121,6 +122,7 @@ function Details({ exercise: e }: { exercise: Exercise }) {
             </div>
             <div className="space-y-4">
               {about}
+              <StepSetting exercise={e} />
               {instructions}
             </div>
           </div>
@@ -141,6 +143,7 @@ function Details({ exercise: e }: { exercise: Exercise }) {
           <TabsContent value="summary" className="space-y-4">
             {chart}
             {about}
+            <StepSetting exercise={e} />
             {instructions}
           </TabsContent>
           <TabsContent value="records">

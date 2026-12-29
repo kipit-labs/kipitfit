@@ -337,6 +337,25 @@
     "summary": "Cette séance",
     "jumpTo": "Exercices"
   },
+  "suggest": {
+    "title": "Poids suggérés",
+    "description": "Dans une routine avec des fourchettes de répétitions, la séance dit quoi soulever : un palier de plus quand toutes les séries ont atteint le haut de leur fourchette, un de moins après deux séances de suite en dessous, sinon le même poids.",
+    "on": "Suggérer le prochain poids",
+    "try": "Essayez {{weight}}.",
+    "stay": "Restez à {{weight}}.",
+    "top": "Toutes les séries ont atteint {{reps}} la dernière fois.",
+    "topRange": "Toutes les séries ont atteint le haut de leur fourchette la dernière fois.",
+    "same": "Toutes les séries n'ont pas atteint {{reps}} la dernière fois.",
+    "sameRange": "Toutes les séries n'ont pas atteint le haut de leur fourchette la dernière fois.",
+    "missed": "Moins de {{reps}} répétitions deux fois de suite à {{weight}}.",
+    "missedRange": "Sous la fourchette deux fois de suite à {{weight}}.",
+    "bodyweight": "votre poids de corps seul",
+    "use": "Utiliser",
+    "useWeight": "Utiliser {{weight}}",
+    "step": "Palier de poids",
+    "stepDescription": "De combien un poids suggéré monte ou descend pour cet exercice.",
+    "usualStep": "Habituel ({{weight}})"
+  },
   "errors": {
     "generic": "Une erreur est survenue",
     "network": "Serveur injoignable. Vérifiez votre connexion.",

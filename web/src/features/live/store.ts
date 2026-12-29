@@ -1,8 +1,10 @@
 // The live workout and the finishes waiting to be sent, both kept in localStorage so a reload, a dead battery or
 // a gym without signal loses nothing.
+import type { QueryClient } from "@tanstack/react-query";
 import { useSyncExternalStore } from "react";
 
 import { api, ApiError, type RoutineInput } from "@/lib/api";
+import { recentQuery } from "@/lib/suggest";
 
 import { reduce, type Action, type Live, type WorkoutBody } from "./model";
 
@@ -65,6 +67,14 @@ export async function loadPrevious(ids: string[]) {
   } catch {
     // No signal: "previous" is a nicety.
   }
+}
+
+/** Fetches the sessions the next weights come from into the live workout; offline, it keeps those it started with. */
+export async function loadRecent(qc: QueryClient) {
+  await qc.fetchQuery(recentQuery).then(
+    (recent) => dispatch({ type: "recent", recent }),
+    () => {},
+  );
 }
 
 // The outbox: finished workouts not yet saved, sent in order and retried until the server takes them.

@@ -1,10 +1,12 @@
 import type { LoggedSet } from "@/features/live/model";
 
-import type { ExerciseSummary, Plates, RoutineSet, SetType, Unit } from "./api";
+import { api, type ExerciseSummary, type Plates, type RoutineSet, type SetType, type Unit } from "./api";
 import { gramsPerLb } from "./units";
 
 /** GET /api/recent: by exercise id, the user's own step and the last workouts with it, newest first. */
 export type Recent = Record<string, { stepG: number | null; sessions: { routineId?: string; times: LoggedSet[][] }[] }>;
+
+export const recentQuery = { queryKey: ["recent"], queryFn: api.recent } as const;
 
 /** The next weight to lift, and what it comes from. */
 export type Suggestion = {

@@ -22,6 +22,7 @@ import { dispatch, getLive } from "./store";
 import { CellInput } from "./CellInput";
 import { exerciseId, rowId } from "./ids";
 import { SetTypeMenu } from "./SetType";
+import { SuggestionLine } from "./Suggestion";
 
 const rpeChoices = [6, 6.5, 7, 7.5, 8, 8.5, 9, 9.5, 10];
 
@@ -172,6 +173,7 @@ export function ExerciseCard({
         value={e.notes}
         onChange={(ev) => dispatch({ type: "exerciseNotes", i, notes: ev.target.value })}
       />
+      <SuggestionLine live={live} i={i} />
       <PlateSheet
         open={plates}
         onOpenChange={setPlates}
@@ -196,8 +198,8 @@ export function ExerciseCard({
           const prev = previousSet(live, i, j);
           const set = (patch: Partial<LiveSet>) => dispatch({ type: "updateSet", i, j, patch });
           return (
-            // A tick fills fields from their hints: remount so each rereads its value.
-            <div key={`${e.sets.length}-${j}-${s.done}`} className={cn("-mx-1 rounded-md px-1 py-0.5", s.done && "bg-primary/10")}>
+            // A tick fills fields from their hints, a suggestion taken from itself: remount so each rereads its value.
+            <div key={`${e.sets.length}-${j}-${s.done}-${e.filled ?? 0}`} className={cn("-mx-1 rounded-md px-1 py-0.5", s.done && "bg-primary/10")}>
               <div role="row" id={rowId(e.key, j)} className={cols}>
                 <SetTypeMenu type={s.type} label={labels[j]} onType={(type) => set({ type })}>
                   <DropdownMenuItem onSelect={() => set({ rpe: s.rpe === undefined ? null : undefined })}>

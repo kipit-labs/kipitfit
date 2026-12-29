@@ -1,3 +1,4 @@
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
@@ -14,8 +15,9 @@ import {
 
 import type { LoggedWorkout, Routine } from "@/lib/api";
 import { useMe } from "@/lib/auth";
+import { recentQuery } from "@/lib/suggest";
 import { editing, start } from "@/features/live/model";
-import { getLive, loadPrevious, setLive } from "@/features/live/store";
+import { getLive, loadPrevious, loadRecent, setLive } from "@/features/live/store";
 import { ulid } from "@/features/live/ulid";
 
 /**
@@ -26,11 +28,15 @@ export function useStartWorkout(): [(routine?: Routine, workout?: LoggedWorkout)
   const { t } = useTranslation();
   const me = useMe();
   const navigate = useNavigate();
+  const qc = useQueryClient();
+  // Asked for before any start, so it's there to start from with no signal.
+  const recent = useQuery({ ...recentQuery, enabled: !!me.id }).data;
   const [asking, setAsking] = useState<{ routine?: Routine; workout?: LoggedWorkout } | null>(null);
   const go = (routine?: Routine, workout?: LoggedWorkout) => {
     if (workout) setLive(editing(workout, me.id));
     else {
-      setLive(start(ulid(), me.id, Date.now(), routine));
+      setLive(start(ulid(), me.id, Date.now(), routine, recent));
+      if (routine) void loadRecent(qc);
       void loadPrevious(routine?.exercises.map((e) => e.exerciseId) ?? []);
     }
     navigate("/live");
