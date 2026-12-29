@@ -1,6 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import {
   Calculator,
+  CalendarRange,
   ChartLine,
   ClipboardList,
   Dumbbell,
@@ -30,10 +31,11 @@ import { useIsMobile } from "@kipit-labs/kipitidy/use-mobile";
 import { useErrorToast, useSignOut } from "@kipit-labs/accounts";
 import { useConnections, usePicture } from "@kipit-labs/social";
 
-import { isAdmin } from "@/lib/api";
+import { isAdmin, type Program } from "@/lib/api";
 import { useMe } from "@/lib/auth";
 import { useLg } from "@/lib/media";
 import { routinesQuery } from "@/lib/routines";
+import { lastOf, programsQuery } from "@/lib/programs";
 import { recentQuery } from "@/lib/suggest";
 import { flush, onFinishSaved, useLive } from "@/features/live/store";
 import { useWakeLock } from "@/features/live/useWakeLock";
@@ -49,6 +51,7 @@ const groups = [
     items: [
       { href: "/workout", icon: Dumbbell, label: "nav.workout", paths: ["/workout", "/live"] },
       { href: "/routines", icon: ClipboardList, label: "nav.routines", paths: ["/routines"], tab: false },
+      { href: "/programs", icon: CalendarRange, label: "nav.programs", paths: ["/programs"], tab: false },
       { href: "/history", icon: History, label: "nav.history", paths: ["/history", "/workouts"], tab: false },
       { href: "/exercises", icon: Library, label: "nav.exercises", paths: ["/exercises"], tab: false },
       { href: "/tools", icon: Calculator, label: "nav.tools", paths: ["/tools"], tab: false },
@@ -103,9 +106,13 @@ export function Layout() {
     .at(-1);
   // Finishes saved offline go out when the app opens and when the signal comes back.
   useEffect(() => {
-    onFinishSaved(() => {
+    onFinishSaved(({ workout }) => {
       toast.success(t("live.saved"));
       void qc.invalidateQueries({ queryKey: routinesQuery.queryKey });
+      // Out of the outbox: the program counts it here until the server's answer is back.
+      const day = workout.program;
+      if (day) qc.setQueryData(programsQuery.queryKey, (ps?: Program[]) => ps?.map((p) => ({ ...p, last: lastOf(p, [{ ...day, doneAt: workout.endedAt }]) })));
+      void qc.invalidateQueries({ queryKey: programsQuery.queryKey });
       void qc.invalidateQueries({ queryKey: recentQuery.queryKey });
       void qc.invalidateQueries({ queryKey: ["progress"] });
       void qc.invalidateQueries({ queryKey: ["workouts"] });

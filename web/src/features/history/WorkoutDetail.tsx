@@ -47,6 +47,7 @@ export function WorkoutDetail() {
       void qc.invalidateQueries({ queryKey: ["workouts"], predicate: (q) => q.queryKey[1] !== id });
       void qc.invalidateQueries({ queryKey: ["progress"] });
       void qc.invalidateQueries({ queryKey: ["routines"] });
+      void qc.invalidateQueries({ queryKey: ["programs"] });
       toast.success(t("history.deleted"));
     },
   });

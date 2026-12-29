@@ -29,6 +29,8 @@ import { Measurements } from "./features/measurements/Measurements";
 import { Feed } from "./features/feed/Feed";
 import { Progress } from "./features/progress/Progress";
 import { ToolsPage } from "./features/tools/ToolsPage";
+import { ProgramEditor } from "./features/programs/ProgramEditor";
+import { Programs } from "./features/programs/Programs";
 import { RoutineEditor } from "./features/routines/RoutineEditor";
 import { Routines, Workout } from "./features/workout/Workout";
 import type { PageHandle } from "./features/layout/Layout";
@@ -84,6 +86,9 @@ const router = createBrowserRouter([
       { path: "routines", element: <Routines />, handle: list },
       { path: "routines/new", element: <RoutineEditor />, handle: formAndRail },
       { path: "routines/:id", element: <RoutineEditor />, handle: formAndRail },
+      { path: "programs", element: <Programs />, handle: list },
+      { path: "programs/new", element: <ProgramEditor />, handle: formAndRail },
+      { path: "programs/:id", element: <ProgramEditor />, handle: formAndRail },
       { path: "exercises", element: <Exercises />, handle: list },
       { path: "exercises/:id", element: <ExerciseDetail />, handle: wide },
       { path: "history", element: <History />, handle: listAndRail },

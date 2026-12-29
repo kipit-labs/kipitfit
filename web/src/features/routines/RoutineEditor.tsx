@@ -62,6 +62,8 @@ function Editor({ routine, folders }: { routine?: Routine; folders: Folder[] }) 
   const back = () => navigate("/workout");
   const done = () => {
     void qc.invalidateQueries({ queryKey: routinesQuery.queryKey });
+    // A deleted routine leaves its programs.
+    void qc.invalidateQueries({ queryKey: ["programs"] });
     back();
   };
   const save = useMutation({

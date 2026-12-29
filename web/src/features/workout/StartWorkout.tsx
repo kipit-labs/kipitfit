@@ -19,6 +19,7 @@ import { recentQuery } from "@/lib/suggest";
 import { editing, start } from "@/features/live/model";
 import { getLive, loadPrevious, loadRecent, setLive } from "@/features/live/store";
 import { ulid } from "@/features/live/ulid";
+import { useProgram } from "@/features/programs/useProgram";
 
 /**
  * Starts a live workout, empty, from a routine, or a saved one to edit. One runs per device: with one
@@ -31,11 +32,14 @@ export function useStartWorkout(): [(routine?: Routine, workout?: LoggedWorkout)
   const qc = useQueryClient();
   // Asked for before any start, so it's there to start from with no signal.
   const recent = useQuery({ ...recentQuery, enabled: !!me.id }).data;
+  const followed = useProgram();
   const [asking, setAsking] = useState<{ routine?: Routine; workout?: LoggedWorkout } | null>(null);
   const go = (routine?: Routine, workout?: LoggedWorkout) => {
     if (workout) setLive(editing(workout, me.id));
     else {
-      setLive(start(ulid(), me.id, Date.now(), routine, recent));
+      // The due routine is the program's workout, wherever it's started from.
+      const due = routine && followed?.routine?.id === routine.id && followed.next && followed.next !== "done" ? followed.next : undefined;
+      setLive(start(ulid(), me.id, Date.now(), routine, recent, due && { id: followed!.program.id, week: due.week, day: due.day }));
       if (routine) void loadRecent(qc);
       void loadPrevious(routine?.exercises.map((e) => e.exerciseId) ?? []);
     }
