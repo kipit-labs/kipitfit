@@ -265,6 +265,56 @@ func TestLinkedPullsWhileOwed(t *testing.T) {
 	}
 }
 
+// around runs before and after the sync's first write of a user.
+type around struct {
+	sqlite.People
+	once          sync.Once
+	before, after func()
+}
+
+func (a *around) UpsertUser(ctx context.Context, u client.User) (err error) {
+	written := false
+	a.once.Do(func() {
+		a.before()
+		err = a.People.UpsertUser(ctx, u)
+		a.after()
+		written = true
+	})
+	if written {
+		return err
+	}
+	return a.People.UpsertUser(ctx, u)
+}
+
+// Someone signs in for the first time while a sync is bringing them, and changes their visibility at kipitid before it
+// ends: the next sync, its poke's, brings the change.
+func TestVisibilityChangedDuringSync(t *testing.T) {
+	for _, v := range []social.Visibility{social.VisibilityPrivate, social.VisibilityFriends, social.VisibilityPublic} {
+		ctx := t.Context()
+		w := newWorld(t)
+		if err := w.puller.Sync(ctx); err != nil {
+			t.Fatal(err)
+		}
+		w.k.SetUser(client.User{Subject: "sub-ana", Name: "Ana", Visibility: social.VisibilityPublic})
+		puller := w.c.Puller(&around{People: w.st.People(w.k.URL), before: func() {
+			if _, err := w.st.CreateExternalUser(ctx, domain.User{Account: accounts.Account{Email: "ana@b.c", Name: "Ana"}},
+				accounts.ExternalIdentity{Issuer: w.k.URL, Subject: "sub-ana"}); err != nil {
+				t.Error(err)
+			}
+		}, after: func() {
+			w.k.SetUser(client.User{Subject: "sub-ana", Name: "Ana", Visibility: v})
+		}}, w.st)
+		for range 2 {
+			if err := puller.Sync(ctx); err != nil {
+				t.Fatal(err)
+			}
+		}
+		if got := w.user(t, "sub-ana"); got.Visibility != v || got.KipitidVisibility != v || got.VisibilityFrom != domain.FromKipitid {
+			t.Errorf("%s: %+v", v, got)
+		}
+	}
+}
+
 func TestSynced(t *testing.T) {
 	at := time.Now()
 	if revoked, banned := (Kipitid{}).Synced(domain.User{SessionsRevokedAt: &at, KipitidBanned: true}); revoked != &at || !banned {

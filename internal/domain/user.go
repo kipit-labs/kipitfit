@@ -34,7 +34,8 @@ type User struct {
 	accounts.Account
 	Unit       Unit              `json:"unit"`
 	Visibility social.Visibility `json:"visibility"`
-	// KipitidVisibility is the last one kipitid's sync brought, "" before the first since the account was linked.
+	// KipitidVisibility is the last one kipitid's sync brought, "" before the first since the account was linked;
+	// for one made by a sign-in at kipitid ahead of the sync, the default until then.
 	KipitidVisibility social.Visibility `json:"kipitidVisibility,omitempty"`
 	VisibilityFrom    VisibilityFrom    `json:"visibilityFrom"`
 	// Picture is the version of their picture at kipitid, "" without one.

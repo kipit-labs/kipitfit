@@ -111,7 +111,12 @@ func (s *Store) CreateExternalUser(ctx context.Context, u domain.User, i account
 		if created, err = createUser(ctx, tx, u); err != nil {
 			return err
 		}
-		return linkIdentity(ctx, tx, created.ID, i)
+		if err = linkIdentity(ctx, tx, created.ID, i); err != nil || u.LinkOwed {
+			return err
+		}
+		// Made ahead of the sync that brings them, they have no visibility of their own to keep: they follow kipitid's.
+		_, err = tx.NewUpdate().Model((*userRow)(nil)).Set("kipitid_visibility = visibility").Where("id = ?", created.ID).Exec(ctx)
+		return mapErr(err)
 	})
 	return created, err
 }
