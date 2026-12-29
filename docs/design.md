@@ -23,7 +23,7 @@ kipit-labs site's `projects.ts`; coral is kipitrek's, yellow kipitiny's). Other 
 colour carries meaning on the set table: **W** warm-up (left out of volume and records), **D** drop set, **F** to
 failure, **PR** personal record.
 
-Navigation (kipitidy's `AppShell`): a sidebar with Train (Workout, Routines, History, Exercises, Tools), Progress
+Navigation (kipitidy's `AppShell`): a sidebar with Train (Workout, Routines, Programs, History, Exercises, Tools), Progress
 (Stats, Body), Social (Feed, Friends) and Account (Settings, Admin for admins), icons only from `md`, in full from
 `lg`; on phones a bottom tab bar with Workout, Stats, Feed, Settings and More for the rest. The nav is one landmark
 named "Main", after a "Skip to content" link; a pending friend request is counted on Friends, for screen readers too.
@@ -47,6 +47,8 @@ read-only with a link to its account page), Notifications, Security, Data and Da
 - **Workout (routines)** — "Start empty workout", then routines grouped in folders (Push · Pull · Legs). Each card
   lists its exercises and when it was last done. Starting one copies it into a live workout; the routine itself never
   changes unless you ask on finish.
+- **Programs** — the list, where the one you follow stands, start and stop; the editor takes a name, a number of weeks and
+  the week's routines in order. Following one, the Workout page opens on today's workout with its own start button.
 - **Live workout** — the screen that matters. Header: elapsed time, volume, sets, Finish. Per exercise a set table
   (set type, previous, kg, reps, ✓) where "previous" is last time's set of the same type and rank (working set 2 ← last working set 2, never a warm-up; an exercise done twice, its second card ← its second time). Ticking a set starts the rest
   timer (−15 s / +15 s / skip) and checks for a record on the spot (e.g. "PR · e1RM 111.0 kg"). Supersets are grouped
@@ -77,6 +79,7 @@ read-only with a link to its account page), Notifications, Security, Data and Da
 - Folders to group routines.
 - Save a finished workout as a new routine; on finish, update the routine's weights or set list.
 - Duplicate a friend's routine from their workout.
+- Programs: routines in order over several weeks, one followed at a time (see "Programs").
 
 ### Exercises
 - Library seeded from an open dataset (all 876 exercises of free-exercise-db, Unlicense): name, category, equipment,
@@ -129,7 +132,7 @@ read-only with a link to its account page), Notifications, Security, Data and Da
 - Delete account and all data.
 
 ### Later, not in v1
-Programs (multi-week plans with progression rules), public follow and discovery,
+Programs with weekdays, lighter weeks or a skipped workout, public follow and discovery,
 leaderboards, Apple Health / Google Fit sync (needs a native wrapper), watch app, coach/client accounts, a Postgres store
 behind the same interface.
 
@@ -241,6 +244,9 @@ seconds. No floats in the database, so 92.5 kg is always 92 500 and conversion t
 | `routines` | user_id, folder_id, name, notes, position | |
 | `routine_exercises` | routine_id, exercise_id, position, superset, rest_s, notes | `superset` = group letter, NULL when alone |
 | `routine_sets` | routine_exercise_id, position, type, weight_g, reps_min, reps_max, duration_s, distance_m | targets, all nullable |
+| `programs` | user_id, name, weeks, started_at | `started_at` is set on the one followed; a unique index allows one per person |
+| `program_days` | program_id, position, routine_id | a week's workouts; one goes with its routine, leaving a hole in the positions |
+| `program_sessions` | program_id, week, day, workout_id (unique) | the days done since the start; goes with its workout |
 | `workouts` | id (made on the phone), user_id, routine_id, title, notes, started_at, ended_at, visibility, volume_g | client ULID makes finish idempotent when the network drops; `visibility` NULL follows the owner's |
 | `workout_exercises` | workout_id, exercise_id, position, superset, notes | |
 | `sets` | workout_exercise_id, position, type, weight_g, reps, rpe, duration_s, distance_m | rpe stored ×10 (8.5 → 85); "previous" joins workouts by exercise and start; records are worked out from the sets, not stored (see Records) |
@@ -265,6 +271,8 @@ simplest for a reorderable editor; `PUT /api/routines/order` reorders folders an
 | GET | `/api/bests?exercise=` | built: current bests, for live detection |
 | GET | `/api/recent` | built: the last 6 sessions of each exercise in your routines and your step for it, what the next weight comes from; no parameters, so the service worker keeps one answer |
 | PUT | `/api/exercises/{id}/step` | built: your step for an exercise |
+| GET POST | `/api/programs` | built: your programs, each with the furthest day done; no parameters, so the service worker keeps one answer |
+| PUT DELETE | `/api/programs/{id}` · `/api/programs/{id}/active` | built: change, delete; start from week 1 (the one followed stops), stop |
 | PUT GET | `/api/workouts/{id}` | built; answers carry the `records` the workout beat |
 | GET | `/api/stats?from=` | built: each workout since `from` (at most 400 days back) in figures — times, volume, sets, working sets per primary muscle; the phone buckets them into its own weeks and days, so time zones stay on the phone |
 | GET POST DELETE | `/api/measurements` | built: body measurements; lengths show in cm, or inches for lb accounts |
@@ -345,6 +353,21 @@ Workout and Routines pages ask for ahead and the live workout keeps from its sta
   exercise's page. The weight lands on a whole number of steps, from the bar on a barbell, so it can be loaded; kg and
   lb are worked out in the account's unit. Never less than the empty bar.
 - Settings turn it off (`users.suggest_off`).
+
+### Programs
+A program is routines in order, the same each week, for a number of weeks. Nothing in a routine or a workout changes.
+
+- It goes by order, never by date: today's workout is the one after the furthest done, so a missed day moves the plan
+  and leaves nothing to catch up. Trained today already, the page says so and names the next one.
+- The phone works out today's workout (`web/src/lib/programs.ts`) from the server's furthest day and the finishes still
+  waiting to be sent, so it moves on without signal.
+- A workout is the program's when it was started from the routine that is due, from any page. Its finish names the day
+  (`program` in `PUT /api/workouts/{id}`), saved with it: sent twice, it counts once. A program deleted meanwhile
+  doesn't stop the workout from being saved. Any other workout leaves the program where it is.
+- Progression is the next weight above: a program has no rule of its own.
+- One is followed at a time. Starting begins at week 1; stopping, deleting or finishing it keeps the workouts. Deleting
+  the last workout of a program takes it one step back.
+- Changing the days or weeks of the one followed keeps its place: the next day is the first one after the last done.
 
 ### Volume and units
 Volume = Σ weight × reps over non-warm-up sets. Weighted bodyweight adds the bodyweight; assisted subtracts it. The
