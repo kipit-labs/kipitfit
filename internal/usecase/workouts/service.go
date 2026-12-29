@@ -91,6 +91,10 @@ func (s *Service) SaveWorkout(ctx context.Context, me domain.User, id string, w 
 			return domain.Workout{}, err
 		}
 	}
+	// The program may have changed while the finish waited: a day it can't have is left out, the workout saved anyway.
+	if p := w.Program; p != nil && (p.Week < 0 || p.Week >= domain.MaxProgramWeeks || p.Day < 0 || p.Day >= domain.MaxProgramDays) {
+		w.Program = nil
+	}
 	if len(w.Exercises) > domain.MaxExercises {
 		return domain.Workout{}, domain.ErrTooManyExercises
 	}

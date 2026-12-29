@@ -22,6 +22,7 @@ import (
 	"github.com/kipit-labs/kipitfit/internal/usecase/imports"
 	"github.com/kipit-labs/kipitfit/internal/usecase/library"
 	"github.com/kipit-labs/kipitfit/internal/usecase/measurements"
+	"github.com/kipit-labs/kipitfit/internal/usecase/programs"
 	"github.com/kipit-labs/kipitfit/internal/usecase/push"
 	"github.com/kipit-labs/kipitfit/internal/usecase/records"
 	"github.com/kipit-labs/kipitfit/internal/usecase/routines"
@@ -43,6 +44,7 @@ type Services struct {
 	Imports      *imports.Service
 	Library      *library.Service
 	Measurements *measurements.Service
+	Programs     *programs.Service
 	Push         *push.Service
 	Records      *records.Service
 	Routines     *routines.Service
@@ -75,6 +77,7 @@ type API struct {
 	imports      *imports.Service
 	library      *library.Service
 	measurements *measurements.Service
+	programs     *programs.Service
 	push         *push.Service
 	records      *records.Service
 	routines     *routines.Service
@@ -89,7 +92,7 @@ type API struct {
 
 func New(s Services, cfg config.Config, log *slog.Logger) *API {
 	a := &API{users: s.Users, exercises: s.Exercises, exports: s.Exports, imports: s.Imports, library: s.Library,
-		measurements: s.Measurements, push: s.Push, records: s.Records, routines: s.Routines, workouts: s.Workouts, cfg: cfg,
+		measurements: s.Measurements, programs: s.Programs, push: s.Push, records: s.Records, routines: s.Routines, workouts: s.Workouts, cfg: cfg,
 		log: log, limiter: accountshttp.NewLimiter(10, 15*time.Minute), kipitid: s.Kipitid}
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /api/health", func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusNoContent) })
@@ -114,6 +117,12 @@ func New(s Services, cfg config.Config, log *slog.Logger) *API {
 	mux.HandleFunc("PUT /api/routines/order", a.reorder)
 	mux.HandleFunc("PUT /api/routines/{id}", a.updateRoutine)
 	mux.HandleFunc("DELETE /api/routines/{id}", a.deleteRoutine)
+	mux.HandleFunc("GET /api/programs", a.listPrograms)
+	mux.HandleFunc("POST /api/programs", a.createProgram)
+	mux.HandleFunc("PUT /api/programs/{id}", a.updateProgram)
+	mux.HandleFunc("DELETE /api/programs/{id}", a.deleteProgram)
+	mux.HandleFunc("PUT /api/programs/{id}/active", a.startProgram)
+	mux.HandleFunc("DELETE /api/programs/{id}/active", a.stopProgram)
 	mux.HandleFunc("GET /api/folders", a.listFolders)
 	mux.HandleFunc("POST /api/folders", a.createFolder)
 	mux.HandleFunc("PATCH /api/folders/{id}", a.renameFolder)

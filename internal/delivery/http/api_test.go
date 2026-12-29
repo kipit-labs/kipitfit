@@ -34,6 +34,7 @@ import (
 	"github.com/kipit-labs/kipitfit/internal/usecase/imports"
 	"github.com/kipit-labs/kipitfit/internal/usecase/library"
 	"github.com/kipit-labs/kipitfit/internal/usecase/measurements"
+	"github.com/kipit-labs/kipitfit/internal/usecase/programs"
 	"github.com/kipit-labs/kipitfit/internal/usecase/push"
 	"github.com/kipit-labs/kipitfit/internal/usecase/records"
 	"github.com/kipit-labs/kipitfit/internal/usecase/routines"
@@ -103,9 +104,9 @@ func newAPIWith(t *testing.T, set func(*config.Config)) (*API, *media.Memory) {
 	wk := workouts.NewService(st, st, st, ogimage.Renderer{}, ex, rec, soc, inter)
 	rt, ms := routines.NewService(st, ex, wk), measurements.NewService(st)
 	a := New(Services{Accounts: acc, Users: users.NewService(st, false), Exercises: ex,
-		Exports: exports.NewService(st, importer.Writer{}, ex, rt, ms), Imports: imports.NewService(importer.Parser{}, st, st, ex, wk),
+		Exports: exports.NewService(st, importer.Writer{}, ex, rt, programs.NewService(st, rt), ms), Imports: imports.NewService(importer.Parser{}, st, st, ex, wk),
 		Records: rec, Library: library.NewService(st, st, exercisedb.Dataset{}, m, log), Measurements: ms, Push: ps,
-		Routines: rt, Social: soc, Interactions: inter, Workouts: wk}, cfg, log)
+		Programs: programs.NewService(st, rt), Routines: rt, Social: soc, Interactions: inter, Workouts: wk}, cfg, log)
 	stores.Store(a, st)
 	return a, m
 }

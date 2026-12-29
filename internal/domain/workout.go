@@ -16,12 +16,14 @@ type Workout struct {
 	ID     string `json:"id"`
 	UserID string `json:"-"`
 	// RoutineID is the routine it started from, "" for none.
-	RoutineID string    `json:"routineId,omitempty"`
-	Title     string    `json:"title"`
-	Notes     string    `json:"notes"`
-	StartedAt time.Time `json:"startedAt"`
-	EndedAt   time.Time `json:"endedAt"`
-	VolumeG   int       `json:"volumeG"`
+	RoutineID string `json:"routineId,omitempty"`
+	// Program is the day of a program it is, on the way in only; nil for none, or for no change.
+	Program   *ProgramRef `json:"program,omitempty"`
+	Title     string      `json:"title"`
+	Notes     string      `json:"notes"`
+	StartedAt time.Time   `json:"startedAt"`
+	EndedAt   time.Time   `json:"endedAt"`
+	VolumeG   int         `json:"volumeG"`
 	// Visibility is who sees it; "" follows the owner's.
 	Visibility social.Visibility `json:"visibility"`
 	// Owner is set when the viewer isn't the owner.
@@ -109,7 +111,7 @@ func (t *Tenths) Scan(src any) error {
 
 type WorkoutRepository interface {
 	// PutWorkout creates the workout or replaces it (exercises and sets too),
-	// in one transaction; ErrNotFound when the id is another user's.
+	// in one transaction, and writes it down as w.Program's day; ErrNotFound when the id is another user's.
 	PutWorkout(ctx context.Context, w Workout) (Workout, error)
 	// ListWorkouts returns up to limit of the user's workouts whose
 	// visibility (their own, else the owner's) is one of visible, with their

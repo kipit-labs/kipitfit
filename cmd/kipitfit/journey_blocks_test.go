@@ -21,7 +21,7 @@ import (
 var notOfOthers = []string{
 	"GET /api/auth/oidc/callback", "GET /api/auth/oidc/start", "GET /api/bests", "GET /api/exercises", "GET /api/exercises/{id}",
 	"GET /api/exercises/{id}/progress", "GET /api/export.csv", "GET /api/export.json", "GET /api/folders", "GET /api/health",
-	"GET /api/measurements", "GET /api/library", "GET /api/media/{key...}", "GET /api/previous", "GET /api/push", "GET /api/recent", "GET /api/routines", "GET /api/stats",
+	"GET /api/measurements", "GET /api/library", "GET /api/media/{key...}", "GET /api/previous", "GET /api/programs", "GET /api/push", "GET /api/recent", "GET /api/routines", "GET /api/stats",
 	"GET /api/workouts",
 	"GET /api/social/blocks",              // the people one blocked
 	"GET /api/social/people/{id}/picture", // shown as the name is: one that disappears would tell the block

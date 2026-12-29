@@ -38,6 +38,9 @@ func (s *Store) PutWorkout(ctx context.Context, w domain.Workout) (domain.Workou
 		if err := insertWorkoutExercises(ctx, tx, w); err != nil {
 			return err
 		}
+		if err := putSession(ctx, tx, w); err != nil {
+			return err
+		}
 		w, err = getWorkout(ctx, tx, w.UserID, w.ID)
 		return err
 	})

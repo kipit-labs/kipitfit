@@ -10,6 +10,7 @@ import (
 	"github.com/kipit-labs/kipitfit/internal/domain"
 	"github.com/kipit-labs/kipitfit/internal/usecase/exercises"
 	"github.com/kipit-labs/kipitfit/internal/usecase/measurements"
+	"github.com/kipit-labs/kipitfit/internal/usecase/programs"
 	"github.com/kipit-labs/kipitfit/internal/usecase/routines"
 )
 
@@ -18,13 +19,14 @@ type Service struct {
 	writer       domain.WorkoutFileWriter
 	exercises    *exercises.Service
 	routines     *routines.Service
+	programs     *programs.Service
 	measurements *measurements.Service
 }
 
 func NewService(history domain.WorkoutRepository, writer domain.WorkoutFileWriter, ex *exercises.Service,
-	rt *routines.Service, ms *measurements.Service,
+	rt *routines.Service, pr *programs.Service, ms *measurements.Service,
 ) *Service {
-	return &Service{history: history, writer: writer, exercises: ex, routines: rt, measurements: ms}
+	return &Service{history: history, writer: writer, exercises: ex, routines: rt, programs: pr, measurements: ms}
 }
 
 // workouts is all of me's workouts, oldest first, each exercise with its
@@ -82,6 +84,7 @@ type Data struct {
 	// Steps are those they set for suggested weights, in grams, by exercise id.
 	Steps        map[string]int       `json:"exerciseSteps"`
 	Routines     routines.Routines    `json:"routines"`
+	Programs     []domain.Program     `json:"programs"`
 	Workouts     []domain.Workout     `json:"workouts"`
 	Measurements []domain.Measurement `json:"measurements"`
 }
@@ -106,6 +109,9 @@ func (s *Service) JSON(ctx context.Context, me domain.User) (Data, error) {
 		return Data{}, err
 	}
 	if d.Routines, err = s.routines.ListRoutines(ctx, me); err != nil {
+		return Data{}, err
+	}
+	if d.Programs, err = s.programs.List(ctx, me); err != nil {
 		return Data{}, err
 	}
 	ms, err := s.measurements.List(ctx, me)
