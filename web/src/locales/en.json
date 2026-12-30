@@ -559,7 +559,10 @@
       "calf_r": "Right calf"
     },
     "change": "Change",
-    "valueColumn": "Value"
+    "valueColumn": "Value",
+    "since": "{{change}} since {{date}}",
+    "deleteTitle": "Delete {{value}}?",
+    "deleteConfirm": "Delete"
   },
   "tools": {
     "title": "Tools",

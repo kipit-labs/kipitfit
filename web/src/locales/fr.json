@@ -572,7 +572,10 @@
       "calf_r": "Mollet droit"
     },
     "change": "Écart",
-    "valueColumn": "Valeur"
+    "valueColumn": "Valeur",
+    "since": "{{change}} depuis le {{date}}",
+    "deleteTitle": "Supprimer {{value}} ?",
+    "deleteConfirm": "Supprimer"
   },
   "tools": {
     "title": "Outils",
