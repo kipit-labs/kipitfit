@@ -535,16 +535,15 @@
     "requestCount_one": "{{count}} demande",
     "requestCount_many": "{{count}} demandes",
     "requestCount_other": "{{count}} demandes",
-    "linkTitle": "Le lien de votre profil",
-    "linkDescription": "Envoyez-le à un ami : il l'ouvre, ou le colle sous Ajouter un ami.",
     "copied": "Lien copié",
     "addTitle": "Ajouter un ami",
-    "addDescription": "Collez le lien de profil ou l'identifiant qu'un ami vous a envoyé.",
-    "idLabel": "Lien de profil ou identifiant",
-    "notAnId": "Ce n'est pas un lien de profil ni un identifiant.",
+    "addDescription": "Envoyez-lui le lien de votre profil, ou collez le sien.",
+    "idLabel": "Le lien de son profil",
+    "notAnId": "Ce n'est pas un lien de profil.",
     "ownId": "C'est votre propre profil.",
-    "notFound": "Personne n'a cet identifiant.",
-    "noName": "Sans nom"
+    "notFound": "Personne n'a ce lien de profil.",
+    "noName": "Sans nom",
+    "share": "Partager mon lien"
   },
   "profile": {
     "workouts": "Séances",
