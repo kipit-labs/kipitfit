@@ -145,8 +145,10 @@ test("the program goes on with no signal", async ({ page, context, account: _ })
   await followed(page, 4);
   await page.goto("/workout");
   await expect.poll(() => page.evaluate(() => navigator.serviceWorker.controller !== null)).toBe(true);
-  const kept = () => page.evaluate(async () => (await (await caches.open("api")).keys()).map((r) => new URL(r.url).pathname));
-  await expect.poll(kept).toEqual(expect.arrayContaining(["/api/programs", "/api/routines"]));
+  // The answers with the program and its routines: those from before it was made are kept already.
+  const kept = (path: string) => page.evaluate(async (p) => (await (await caches.open("api")).match(p))?.text(), path);
+  await expect.poll(() => kept("/api/programs")).toContain('"Base"');
+  await expect.poll(() => kept("/api/routines")).toContain('"Day B"');
 
   await context.setOffline(true);
   await page.reload();
