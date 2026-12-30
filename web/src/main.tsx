@@ -34,6 +34,7 @@ import { Programs } from "./features/programs/Programs";
 import { RoutineEditor } from "./features/routines/RoutineEditor";
 import { Routines, Workout } from "./features/workout/Workout";
 import type { PageHandle } from "./features/layout/Layout";
+import { Theme } from "./features/layout/Theme";
 
 // From md, pages grow to max-w-6xl unless they say otherwise: forms and settings narrower, feeds and lists too. From
 // lg some put a second column beside them, a rail or a side panel, and grow with it.
@@ -125,6 +126,7 @@ createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
       <QueryClientProvider client={queryClient}>
+        <Theme />
         <TooltipProvider>
           <RouterProvider router={router} />
           {/* Top on phones too: the bottom holds the tabs and, during a workout, the rest timer. */}

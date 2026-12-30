@@ -35,7 +35,8 @@ Design doc: `docs/design.md` — read before architectural changes. Roadmap in "
 - Web pages and the logic only they use live in `web/src/features/<area>/` (the live workout's reducer and store in
   `features/live`); `web/src/lib` holds what several features share (API client, units, records, i18n helpers).
 - Mobile-first PWA (phone at the gym, 390×844 first), no native wrapper. Theme via kipitidy's `theme.css`; the only
-  override is the teal `--primary` (kipitfit's kipit-labs colour) in `web/src/index.css`.
+  override is the teal `--primary` (kipitfit's kipit-labs colour) in `web/src/index.css`. Connected, kipitid's theme may
+  replace it (`features/layout/Theme.tsx`): a colour comes from a token, never written in a component.
 - Account pages (sign-in, sign-up, account, sessions, passkeys, second factors, members, invites, audit log) come from
   `@kipit-labs/accounts`; kipitfit adds its own settings around them. Don't rebuild one in `web/src`: change the
   package in the kipitid repo.
