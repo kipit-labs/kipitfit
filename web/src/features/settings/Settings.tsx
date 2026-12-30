@@ -1,22 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
-import { FileUp, LogOut, ShieldCheck } from "lucide-react";
+import { FileUp, Lock, LogOut, ShieldCheck } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
-import {
-  Agents,
-  AtProvider,
-  DeleteAccount,
-  EmailSection,
-  PasswordSection,
-  ProfileSection,
-  SecondFactors,
-  Sessions,
-  Setting,
-  useAtProvider,
-  useErrorToast,
-  useSignOut,
-  useUpdateMe,
-} from "@kipit-labs/accounts";
+import { ProfileSection, Setting, useErrorToast, useSignOut, useUpdateMe } from "@kipit-labs/accounts";
 import { Button } from "@kipit-labs/kipitidy/button";
 import { InstallCard } from "@kipit-labs/kipitidy/install-card";
 import { LinkCard } from "@kipit-labs/kipitidy/link-card";
@@ -31,7 +17,7 @@ import { authQuery, useMe } from "@/lib/auth";
 import { PlatesSetting } from "@/features/plates/PlatesSetting";
 import { Notifications, Toggle } from "@/features/settings/Notifications";
 
-const sections = ["profile", "training", "notifications", "security", "data", "danger"] as const;
+const sections = ["profile", "training", "notifications", "account", "data"] as const;
 
 /** The account's settings, in sections: listed on the side from md, one after the other on phones. */
 export function Settings() {
@@ -39,8 +25,6 @@ export function Settings() {
   const me = useMe();
   const logout = useSignOut(useErrorToast()());
   const auth = useQuery(authQuery).data;
-  // The ways to sign in of the accounts signing in at the provider are there.
-  const atProvider = useAtProvider();
   return (
     <>
       <PageHeader title={t("nav.settings")} className="mb-6" />
@@ -81,12 +65,10 @@ export function Settings() {
           <Group id="notifications">
             <Notifications me={me} />
           </Group>
-          <Group id="security">
-            {!auth?.localOff && !atProvider && <EmailSection />}
-            {!auth?.passwordsOff && !auth?.localOff && !atProvider && <PasswordSection />}
-            {atProvider ? <AtProvider /> : <SecondFactors />}
-            <Sessions />
-            <Agents />
+          <Group id="account">
+            <LinkCard asChild icon={Lock} heading={t("settings.security")} description={t("settings.securityDescription")}>
+              <Link to="/settings/security" />
+            </LinkCard>
             <Button variant="outline" className="w-full" loading={logout.isPending} onClick={() => logout.mutate()}>
               <LogOut data-icon="inline-start" />
               {t("me.signOut")}
@@ -103,9 +85,6 @@ export function Settings() {
               </LinkCard>
             )}
             <About />
-          </Group>
-          <Group id="danger">
-            <DeleteAccount />
           </Group>
         </div>
       </div>
@@ -176,17 +155,19 @@ function WhoSees() {
   );
 }
 
-/** The credit the exercise pack's licence asks for; nothing for the built-in library. */
+/** Which release runs, and the credit the exercise pack's licence asks for. */
 function About() {
   const { t } = useTranslation();
   const lib = useQuery({ queryKey: ["library"], queryFn: api.library, staleTime: Infinity });
   const pack = lib.data?.pack;
-  if (!pack?.credit) return null;
   return (
     <Section title={t("me.about")}>
-      <a href={pack.creditUrl} target="_blank" rel="noopener" className="text-sm underline underline-offset-4">
-        {pack.credit}
-      </a>
+      <p className="text-sm text-muted-foreground">v{__APP_VERSION__}</p>
+      {pack?.credit && (
+        <a href={pack.creditUrl} target="_blank" rel="noopener" className="text-sm underline underline-offset-4">
+          {pack.credit}
+        </a>
+      )}
     </Section>
   );
 }

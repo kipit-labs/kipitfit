@@ -1,10 +1,10 @@
 import type { Page } from "@playwright/test";
 
-import { addExercise, expect, mainNav, openMore, test } from "./fixtures";
+import { addExercise, expect, mainNav, tab, test } from "./fixtures";
 
 // Nothing pushes a page wider than the screen: no sideways scrolling.
 test("pages fit the screen", async ({ page, account: _ }) => {
-  for (const path of ["/workout", "/routines", "/routines/new", "/exercises", "/history", "/progress", "/measurements", "/feed", "/friends", "/settings"]) {
+  for (const path of ["/workout", "/routines", "/routines/new", "/exercises", "/history", "/progress", "/measurements", "/feed", "/friends", "/settings", "/settings/security"]) {
     await page.goto(path);
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     const [scroll, inner] = await page.evaluate(() => [document.documentElement.scrollWidth, innerWidth]);
@@ -32,8 +32,7 @@ test("toasts leave the tab bar uncovered", async ({ page, account: _, phone }) =
   await expect(toast).toBeVisible();
   const t = (await toast.boundingBox())!;
   if (!phone) {
-    // No tab bar: the nav is the sidebar, without a More tab.
-    await expect(mainNav(page).getByRole("button", { name: "More" })).toHaveCount(0);
+    // No tab bar: the nav is the sidebar.
     expect(t.y + t.height, `toast ${JSON.stringify(t)} in the top half`).toBeLessThan(page.viewportSize()!.height / 2);
     return;
   }
@@ -67,11 +66,21 @@ test("the running workout sits over the tabs on phones, in the sidebar from lg",
   await expect(resume).toHaveCount(0);
 });
 
-// The sidebar, on phones the More panel, says which release runs and who is signed in, whose menu signs out.
-test("the sidebar shows the version and the user's menu", async ({ page, account, phone }) => {
+// The sidebar says which release runs and who is signed in, whose menu signs out; phones have both on Settings.
+test("the version and signing out are in the sidebar, on phones in Settings", async ({ page, account, phone }) => {
   await page.goto("/workout");
-  if (phone) await openMore(page);
-  await expect(page.getByText(/^v\d+\.\d+\.\d+$/)).toBeVisible();
+  const version = page.getByText(/^v\d+\.\d+\.\d+$/);
+  if (phone) {
+    // Five tabs and nothing behind a menu.
+    await expect(mainNav(page).getByRole("link")).toHaveText(["Workout", "History", "Stats", "Feed", "Settings"]);
+    await expect(mainNav(page).getByRole("button")).toHaveCount(0);
+    await tab(page, "Settings").click();
+    await expect(version).toBeVisible();
+    await page.getByRole("button", { name: "Sign out", exact: true }).click();
+    await expect(page.getByRole("button", { name: "Sign in", exact: true })).toBeVisible();
+    return;
+  }
+  await expect(version).toBeVisible();
   const user = page.getByRole("button", { name: /, account menu$/ });
   await expect(user).toContainText(account.email);
   await user.click();

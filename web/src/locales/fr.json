@@ -27,7 +27,6 @@
     "account": "Compte",
     "settings": "Réglages",
     "admin": "Admin",
-    "more": "Plus",
     "main": "Principal",
     "skip": "Aller au contenu"
   },
@@ -37,8 +36,9 @@
     "notifications": "Notifications",
     "security": "Sécurité",
     "data": "Données",
-    "danger": "Zone sensible",
-    "training": "Entraînement"
+    "training": "Entraînement",
+    "securityDescription": "Votre connexion, vos appareils et agents, la suppression du compte.",
+    "account": "Compte"
   },
   "admin": {
     "description": "Qui peut rejoindre, et qui gère ce kipitfit.",
@@ -61,7 +61,6 @@
   "workout": {
     "library": "Bibliothèque d'exercices",
     "startEmpty": "Démarrer une séance vide",
-    "history": "Historique",
     "resume": "Reprendre la séance",
     "libraryDescription": "Parcourez les exercices et créez les vôtres."
   },

@@ -133,27 +133,34 @@ const phoneSize = (page: Page) => page.viewportSize()!.width < 768;
 export const mainNav = (page: Page, navLabel = "Main") => page.getByRole("navigation", { name: navLabel, exact: true });
 
 /** A tab: on phones the bottom tab bar's, from md the sidebar's entry of that name. */
-export function tab(page: Page, name: "Feed" | "Workout" | "Stats" | "Settings") {
+export function tab(page: Page, name: "Feed" | "Workout" | "History" | "Stats" | "Settings") {
   return mainNav(page).getByRole("link", { name, exact: true });
 }
 
-/** Opens the phone's More sheet, the sidebar's entries the tab bar has no room for. */
-export async function openMore(page: Page, moreLabel = "More", navLabel = "Main") {
-  await mainNav(page, navLabel).getByRole("button", { name: moreLabel }).click();
-  const sheet = page.getByRole("dialog", { name: moreLabel });
-  await expect(sheet).toBeVisible();
-  return sheet;
+/** Where phones reach the pages that are no tab: the tab, then the link on its page. */
+const phoneWays: Record<string, [tab: string, link: string]> = {
+  Exercises: ["Workout", "Exercise library"],
+  Programs: ["Workout", "Programs"],
+  Body: ["Stats", "Body"],
+  Friends: ["Feed", "Friends"],
+  Admin: ["Settings", "Admin"],
+  Exercices: ["Séance", "Bibliothèque d'exercices"],
+  Amis: ["Fil", "Amis"],
+};
+
+/** Goes to any entry of the app's nav: from md in the sidebar, on phones in the tab bar or from a tab's page. */
+export async function navTo(page: Page, name: string, navLabel = "Main") {
+  const way = phoneSize(page) ? phoneWays[name] : undefined;
+  await mainNav(page, navLabel).getByRole("link", { name: way?.[0] ?? name, exact: true }).click();
+  // A card's link reads its description too, the friends' its waiting requests.
+  if (way) await page.getByRole("main").getByRole("link", { name: new RegExp(`^${way[1]}`) }).click();
 }
 
-/** Goes to any entry of the app's nav: from md in the sidebar, on phones under the tab bar's More. */
-export async function navTo(page: Page, name: string, moreLabel = "More", navLabel = "Main") {
-  if (phoneSize(page)) {
-    const sheet = await openMore(page, moreLabel, navLabel);
-    await sheet.getByRole("navigation", { name: navLabel, exact: true }).getByRole("link", { name, exact: true }).click();
-    await expect(sheet).toBeHidden();
-  } else {
-    await mainNav(page, navLabel).getByRole("link", { name, exact: true }).click();
-  }
+/** Goes to Settings › Security. */
+export async function openSecurity(page: Page) {
+  await tab(page, "Settings").click();
+  await page.getByRole("main").getByRole("link", { name: /^Security/ }).click();
+  await expect(page.getByRole("heading", { name: "Security", level: 1 })).toBeVisible();
 }
 
 /** Adds one exercise through the picker, the routine editor's or the live workout's. */

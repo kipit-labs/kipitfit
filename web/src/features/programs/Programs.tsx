@@ -29,7 +29,17 @@ export function Programs() {
   );
   return (
     <>
-      <PageHeader title={t("programs.title")} actions={add} className="mb-6 flex-row items-end justify-between" />
+      <PageHeader
+        title={t("programs.title")}
+        // From md the sidebar has the way back.
+        back={
+          <Link to="/workout" className="md:hidden">
+            {t("nav.workout")}
+          </Link>
+        }
+        actions={add}
+        className="mb-6 flex-row items-end justify-between"
+      />
       {list.isPending ? (
         <Loading className="py-12" />
       ) : list.isError ? (

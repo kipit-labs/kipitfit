@@ -20,6 +20,7 @@ import { Exercises } from "./features/exercises/Exercises";
 import { History } from "./features/history/History";
 import { WorkoutDetail } from "./features/history/WorkoutDetail";
 import { AdminAudit, AdminInvites, AdminLayout, AdminMembers } from "./features/admin/Admin";
+import { Security } from "./features/settings/Security";
 import { Settings } from "./features/settings/Settings";
 import { Friends } from "./features/friends/Friends";
 import { Profile } from "./features/friends/Profile";
@@ -95,6 +96,7 @@ const router = createBrowserRouter([
       { path: "progress", element: <Progress />, handle: wide },
       { path: "measurements", element: <Measurements />, handle: wide },
       { path: "settings", element: <Settings />, handle: { width: "max-w-4xl" } },
+      { path: "settings/security", element: <Security />, handle: form },
       {
         path: "admin",
         element: <AdminLayout />,

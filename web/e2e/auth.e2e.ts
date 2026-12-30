@@ -1,4 +1,4 @@
-import { expect, inviteLink, navTo, openMore, PASSWORD, tab, test } from "./fixtures";
+import { expect, inviteLink, navTo, openSecurity, PASSWORD, tab, test } from "./fixtures";
 import { linkIn, mailTo } from "./mail";
 import { withAuthenticator } from "./passkey";
 import { totp } from "./totp";
@@ -105,13 +105,11 @@ test("the profile keeps its weight unit", async ({ page, account: _ }) => {
 });
 
 // The admin makes a member admin on the Admin page; the member then needs a second factor to open it.
-test("an admin makes a member admin", async ({ page, account, admin, phone }) => {
+test("an admin makes a member admin", async ({ page, account, admin }) => {
   await tab(page, "Settings").click();
   await expect(page.getByRole("heading", { name: "Settings", level: 1 })).toBeVisible();
-  // No Admin for a member: not in the nav (on phones, under More), not on Settings.
-  if (phone) await openMore(page);
+  // No Admin for a member: not in the nav, not on Settings.
   await expect(page.getByRole("link", { name: /^Admin/ })).toHaveCount(0);
-  if (phone) await page.keyboard.press("Escape");
   // The address leads a member back to Settings.
   await page.goto("/admin");
   await expect(page.getByRole("heading", { name: "Settings", level: 1 })).toBeVisible();
@@ -194,7 +192,7 @@ test("an admin signs a member out everywhere and deletes the account", async ({ 
 });
 
 test("a member deletes their account", async ({ page, account: _ }) => {
-  await tab(page, "Settings").click();
+  await openSecurity(page);
   await page.getByRole("button", { name: "Delete my account" }).click();
   const dialog = page.getByRole("dialog", { name: "Delete your account?" });
   // What goes is kipitfit's, with a nudge to export first.
@@ -218,7 +216,7 @@ test("a member signs out a device they no longer use", async ({ page, account, g
   };
   await signIn();
 
-  await tab(page, "Settings").click();
+  await openSecurity(page);
   const devices = page.getByRole("list", { name: "Where you're signed in" });
   await expect(devices.getByRole("listitem")).toHaveCount(2);
   await expect(devices.getByRole("listitem").filter({ hasText: "This device" })).toHaveCount(1);
@@ -242,7 +240,7 @@ test("a member signs out a device they no longer use", async ({ page, account, g
 test("a member adds a passkey and signs in with it alone", async ({ page, context, baseURL, account }) => {
   await withAuthenticator(context, new URL(baseURL!).origin);
   await page.reload();
-  await tab(page, "Settings").click();
+  await openSecurity(page);
   await expect(page.getByText(/^No passkeys yet\./)).toBeVisible();
   await page.getByRole("button", { name: "Add a passkey" }).click();
   const dialog = page.getByRole("dialog", { name: "Add a passkey" });
@@ -256,10 +254,12 @@ test("a member adds a passkey and signs in with it alone", async ({ page, contex
   await expect(passkeys).toContainText("never used");
 
   // Signed out, she needs no email: the browser offers the passkey.
+  await tab(page, "Settings").click();
   await page.getByRole("button", { name: "Sign out", exact: true }).click();
   await page.getByRole("button", { name: "Sign in with a passkey" }).click();
   await expect(page.getByRole("heading", { name: "Settings" })).toBeVisible();
   await expect(page.getByLabel("Name", { exact: true })).toHaveValue(account.name);
+  await openSecurity(page);
   await expect(passkeys).not.toContainText("never used");
 
   await passkeys.getByRole("button", { name: "Remove Ana's phone" }).click();
@@ -306,7 +306,7 @@ test("a reset link from before still works", async ({ page, account }) => {
 
 // The link is opened signed out: only the account that asked can use it, so it asks to sign in first.
 test("a member changes their email from the link sent to the new one", async ({ page, account }) => {
-  await tab(page, "Settings").click();
+  await openSecurity(page);
   await page.getByRole("button", { name: "Change email" }).click();
   const dialog = page.getByRole("dialog", { name: "Change email" });
   const email = `e2e-${crypto.randomUUID()}@e2e.test`;
@@ -317,6 +317,7 @@ test("a member changes their email from the link sent to the new one", async ({ 
   await expect(page.getByRole("status").filter({ hasText: email })).toBeVisible();
 
   const link = linkIn(await mailTo(email));
+  await tab(page, "Settings").click();
   await page.getByRole("button", { name: "Sign out", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Sign in", exact: true })).toBeVisible();
   await page.goto(link.pathname + link.search + link.hash);

@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 
-import { addExercise, expect, navTo, tab, test } from "./fixtures";
+import { addExercise, expect, navTo, openSecurity, tab, test } from "./fixtures";
 
 const heading = (page: Page, name: string) => page.getByRole("main").getByRole("heading", { level: 1, name, exact: true });
 
@@ -11,13 +11,15 @@ async function opened(page: Page, name: string, title = name) {
 }
 
 // A link swaps the page without a load: screen readers and the keyboard start at its heading, the tab says which it is.
-test("a link moves the focus to the page's heading and names the tab", async ({ page, account: _ }) => {
+test("a link moves the focus to the page's heading and names the tab", async ({ page, account: _, phone }) => {
   await tab(page, "Settings").click();
   await opened(page, "Settings");
-  await navTo(page, "Friends"); // on phones from the More sheet, which closes first
+  await navTo(page, "Friends"); // on phones from the feed
   await opened(page, "Friends");
   await page.goBack();
-  await opened(page, "Settings");
+  await opened(page, phone ? "Feed" : "Settings");
+  await openSecurity(page);
+  await opened(page, "Security");
 
   // An exercise names its own tab.
   await navTo(page, "Exercises");
@@ -29,7 +31,7 @@ test("a link moves the focus to the page's heading and names the tab", async ({ 
   await tab(page, "Settings").click();
   await page.getByRole("radio", { name: "Français" }).click();
   await expect(page).toHaveTitle("Réglages · kipitfit");
-  await navTo(page, "Amis", "Plus", "Principal");
+  await navTo(page, "Amis", "Principal");
   await opened(page, "Amis");
 });
 
