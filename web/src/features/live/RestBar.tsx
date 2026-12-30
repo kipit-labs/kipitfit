@@ -57,26 +57,22 @@ function RestButtons({ className }: { className?: string }) {
   const { t } = useTranslation();
   return (
     <div className={className}>
-      <Button size="sm" variant="outline" onClick={() => dispatch({ type: "restAdjust", by: -15, now: Date.now() })}>
+      <Button variant="outline" onClick={() => dispatch({ type: "restAdjust", by: -15, now: Date.now() })}>
         {t("live.minus15")}
       </Button>
-      <Button size="sm" variant="outline" onClick={() => dispatch({ type: "restAdjust", by: 15, now: Date.now() })}>
+      <Button variant="outline" onClick={() => dispatch({ type: "restAdjust", by: 15, now: Date.now() })}>
         {t("live.plus15")}
       </Button>
-      <Button size="sm" onClick={() => dispatch({ type: "restEnd" })}>
+      <Button variant="secondary" onClick={() => dispatch({ type: "restEnd" })}>
         {t("live.skip")}
       </Button>
     </div>
   );
 }
 
-function RestLeft({ rest, left }: { rest: Rest; left: number }) {
-  const { t } = useTranslation();
-  return (
-    <p className="text-sm font-medium tabular-nums">
-      {t("live.rest")} {formatDuration(left)} <span className="text-muted-foreground">/ {formatDuration(rest.totalS)}</span>
-    </p>
-  );
+/** The time left, big enough to read from the bench. */
+function RestLeft({ left }: { left: number }) {
+  return <span className="block text-2xl leading-tight font-semibold tabular-nums">{formatDuration(left)}</span>;
 }
 
 function RestProgress({ rest, left, className }: { rest: Rest; left: number; className?: string }) {
@@ -102,6 +98,21 @@ export function LiveBar({ live, resume }: { live: Live; resume: boolean }) {
   );
 }
 
+/** Off the workout's screen, the whole left of the bar leads back to it. */
+function RestResume({ live, left }: { live: Live; left: number }) {
+  const { t } = useTranslation();
+  const title = useTitle(live);
+  return (
+    <Link to="/live" className="-mx-1 min-w-0 flex-1 rounded-md px-1 outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
+      <span className="flex items-center gap-0.5 text-xs font-medium text-primary">
+        <span className="truncate">{title}</span>
+        <ChevronRight className="size-3.5 shrink-0" aria-hidden />
+      </span>{" "}
+      <RestLeft left={left} /> <span className="sr-only">{t("live.resume")}</span>
+    </Link>
+  );
+}
+
 function RestBar({ rest, live }: { rest: Rest; live?: Live }) {
   const { t } = useTranslation();
   const left = useLeft(rest);
@@ -110,15 +121,14 @@ function RestBar({ rest, live }: { rest: Rest; live?: Live }) {
     <div role="timer" aria-label={t("live.rest")} className="relative border-t bg-background/95 px-4 py-2 backdrop-blur">
       <RestProgress rest={rest} left={left} className="absolute inset-x-0 top-0 h-1 bg-muted" />
       <div className="flex items-center gap-2">
-        <div className="min-w-0 flex-1">
-          {live && (
-            <ResumeLink
-              live={live}
-              className="-mx-1 flex items-center gap-1.5 rounded-md px-1 text-xs text-primary outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
-            />
-          )}
-          <RestLeft rest={rest} left={left} />
-        </div>
+        {live ? (
+          <RestResume live={live} left={left} />
+        ) : (
+          <div className="min-w-0 flex-1">
+            <span className="block text-xs text-muted-foreground">{t("live.rest")}</span>
+            <RestLeft left={left} />
+          </div>
+        )}
         <RestButtons className="flex gap-2" />
       </div>
     </div>
@@ -153,7 +163,7 @@ export function RestPanel({ rest }: { rest: Rest }) {
   if (left <= 0) return null;
   return (
     <div role="timer" aria-label={t("live.rest")} className="space-y-2">
-      <RestLeft rest={rest} left={left} />
+      <RestLeft left={left} />
       <RestProgress rest={rest} left={left} className="h-1.5 overflow-hidden rounded-full bg-muted" />
       <RestButtons className="grid grid-cols-3 gap-1.5" />
     </div>

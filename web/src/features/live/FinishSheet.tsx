@@ -65,6 +65,7 @@ function Form({ live, title: initial, unit }: { live: Live; title: string; unit:
   const [visibility, setVisibility] = useState<Visibility>(live.edit?.visibility || profile);
   const [update, setUpdate] = useState<RoutineUpdate>("keep");
   const sets = doneSets(live);
+  const unticked = live.exercises.reduce((n, e) => n + e.sets.length, 0) - sets;
   const records = live.exercises.flatMap((e, i) => recordsOf(live, i, bodyweightG).map((r) => ({ key: `${e.key}-${r.kind}`, name: exerciseName(e.exercise), r })));
   const save = () => {
     const body = updatedRoutine(live, update);
@@ -125,9 +126,9 @@ function Form({ live, title: initial, unit }: { live: Live; title: string; unit:
           {t("errors.workout_empty")}
         </p>
       ) : (
-        <p className="text-sm text-muted-foreground">{t("live.untickedLeftOut")}</p>
+        unticked > 0 && <p className="text-sm text-muted-foreground">{t("live.unticked", { count: unticked })}</p>
       )}
-      <ResponsiveSheetFooter className="px-0">
+      <ResponsiveSheetFooter className="sticky bottom-0 -mx-4">
         <Button type="submit" size="lg" disabled={sets === 0}>
           {t(live.edit ? "live.saveEdit" : "live.save")}
         </Button>

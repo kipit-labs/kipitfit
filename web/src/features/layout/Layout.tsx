@@ -1,6 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
 import {
-  Calculator,
   CalendarRange,
   ChartLine,
   ClipboardList,
@@ -54,7 +53,6 @@ const groups = [
       { href: "/programs", icon: CalendarRange, label: "nav.programs", paths: ["/programs"], tab: false },
       { href: "/history", icon: History, label: "nav.history", paths: ["/history", "/workouts"], tab: false },
       { href: "/exercises", icon: Library, label: "nav.exercises", paths: ["/exercises"], tab: false },
-      { href: "/tools", icon: Calculator, label: "nav.tools", paths: ["/tools"], tab: false },
     ],
   },
   {

@@ -20,7 +20,6 @@
     "programs": "Programs",
     "history": "History",
     "exercises": "Exercises",
-    "tools": "Tools",
     "stats": "Stats",
     "body": "Body",
     "social": "Social",
@@ -38,7 +37,8 @@
     "notifications": "Notifications",
     "security": "Security",
     "data": "Data",
-    "danger": "Danger"
+    "danger": "Danger",
+    "training": "Training"
   },
   "admin": {
     "description": "Who may join, and who runs this kipitfit.",
@@ -250,7 +250,9 @@
     "emptyFolder": "No routines in this folder.",
     "reorderFailed": "Couldn't save the new order",
     "start": "Start routine",
-    "lastDone": "Last done {{when}}"
+    "lastDone": "Last done {{when}}",
+    "addNote": "Add a note",
+    "restOf": "Rest, {{name}}"
   },
   "sets": {
     "set": "Set",
@@ -306,7 +308,6 @@
     "update_keep": "The routine stays as it is.",
     "update_weights": "Today's working weights go into the routine's sets.",
     "update_sets": "The routine takes today's exercises and sets.",
-    "untickedLeftOut": "Sets you didn't tick are left out.",
     "save": "Save workout",
     "saved": "Workout saved",
     "rest": "Rest",
@@ -330,7 +331,12 @@
     "discardEditTitle": "Cancel editing?",
     "discardEditDescription": "Your changes won't be saved.",
     "summary": "This workout",
-    "jumpTo": "Exercises"
+    "jumpTo": "Exercises",
+    "unticked_one": "{{count}} set you didn't tick is left out.",
+    "unticked_other": "{{count}} sets you didn't tick are left out.",
+    "removeTitle": "Remove {{name}}?",
+    "removeDescription": "The sets you ticked go with it.",
+    "removeConfirm": "Remove"
   },
   "suggest": {
     "title": "Suggested weights",
@@ -478,7 +484,11 @@
     "weight": "Weight ({{unit}})",
     "date": "Date",
     "noHistory": "Not done yet",
-    "noHistoryDescription": "Records and history show up after a workout with this exercise."
+    "noHistoryDescription": "Records and history show up after a workout with this exercise.",
+    "repMaxes": "What you could lift",
+    "repMaxesDescription": "Estimated from your best one-rep max.",
+    "repsCount_one": "{{count}} rep",
+    "repsCount_other": "{{count}} reps"
   },
   "history": {
     "title": "History",
@@ -567,25 +577,22 @@
     "deleteTitle": "Delete {{value}}?",
     "deleteConfirm": "Delete"
   },
-  "tools": {
-    "title": "Tools",
-    "description": "Plate calculator, warm-up sets and one-rep max.",
-    "plates": "Plate calculator",
-    "target": "Target",
-    "bar": "Bar: {{bar}}, then on each side:",
+  "plates": {
+    "title": "Plates",
+    "open": "Plates for {{name}}",
+    "target": "Weight ({{unit}})",
+    "lighter": "{{weight}} lighter",
+    "heavier": "{{weight}} heavier",
     "perSide": "Plates on each side",
+    "eachSide": "{{plates}} a side",
+    "side": "{{total}}: {{side}} each side of the {{bar}} bar",
+    "barOnly": "Just the bar ({{bar}})",
     "left": "{{left}} can't be loaded with your plates.",
-    "underBar": "Lighter than the bar ({{bar}}).",
+    "short": "{{left}} short with your plates",
+    "underBar": "Lighter than the bar ({{bar}})",
     "warmup": "Warm-up sets",
-    "oneRepMax": "One-rep max",
-    "weight": "Weight",
-    "reps": "Reps",
-    "e1rm": "Estimated 1RM:",
-    "repMaxes": "Weight for each rep count",
-    "repsCount_one": "{{count}} rep",
-    "repsCount_other": "{{count}} reps",
-    "myPlates": "Your bar and plates",
-    "myPlatesDescription": "The calculator only loads plates you have.",
+    "mine": "Your bar and plates",
+    "mineDescription": "The plate calculator only loads what you have.",
     "barWeight": "Bar",
     "sizes": "Plate sizes you have"
   },

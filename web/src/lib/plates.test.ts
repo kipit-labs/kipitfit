@@ -32,10 +32,9 @@ describe("plates", () => {
     expect(ramp(20000, kg)).toEqual([]);
   });
   it("estimates what you lift for 1 to 10 reps", () => {
-    const t = repMaxes(100000, 5);
-    expect(t?.[0]).toEqual({ reps: 1, weightG: 116667 });
-    expect(t?.[4]).toEqual({ reps: 5, weightG: 100000 });
+    const t = repMaxes(116667);
+    expect(t[0]).toEqual({ reps: 1, weightG: 116667 });
+    expect(t[4]).toEqual({ reps: 5, weightG: 100000 });
     expect(t).toHaveLength(10);
-    expect(repMaxes(100000, 15)).toBeUndefined();
   });
 });

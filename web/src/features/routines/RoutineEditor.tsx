@@ -12,16 +12,17 @@ import { EmptyState } from "@kipit-labs/kipitidy/empty-state";
 import { FloatingInput } from "@kipit-labs/kipitidy/floating-input";
 import { FloatingSelect } from "@kipit-labs/kipitidy/floating-select";
 import { FloatingTextarea } from "@kipit-labs/kipitidy/floating-textarea";
-import { Input } from "@kipit-labs/kipitidy/input";
 import { Loading } from "@kipit-labs/kipitidy/loading";
 
 import { api, type ExerciseSummary, type Folder, type Routine, type RoutineExercise, type RoutineSet } from "@/lib/api";
 import { useMe } from "@/lib/auth";
 import { errorMessage } from "@/lib/errors";
-import { defaultRestS, leaveSuperset, move, relabel, routinesQuery, supersetWithNext } from "@/lib/routines";
+import { leaveSuperset, move, relabel, routinesQuery, supersetWithNext } from "@/lib/routines";
 import { fieldsOf, setLabels, weightSign } from "@/lib/sets";
 import { formatDuration, formatKm, formatReps, formatWeight, parseDuration, parseKm, parseReps, parseWeight } from "@/lib/units";
 
+import { useExerciseNotes } from "./ExerciseNotes";
+import { RestSelect } from "./RestSelect";
 import { CellInput } from "@/features/live/CellInput";
 import { ExercisePicker } from "@/features/exercises/ExercisePicker";
 import { SetTypeMenu } from "@/features/live/SetType";
@@ -33,7 +34,6 @@ type Draft = { name: string; notes: string; folderId?: string; exercises: Item[]
 let nextKey = 0;
 const item = (e: RoutineExercise & { exercise: ExerciseSummary }): Item => ({ ...e, key: nextKey++ });
 
-const restChoices = [0, 30, 45, 60, 75, 90, 120, 150, 180, 240, 300];
 const noFolder = "none";
 
 /** Creates a routine (/routines/new, ?folder= to file it) or edits one (/routines/:id). */
@@ -215,12 +215,13 @@ function ExerciseCard({
   const { t } = useTranslation();
   const unit = useMe().unit;
   const f = fieldsOf(e.exercise.kind);
+  const notes = useExerciseNotes(e.notes, (text) => onChange({ notes: text }));
   const labels = setLabels(
     e.sets.map((s) => s.type),
     { normal: "", warmup: t("sets.letters.warmup"), drop: t("sets.letters.drop"), failure: t("sets.letters.failure") },
   );
   const setSet = (i: number, patch: Partial<RoutineSet>) => onChange({ sets: e.sets.map((s, j) => (j === i ? { ...s, ...patch } : s)) });
-  const cols = cn("grid items-center gap-2", f.weight || f.distance ? "grid-cols-[2.25rem_1fr_1fr_2rem]" : "grid-cols-[2.25rem_1fr_2rem]");
+  const cols = cn("grid items-center gap-2", f.weight || f.distance ? "grid-cols-[2.5rem_1fr_1fr_2rem]" : "grid-cols-[2.5rem_1fr_2rem]");
   return (
     <li
       className={cn(
@@ -238,6 +239,7 @@ function ExerciseCard({
             {exerciseName(e.exercise)}
             {e.exercise.archived && <span className="ml-2 text-xs font-normal text-muted-foreground">{t("exercises.archived")}</span>}
           </p>
+          <RestSelect name={exerciseName(e.exercise)} restS={e.restS} onChange={(restS) => onChange({ restS })} />
         </div>
         <DropdownMenu modal={false}>
           <DropdownMenuTrigger asChild>
@@ -245,7 +247,8 @@ function ExerciseCard({
               <MoreVertical />
             </Button>
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
+          <DropdownMenuContent align="end" {...notes.menu}>
+              {notes.item}
             <DropdownMenuItem disabled={first} onSelect={() => onMove(-1)}>
               <ArrowUp />
               {t("routines.moveUp")}
@@ -266,24 +269,7 @@ function ExerciseCard({
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
-      <Input
-        className="mt-2 h-8 text-sm"
-        placeholder={t("routines.exerciseNotes")}
-        aria-label={t("routines.exerciseNotes")}
-        maxLength={1000}
-        value={e.notes}
-        onChange={(ev) => onChange({ notes: ev.target.value })}
-      />
-      <FloatingSelect
-        className="mt-2"
-        label={t("routines.rest")}
-        value={e.restS == null ? "default" : String(e.restS)}
-        onValueChange={(v) => onChange({ restS: v === "default" ? null : Number(v) })}
-        options={[
-          { value: "default", label: t("routines.restDefault", { time: formatDuration(defaultRestS) }) },
-          ...restChoices.map((s) => ({ value: String(s), label: s === 0 ? t("routines.restOff") : formatDuration(s) })),
-        ]}
-      />
+      {notes.field}
       <div className="mt-3 space-y-1.5" role="table" aria-label={t("routines.targetSets")}>
         <div role="row" className={cn(cols, "text-center text-xs font-medium text-muted-foreground uppercase")}>
           <span role="columnheader">{t("sets.set")}</span>

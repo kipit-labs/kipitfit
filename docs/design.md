@@ -53,9 +53,9 @@ read-only with a link to its account page), Notifications, Security, Data and Da
   (set type, previous, kg, reps, ✓) where "previous" is last time's set of the same type and rank (working set 2 ← last working set 2, never a warm-up; an exercise done twice, its second card ← its second time). Ticking a set starts the rest
   timer (−15 s / +15 s / skip) and checks for a record on the spot (e.g. "PR · e1RM 111.0 kg"). Supersets are grouped
   with one rest after both.
-- **Plate calculator** — opens from any barbell weight cell: plates per side for the target and the bar, what's left
-  over, a warm-up ramp from the working weight (20×10 · 60×5 · 90×3 · 115×2 · 130×1). Uses the plates you said you own
-  (Settings).
+- **Plate calculator** — a barbell exercise of the live workout shows the bar drawn with the plates for its next set; a
+  tap opens it large: the weight up or down by the smallest plates, what can't be loaded, and the warm-up ramp
+  (20×10 · 60×5 · 90×3 · 115×2), each set shown on the bar. Uses the plates you own, set there or in Settings.
 - **Finish** — summary (time, volume, vs last), new records, title, notes, who can see it, and optionally write today's
   weights or set list back into the routine.
 - **Exercise** — history, records (best e1RM, heaviest weight, best set volume), rep records, and a chart switchable
@@ -98,7 +98,7 @@ read-only with a link to its account page), Notifications, Security, Data and Da
 - Records: best e1RM, heaviest weight, best set volume, best session volume, most reps; shown live while logging.
 - Workouts per week, streak calendar, sets per muscle.
 - Body measurements (bodyweight, body fat %, waist, chest, arms, thighs…) with charts.
-- Tools: plate calculator from your plate set, e1RM calculator, warm-up ramp.
+- What your best e1RM says you could lift for 1 to 10 reps, on the exercise's records.
 
 ### Friends
 - As in kipitrek: you share your profile link (or ID); a friend opens it or pastes it on the Friends page and sends a
@@ -424,8 +424,9 @@ One PR stack per phase.
    PNG card. The card's date is UTC: the server doesn't know the owner's time zone.*
 7. **Import, measurements, tools** — Hevy and Strong CSV import with matching, export, body measurements, plate
    calculator, warm-up ramp, e1RM calculator. *Body measurements built, with the bodyweight in volume and records.
-   Tools built: plate calculator (from the Tools page and a barbell exercise's menu in a live workout), warm-up ramp
-   (45/70/88 % rounded to four of the smallest plate), e1RM calculator with weights for 1 to 10 reps. Import built: Hevy and Strong CSV, a stateless preview, the
+   Tools built, each where it is used and with no page of their own: the plate calculator and its warm-up ramp
+   (45/70/88 % rounded to four of the smallest plate) in the live workout, the weights for 1 to 10 reps on an
+   exercise's records. Import built: Hevy and Strong CSV, a stateless preview, the
    picks kept for the next import, imported workouts private. Export built: a Hevy CSV and a JSON of everything.*
 8. **PWA polish** — Web Push for rest timer, kudos and comments; wake lock; offline app shell; install prompt.
    *Offline built: once opened, the app opens with no signal, shows the routines and data it last saw, and trains;

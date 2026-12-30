@@ -20,7 +20,6 @@
     "programs": "Programmes",
     "history": "Historique",
     "exercises": "Exercices",
-    "tools": "Outils",
     "stats": "Stats",
     "body": "Corps",
     "social": "Social",
@@ -38,7 +37,8 @@
     "notifications": "Notifications",
     "security": "Sécurité",
     "data": "Données",
-    "danger": "Zone sensible"
+    "danger": "Zone sensible",
+    "training": "Entraînement"
   },
   "admin": {
     "description": "Qui peut rejoindre, et qui gère ce kipitfit.",
@@ -256,7 +256,9 @@
     "emptyFolder": "Aucune routine dans ce dossier.",
     "reorderFailed": "Impossible d'enregistrer le nouvel ordre",
     "start": "Démarrer la routine",
-    "lastDone": "Faite {{when}}"
+    "lastDone": "Faite {{when}}",
+    "addNote": "Ajouter une note",
+    "restOf": "Repos, {{name}}"
   },
   "sets": {
     "set": "Série",
@@ -312,7 +314,6 @@
     "update_keep": "La routine reste telle quelle.",
     "update_weights": "Les poids de travail du jour vont dans les séries de la routine.",
     "update_sets": "La routine prend les exercices et séries du jour.",
-    "untickedLeftOut": "Les séries non cochées ne sont pas gardées.",
     "save": "Enregistrer la séance",
     "saved": "Séance enregistrée",
     "rest": "Repos",
@@ -337,7 +338,13 @@
     "discardEditTitle": "Annuler les modifications ?",
     "discardEditDescription": "Vos changements ne seront pas enregistrés.",
     "summary": "Cette séance",
-    "jumpTo": "Exercices"
+    "jumpTo": "Exercices",
+    "unticked_one": "{{count}} série non cochée n'est pas gardée.",
+    "unticked_many": "{{count}} séries non cochées ne sont pas gardées.",
+    "unticked_other": "{{count}} séries non cochées ne sont pas gardées.",
+    "removeTitle": "Retirer {{name}} ?",
+    "removeDescription": "Les séries cochées partent avec.",
+    "removeConfirm": "Retirer"
   },
   "suggest": {
     "title": "Poids suggérés",
@@ -486,7 +493,12 @@
     "weight": "Charge ({{unit}})",
     "date": "Date",
     "noHistory": "Pas encore fait",
-    "noHistoryDescription": "Records et historique apparaissent après une séance avec cet exercice."
+    "noHistoryDescription": "Records et historique apparaissent après une séance avec cet exercice.",
+    "repMaxes": "Ce que vous pourriez soulever",
+    "repMaxesDescription": "Estimé d'après votre meilleur 1RM.",
+    "repsCount_one": "{{count}} rép.",
+    "repsCount_many": "{{count}} rép.",
+    "repsCount_other": "{{count}} rép."
   },
   "history": {
     "title": "Historique",
@@ -581,26 +593,22 @@
     "deleteTitle": "Supprimer {{value}} ?",
     "deleteConfirm": "Supprimer"
   },
-  "tools": {
-    "title": "Outils",
-    "description": "Calcul des disques, échauffement et 1RM.",
-    "plates": "Calcul des disques",
-    "target": "Charge visée",
-    "bar": "Barre : {{bar}}, puis de chaque côté :",
+  "plates": {
+    "title": "Disques",
+    "open": "Disques pour {{name}}",
+    "target": "Charge ({{unit}})",
+    "lighter": "{{weight}} de moins",
+    "heavier": "{{weight}} de plus",
     "perSide": "Disques de chaque côté",
+    "eachSide": "{{plates}} par côté",
+    "side": "{{total}} : {{side}} de chaque côté de la barre de {{bar}}",
+    "barOnly": "La barre seule ({{bar}})",
     "left": "{{left}} ne peuvent pas être chargés avec vos disques.",
-    "underBar": "Plus léger que la barre ({{bar}}).",
+    "short": "Il manque {{left}} avec vos disques",
+    "underBar": "Plus léger que la barre ({{bar}})",
     "warmup": "Séries d'échauffement",
-    "oneRepMax": "1RM",
-    "weight": "Charge",
-    "reps": "Répétitions",
-    "e1rm": "1RM estimé :",
-    "repMaxes": "Charge par nombre de répétitions",
-    "repsCount_one": "{{count}} rép.",
-    "repsCount_many": "{{count}} rép.",
-    "repsCount_other": "{{count}} rép.",
-    "myPlates": "Votre barre et vos disques",
-    "myPlatesDescription": "Le calcul n'utilise que les disques que vous avez.",
+    "mine": "Votre barre et vos disques",
+    "mineDescription": "Le calcul n'utilise que les disques que vous avez.",
     "barWeight": "Barre",
     "sizes": "Disques que vous avez"
   },

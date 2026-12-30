@@ -2,6 +2,7 @@ import { Dumbbell } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
+import { cn } from "cn";
 import { CartesianGrid, Line, LineChart, XAxis, YAxis } from "recharts";
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from "@kipit-labs/kipitidy/chart";
 import { EmptyState } from "@kipit-labs/kipitidy/empty-state";
@@ -10,15 +11,16 @@ import { Segmented, SegmentedItem } from "@kipit-labs/kipitidy/segmented";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@kipit-labs/kipitidy/table";
 
 import type { ExerciseKind, ExerciseProgress, ExerciseSession, PersonalRecord, RecordKind, Unit } from "@/lib/api";
+import { repMaxes } from "@/lib/plates";
 import { chartKinds, chartValue, formatRecord } from "@/lib/records";
 import { setLabels, setText } from "@/lib/sets";
-import { formatDuration, formatNumber, formatWeight } from "@/lib/units";
+import { formatDuration, formatNumber, formatReps, formatWeight, weightIn } from "@/lib/units";
 import { currentLanguage } from "@/i18n";
 
-import { RecordBadge, RecordMark } from "@/features/progress/RecordBadge";
+import { RecordBadge, RecordLine, RecordMark } from "@/features/progress/RecordBadge";
 
-const shortDate = (iso: string) => new Date(iso).toLocaleDateString(currentLanguage(), { day: "numeric", month: "short" });
-const longDate = (iso: string) => new Date(iso).toLocaleDateString(currentLanguage(), { dateStyle: "medium" });
+const shortDate = (iso: string | number) => new Date(iso).toLocaleDateString(currentLanguage(), { day: "numeric", month: "short" });
+const longDate = (iso: string | number) => new Date(iso).toLocaleDateString(currentLanguage(), { dateStyle: "medium" });
 
 export function NoHistory() {
   const { t } = useTranslation();
@@ -35,11 +37,11 @@ export function ProgressChart({ kind, sessions, unit }: { kind: ExerciseKind; se
   const data = sessions
     .filter((s) => s.best[rk] != null)
     .reverse()
-    .map((s) => ({ date: s.startedAt, raw: s.best[rk]!, value: chartValue(rk, s.best[rk]!, unit) }));
+    .map((s) => ({ date: Date.parse(s.startedAt), raw: s.best[rk]!, value: chartValue(rk, s.best[rk]!, unit) }));
   return (
     <Section title={t("records.chartTitle")}>
       {kinds.length > 1 && (
-        <Segmented size="sm" value={rk} onValueChange={(v) => v && setPicked(v as RecordKind)} className="w-full">
+        <Segmented value={rk} onValueChange={(v) => v && setPicked(v as RecordKind)} className="w-full">
           {kinds.map((k) => (
             <SegmentedItem key={k} value={k} className="flex-1">
               {t(`records.short.${k}`)}
@@ -55,7 +57,7 @@ export function ProgressChart({ kind, sessions, unit }: { kind: ExerciseKind; se
       >
         <LineChart data={data} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
           <CartesianGrid vertical={false} />
-          <XAxis dataKey="date" tickFormatter={shortDate} tickLine={false} axisLine={false} minTickGap={24} />
+          <XAxis dataKey="date" type="number" scale="time" domain={["dataMin", "dataMax"]} tickFormatter={shortDate} tickLine={false} axisLine={false} minTickGap={24} />
           <YAxis
             width={44}
             tickLine={false}
@@ -76,7 +78,7 @@ export function ProgressChart({ kind, sessions, unit }: { kind: ExerciseKind; se
               />
             }
           />
-          <Line dataKey="value" type="monotone" stroke="var(--color-value)" strokeWidth={2} dot={{ r: 3 }} />
+          <Line dataKey="value" type="monotone" stroke="var(--color-value)" strokeWidth={2} dot={{ r: 3 }} isAnimationActive={false} />
         </LineChart>
       </ChartContainer>
     </Section>
@@ -87,20 +89,39 @@ export function ProgressChart({ kind, sessions, unit }: { kind: ExerciseKind; se
 export function Records({ kind, progress, unit }: { kind: ExerciseKind; progress: ExerciseProgress; unit: Unit }) {
   const { t } = useTranslation();
   if (!progress.records.length) return <NoHistory />;
+  // Not for a weighted pull-up, whose estimate counts the bodyweight.
+  const max = kind === "weight_reps" ? progress.records.find((r) => r.kind === "e1rm")?.value : undefined;
+  // One set often holds several rep counts: those share a row.
+  const reps = progress.repRecords.reduce<{ from: number; to: number; r: ExerciseProgress["repRecords"][number] }[]>((rows, r) => {
+    const last = rows.at(-1);
+    if (last && last.r.weightG === r.weightG && last.r.startedAt === r.startedAt) last.to = r.reps;
+    else rows.push({ from: r.reps, to: r.reps, r });
+    return rows;
+  }, []);
   return (
     <div className="space-y-4">
       <div className="grid grid-cols-2 gap-2">
         {progress.records.map((r) => (
-          <div key={r.kind} className="rounded-xl border bg-card p-3">
-            <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
-              <RecordMark />
-              {t(`records.kinds.${r.kind}`)}
-            </p>
+          <div key={r.kind} className={cn("rounded-xl border bg-card p-3", progress.records.length % 2 && "first:col-span-2")}>
+            <p className="text-xs text-muted-foreground">{t(`records.kinds.${r.kind}`)}</p>
             <p className="mt-1 text-lg font-semibold tabular-nums">{formatRecord(r.kind, r.value, unit)}</p>
             <p className="text-xs text-muted-foreground">{[detail(r, kind, unit), longDate(r.startedAt)].filter(Boolean).join(" · ")}</p>
           </div>
         ))}
       </div>
+      {max && (
+        <Section title={t("records.repMaxes")} description={t("records.repMaxesDescription")}>
+          <ol className="grid grid-cols-5 gap-2 text-center tabular-nums" aria-label={t("records.repMaxes")}>
+            {repMaxes(max).map((r) => (
+              <li key={r.reps} className="rounded-lg bg-muted/50 py-2">
+                <span className="block text-xs text-muted-foreground">{t("records.repsCount", { count: r.reps })}</span>{" "}
+                {/* An estimate: whole numbers. */}
+                <span className="font-semibold">{formatNumber(weightIn(r.weightG, unit), { maximumFractionDigits: 0 })}</span>
+              </li>
+            ))}
+          </ol>
+        </Section>
+      )}
       {progress.repRecords.length > 0 && (
         <Section title={t("records.repRecords")} description={t("records.repRecordsDescription")}>
           <table className="w-full text-sm">
@@ -112,9 +133,9 @@ export function Records({ kind, progress, unit }: { kind: ExerciseKind; progress
               </tr>
             </thead>
             <tbody className="tabular-nums">
-              {progress.repRecords.map((r) => (
-                <tr key={r.reps} className="border-t">
-                  <td className="py-1.5">{r.reps}</td>
+              {reps.map(({ from, to, r }) => (
+                <tr key={from} className="border-t">
+                  <td className="py-1.5">{formatReps(from, to)}</td>
                   <td className="py-1.5 text-right font-medium">{formatWeight(r.weightG, unit)}</td>
                   <td className="py-1.5 text-right text-muted-foreground">{longDate(r.startedAt)}</td>
                 </tr>
@@ -155,13 +176,7 @@ export function History({ kind, sessions, unit }: { kind: ExerciseKind; sessions
               }
               description={longDate(s.startedAt)}
             >
-              {s.records.length > 0 && (
-                <div className="flex flex-wrap gap-1">
-                  {s.records.map((r) => (
-                    <RecordBadge key={r.kind} kind={r.kind} value={r.value} unit={unit} />
-                  ))}
-                </div>
-              )}
+              {s.records.length > 0 && <RecordLine kinds={s.records.map((r) => r.kind)} />}
               <ol className="space-y-1 text-sm tabular-nums">
                 {s.sets.map((x, i) => (
                   <li key={i} className="flex gap-3">
