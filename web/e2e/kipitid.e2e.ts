@@ -86,7 +86,8 @@ test("shows kipitid's pictures, and blocks someone there", async ({ page, guest:
   expect((await bo.request.get(src!)).headers()["content-type"]).toBe("image/jpeg");
   expect((await request.get(CONNECTED_APP + src)).status()).toBe(401);
 
-  await bo.getByRole("button", { name: "Block", exact: true }).click();
+  await bo.getByRole("button", { name: "Actions for Ana" }).click();
+  await bo.getByRole("menuitem", { name: "Block" }).click();
   await bo.getByRole("alertdialog").getByRole("button", { name: "Block", exact: true }).click();
   await expect(bo.getByRole("button", { name: "Unblock" })).toBeVisible();
   await friends(bo);
