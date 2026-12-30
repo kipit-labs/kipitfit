@@ -520,16 +520,15 @@
     "description": "Add friends to see each other's workouts.",
     "requestCount_one": "{{count}} request",
     "requestCount_other": "{{count}} requests",
-    "linkTitle": "Your profile link",
-    "linkDescription": "Send it to a friend: they open it, or paste it under Add a friend.",
     "copied": "Link copied",
     "addTitle": "Add a friend",
-    "addDescription": "Paste the profile link or ID a friend sent you.",
-    "idLabel": "Profile link or ID",
-    "notAnId": "That isn't a profile link or ID.",
+    "addDescription": "Send them your profile link, or paste theirs.",
+    "idLabel": "Their profile link",
+    "notAnId": "That isn't a profile link.",
     "ownId": "That's your own profile.",
-    "notFound": "No one has this ID.",
-    "noName": "No name"
+    "notFound": "No one has this profile link.",
+    "noName": "No name",
+    "share": "Share my link"
   },
   "profile": {
     "workouts": "Workouts",

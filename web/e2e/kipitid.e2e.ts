@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 
 import { CONNECTED_APP, KIPITID_PORT } from "../playwright.config";
-import { expect, navTo, tab, test } from "./fixtures";
+import { expect, navTo, openSecurity, tab, test } from "./fixtures";
 
 // The app connected to kipitid (e2e/oidc.mjs with its sync): people sign in there, friends and profiles are its.
 test.use({ baseURL: CONNECTED_APP, serviceWorkers: "block" });
@@ -42,7 +42,7 @@ test("friends made through kipitid, with someone not on kipitfit yet", async ({ 
   // Bo, on kipitfit, asks Ana with her link; she sees it as soon as she looks.
   await signIn(bo, "Bo");
   await friends(bo);
-  await bo.getByLabel("Profile link or ID").fill(link);
+  await bo.getByLabel("Their profile link").fill(link);
   await bo.getByRole("button", { name: "Add friend" }).click();
   await expect(bo.getByRole("list", { name: "Sent" })).toContainText("Ana");
   await page.reload();
@@ -58,13 +58,14 @@ test("friends made through kipitid, with someone not on kipitfit yet", async ({ 
   await expect(profile.getByText(/^localhost:\d+ keeps your name, language and weight unit, for all your apps: change them there\.$/)).toBeVisible();
   await expect(profile.getByRole("link", { name: /^Open your localhost/ })).toHaveAttribute("href", `${kipitid}/account?from=kipitfit`);
   await expect(profile.getByRole("textbox")).toHaveCount(0);
-  await expect(page.getByText(/Your name, language and friends stay there too/)).toBeVisible();
   await expect(page.getByRole("radio", { name: "lb" })).toHaveCount(0);
   const kudos = page.getByRole("switch", { name: "Kudos on my workouts" });
   await kudos.click();
   await expect(kudos).not.toBeChecked();
   await page.reload();
   await expect(kudos).not.toBeChecked();
+  await openSecurity(page);
+  await expect(page.getByText(/Your name, language and friends stay there too/)).toBeVisible();
 });
 
 test("shows kipitid's pictures, and blocks someone there", async ({ page, guest: bo, request }) => {
@@ -130,7 +131,7 @@ test("goes straight to kipitid and back to the page, but not right after signing
   await expect(page.getByRole("link", { name: provider })).toBeVisible();
 
   // kipitid still has Bo's session: going there at once would make the account again.
-  await signIn(guest, "Bo", "/settings");
+  await signIn(guest, "Bo", "/settings/security");
   // As 30 seconds later: only leaving may keep the page from going there.
   await guest.evaluate(() => sessionStorage.clear());
   await guest.getByRole("button", { name: "Leave kipitfit", exact: true }).click();

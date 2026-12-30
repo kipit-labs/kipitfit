@@ -20,7 +20,7 @@ test("friends see each other's workouts once a request is accepted", async ({ pa
 
   // Bo pastes it and asks.
   await navTo(bo, "Friends");
-  await bo.getByLabel("Profile link or ID").fill(link);
+  await bo.getByLabel("Their profile link").fill(link);
   await bo.getByRole("button", { name: "Add friend" }).click();
   await expect(bo.getByRole("list", { name: "Sent" })).toContainText("Ana");
   // Not friends yet: nothing of Ana's shows.
@@ -28,9 +28,9 @@ test("friends see each other's workouts once a request is accepted", async ({ pa
   await expect(bo.getByRole("heading", { name: "Ana", level: 1 })).toBeVisible();
   await expect(bo.getByText("Your friend request is waiting for Ana to accept it.")).toBeVisible();
 
-  // Ana accepts; the nav's Friends link counts the request, for screen readers too (on phones it is under More).
+  // Ana accepts; the nav's Friends link counts the request, on phones the Feed tab it is under, for screen readers too.
   await page.reload();
-  if (!phone) await expect(mainNav(page).getByRole("link", { name: "Friends (1 request)", exact: true })).toBeVisible();
+  await expect(mainNav(page).getByRole("link", { name: `${phone ? "Feed" : "Friends"} (1 request)`, exact: true })).toBeVisible();
   await page.getByRole("list", { name: "Requests" }).getByRole("button", { name: "Accept" }).click();
   await expect(page.getByRole("list", { name: "1 friend" })).toContainText("Bo");
 
@@ -68,14 +68,24 @@ test("friends see each other's workouts once a request is accepted", async ({ pa
   await expect(bo.getByRole("link", { name: /^Ana's squats/ })).toContainText("Barbell Squat");
 
   // Ana sees both on her workout, and may delete his comment.
-  await tab(page, "Workout").click();
-  await page.getByRole("link", { name: /^History/ }).click();
+  await tab(page, "History").click();
   await page.getByRole("link", { name: /^Ana's squats/ }).click();
   await expect(page.getByRole("button", { name: "1 kudos" })).toHaveAttribute("aria-pressed", "false");
   const comments = page.getByRole("list", { name: "Comments" });
   await expect(comments).toContainText("Deep squats!");
   await comments.getByRole("button", { name: "Delete comment" }).click();
   await expect(page.getByText("No comments yet.")).toBeVisible();
+});
+
+// Phones have a share sheet over https, which no test browser has here.
+test("the profile link goes out through the phone's share sheet", async ({ page, account: _ }) => {
+  await page.addInitScript(() => {
+    navigator.share = async (data) => void (document.title = `shared ${data?.url}`);
+  });
+  await page.goto("/friends");
+  const link = await page.getByRole("main").getByText(/\/users\/[0-9A-Z]{26}$/).innerText();
+  await page.getByRole("button", { name: "Share my link" }).click();
+  await expect(page).toHaveTitle(`shared ${link}`);
 });
 
 test("blocking someone ends the friendship without telling them, until unblocked", async ({ page, account: _, friend: bo }) => {
@@ -86,7 +96,7 @@ test("blocking someone ends the friendship without telling them, until unblocked
   const link = await page.getByRole("main").getByText(/\/users\/[0-9A-Z]{26}$/).innerText();
   await navTo(bo, "Friends");
   const bosLink = await bo.getByRole("main").getByText(/\/users\/[0-9A-Z]{26}$/).innerText();
-  await bo.getByLabel("Profile link or ID").fill(link);
+  await bo.getByLabel("Their profile link").fill(link);
   await bo.getByRole("button", { name: "Add friend" }).click();
   await expect(bo.getByRole("list", { name: "Sent" })).toContainText("Ana");
   await page.reload();
@@ -112,7 +122,7 @@ test("blocking someone ends the friendship without telling them, until unblocked
   const blocked = page.getByRole("list", { name: "Blocked" });
   await expect(blocked).toContainText("Bo");
   await expect(page.getByRole("list", { name: "Requests" })).toHaveCount(0);
-  await page.getByLabel("Profile link or ID").fill(bosLink);
+  await page.getByLabel("Their profile link").fill(bosLink);
   await page.getByRole("button", { name: "Unblock" }).first().click();
   await expect(page.getByRole("button", { name: "Add friend" })).toBeVisible();
   await expect(blocked).toHaveCount(0);
@@ -157,7 +167,7 @@ test("anyone with the link sees a public workout, signed out", async ({ page, ac
   await finish.getByLabel("Title").fill("Open squats");
   await finish.getByRole("button", { name: "Save workout" }).click();
   await expect(page.getByText("Workout saved")).toBeVisible();
-  await page.getByRole("link", { name: /^History/ }).click();
+  await tab(page, "History").click();
   await page.getByRole("link", { name: /^Open squats/ }).click();
   await expect(page.getByRole("heading", { name: "Open squats", level: 1 })).toBeVisible();
 

@@ -1,6 +1,9 @@
+import { Share2 } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { Link } from "react-router";
 import { toast } from "sonner";
+import { Button } from "@kipit-labs/kipitidy/button";
 import { CopyField } from "@kipit-labs/kipitidy/copy-button";
 import { FloatingInput } from "@kipit-labs/kipitidy/floating-input";
 import { PageHeader } from "@kipit-labs/kipitidy/page-header";
@@ -13,36 +16,53 @@ import { ApiError } from "@/lib/api";
 import { useMe } from "@/lib/auth";
 import { errorMessage } from "@/lib/errors";
 
-
 // A user id is a ULID: in a pasted profile link or on its own.
 const idPattern = /[0-9A-HJKMNP-TV-Z]{26}/i;
 
-/** Your link to share, a friend's to paste, and your friends and requests. */
+/** Your requests and friends, then how to add one: your link to send, theirs to paste. */
 export function Friends() {
   const { t } = useTranslation();
   return (
     <>
-      <PageHeader title={t("friends.title")} className="mb-6" />
+      <PageHeader
+        title={t("friends.title")}
+        // From md the sidebar has the way back.
+        back={
+          <Link to="/feed" className="md:hidden">
+            {t("nav.feed")}
+          </Link>
+        }
+        className="mb-6"
+      />
       <div className="space-y-4">
-        <MyLink />
-        <AddFriend />
         <ConnectionsList />
+        <AddFriend />
       </div>
     </>
   );
 }
 
+/** Your profile's link, to copy or send. */
 function MyLink() {
   const { t } = useTranslation();
   const me = useMe();
+  const url = `${location.origin}/users/${me.id}`;
   return (
-    <Section title={t("friends.linkTitle")} description={t("friends.linkDescription")}>
-      <CopyField value={`${location.origin}/users/${me.id}`} label={t("me.copy")} onCopy={() => toast.success(t("friends.copied"))} />
-    </Section>
+    <div className="space-y-2">
+      <CopyField value={url} label={t("me.copy")} onCopy={() => toast.success(t("friends.copied"))} />
+      {/* The phone's share sheet, where the browser has one (over https). */}
+      {"share" in navigator && (
+        // Closing the sheet rejects: nothing to say.
+        <Button className="w-full" onClick={() => void navigator.share({ url }).catch(() => {})}>
+          <Share2 data-icon="inline-start" />
+          {t("friends.share")}
+        </Button>
+      )}
+    </div>
   );
 }
 
-/** Looks a user up by the profile link or id a friend sent. */
+/** Your link to send, or a friend's to look them up by (a bare id does too). */
 function AddFriend() {
   const { t } = useTranslation();
   const me = useMe();
@@ -78,6 +98,7 @@ function AddFriend() {
   else if (input.trim()) result = <p className="text-sm text-muted-foreground">{t("friends.notAnId")}</p>;
   return (
     <Section title={t("friends.addTitle")} description={t("friends.addDescription")}>
+      <MyLink />
       <FloatingInput label={t("friends.idLabel")} value={input} onChange={(e) => setInput(e.target.value)} spellCheck={false} autoComplete="off" />
       {result}
     </Section>
