@@ -7,7 +7,7 @@ require (
 	github.com/golang/freetype v0.0.0-20170609003504-e2365dfdc4a0
 	github.com/kipit-labs/kipitid/accounts v0.7.0
 	github.com/kipit-labs/kipitid/client v0.6.0
-	github.com/kipit-labs/kipitid/social v0.4.0
+	github.com/kipit-labs/kipitid/social v0.4.1-0.20261230115812-49054704a286
 	github.com/minio/minio-go/v7 v7.4.1
 	github.com/modelcontextprotocol/go-sdk v1.8.0
 	github.com/oklog/ulid/v2 v2.1.2

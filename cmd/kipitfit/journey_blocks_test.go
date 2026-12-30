@@ -8,11 +8,13 @@ import (
 	"testing"
 	"time"
 
+	"github.com/kipit-labs/kipitid/accounts"
 	kipitid "github.com/kipit-labs/kipitid/client"
 	"github.com/kipit-labs/kipitid/client/clienttest"
 	"github.com/kipit-labs/kipitid/social"
 	"github.com/kipit-labs/kipitid/social/socialtest"
 
+	"github.com/kipit-labs/kipitfit/internal/domain"
 	"github.com/kipit-labs/kipitfit/internal/ids"
 )
 
@@ -279,7 +281,7 @@ func TestJourneyKipitidLinkTakesBlocks(t *testing.T) {
 	}
 }
 
-// Someone's picture, kipitid's, shows wherever they do, to the signed-in; alone there is none.
+// Someone's picture and avatar id, kipitid's, show wherever they do, to the signed-in; alone there is none.
 func TestJourneyPictures(t *testing.T) {
 	w := connected(t)
 	ana, bo := w.signIn("sub-ana", "Ana"), w.signIn("sub-bo", "Bo")
@@ -294,11 +296,11 @@ func TestJourneyPictures(t *testing.T) {
 	finish(t, ana, id, "", libraryExercise(t, ana, "Barbell Squat").ID, at, set(100000, 5))
 	want(t, "comment", ana.do("POST", "/api/workouts/"+id+"/comments", map[string]string{"body": "PB"}, nil), http.StatusCreated)
 	for _, path := range []string{"/api/feed", "/api/workouts/" + id, "/api/workouts/" + id + "/comments", "/api/social/connections", "/api/social/people/" + anaID} {
-		if r := bo.do("GET", path, nil, nil); !strings.Contains(r.String(), `"picture":"v1"`) {
-			t.Errorf("%s lacks ana's picture: %s", path, r)
+		if r := bo.do("GET", path, nil, nil); !strings.Contains(r.String(), `"picture":"v1","avatarId":"sub-ana"`) {
+			t.Errorf("%s lacks ana's picture or avatar id: %s", path, r)
 		}
 	}
-	if r := ana.do("GET", "/api/me", nil, nil); !strings.Contains(r.String(), `"picture":"v1"`) {
+	if r := ana.do("GET", "/api/me", nil, nil); !strings.Contains(r.String(), `"picture":"v1","avatarId":"sub-ana"`) {
 		t.Errorf("me: %s", r)
 	}
 	src := "/api/social/people/" + anaID + "/picture?v="
@@ -307,6 +309,19 @@ func TestJourneyPictures(t *testing.T) {
 	}
 	want(t, "not hers", bo.do("GET", src+"v0", nil, nil), http.StatusNotFound)
 	want(t, "signed out", w.app.client(t).do("GET", src+"v1", nil, nil), http.StatusUnauthorized, "signed_out")
+
+	// Someone synced before the app kept avatar ids has theirs once it starts, with no change of theirs to sync.
+	old, err := w.app.st.CreateUser(t.Context(), domain.User{Account: accounts.Account{Email: "old@kipitfit.test", Name: "Old"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := w.app.st.LinkIdentity(t.Context(), accounts.ExternalIdentity{UserID: old.ID, Issuer: w.k.URL, Subject: "sub-old"}); err != nil {
+		t.Fatal(err)
+	}
+	w.app.restarted(t, withOIDC(w.k.Provider, false))
+	if u, err := w.app.st.GetUser(t.Context(), old.ID); err != nil || u.AvatarID != "sub-old" {
+		t.Errorf("old's avatar id = %q, %v", u.AvatarID, err)
+	}
 
 	alone := newTestApp(t, nil)
 	admin := alone.setUp(t)

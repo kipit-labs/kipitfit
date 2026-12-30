@@ -24,7 +24,7 @@ func (s *Store) Left(ctx context.Context) (bool, error) {
 }
 
 // Leave takes the app off kipitid, as accounts.Kipitid says. Friendships and blocks stay as they are: the app's
-// own from now on. Pictures go, being kipitid's to serve.
+// own from now on. Pictures and avatar ids go, being kipitid's.
 func (s *Store) Leave(ctx context.Context, issuer, adminID string) error {
 	return s.db.RunInTx(ctx, nil, func(ctx context.Context, tx bun.Tx) error {
 		// Written first: the transaction holds the database's write lock from here, so a server still running can't write
@@ -54,7 +54,7 @@ func (s *Store) Leave(ctx context.Context, issuer, adminID string) error {
 			tx.NewRaw("DELETE FROM sessions WHERE user_id IN "+theirs, issuer),
 			tx.NewRaw("DELETE FROM agents WHERE user_id IN "+theirs, issuer),
 			tx.NewRaw("DELETE FROM password_resets WHERE user_id IN "+theirs, issuer),
-			tx.NewRaw("UPDATE users SET link_owed = 0, picture = '', kipitid_visibility = NULL, link_visibility = NULL WHERE id IN "+theirs, issuer),
+			tx.NewRaw("UPDATE users SET link_owed = 0, picture = '', avatar_id = '', kipitid_visibility = NULL, link_visibility = NULL WHERE id IN "+theirs, issuer),
 			tx.NewRaw("DELETE FROM user_groups WHERE name = ? AND (by_provider = 1 OR user_id IN (SELECT id FROM users WHERE kipitid_banned = 1))",
 				accounts.GroupAdmin),
 			tx.NewRaw("INSERT INTO user_groups (user_id, name) VALUES (?, ?) ON CONFLICT DO NOTHING", adminID, accounts.GroupAdmin),

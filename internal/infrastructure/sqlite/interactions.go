@@ -26,13 +26,14 @@ type commentRow struct {
 	UserID    string
 	Body      string
 	CreatedAt time.Time
-	// AuthorName and AuthorPicture are read with the comment, never written.
-	AuthorName    string `bun:"author_name,scanonly"`
-	AuthorPicture string `bun:"author_picture,scanonly"`
+	// AuthorName, AuthorPicture and AuthorAvatarID are read with the comment, never written.
+	AuthorName     string `bun:"author_name,scanonly"`
+	AuthorPicture  string `bun:"author_picture,scanonly"`
+	AuthorAvatarID string `bun:"author_avatar_id,scanonly"`
 }
 
 func (r commentRow) social() social.Comment {
-	return social.Comment{ID: r.ID, ItemID: r.WorkoutID, Author: social.Person{ID: r.UserID, Name: r.AuthorName, Picture: r.AuthorPicture},
+	return social.Comment{ID: r.ID, ItemID: r.WorkoutID, Author: social.Person{ID: r.UserID, Name: r.AuthorName, Picture: r.AuthorPicture, AvatarID: r.AuthorAvatarID},
 		Body: r.Body, CreatedAt: r.CreatedAt}
 }
 
@@ -83,9 +84,9 @@ func (s *Store) RemoveKudos(ctx context.Context, workoutID, userID string) error
 	return mapErr(err)
 }
 
-// withAuthor reads a comment query with its author's name and picture.
+// withAuthor reads a comment query with its author's name, picture and avatar id.
 func withAuthor(q *bun.SelectQuery) *bun.SelectQuery {
-	return q.ColumnExpr("c.*, au.name AS author_name, au.picture AS author_picture").Join("JOIN users AS au ON au.id = c.user_id")
+	return q.ColumnExpr("c.*, au.name AS author_name, au.picture AS author_picture, au.avatar_id AS author_avatar_id").Join("JOIN users AS au ON au.id = c.user_id")
 }
 
 func (s *Store) ListComments(ctx context.Context, viewerID, workoutID string) ([]social.Comment, error) {

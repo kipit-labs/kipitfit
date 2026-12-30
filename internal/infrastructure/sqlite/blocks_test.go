@@ -56,13 +56,13 @@ func TestHandOverMovesBlocks(t *testing.T) {
 		}
 	}
 	cs, err := s.ListConnections(ctx, ana.ID)
-	if err != nil || len(cs) != 1 || cs[0].Person.ID != cy || cs[0].Relation != social.RelationOutgoing || cs[0].Person.Picture != "v1" {
+	if err != nil || len(cs) != 1 || cs[0].Person.ID != cy || cs[0].Relation != social.RelationOutgoing || cs[0].Person.Picture != "v1" || cs[0].Person.AvatarID != "sub-cy" {
 		t.Errorf("ana's connections = %+v, %v; want her request to cy", cs, err)
 	}
 	if cs, err := s.ListConnections(ctx, cy); err != nil || len(cs) != 0 {
 		t.Errorf("cy's connections = %+v, %v", cs, err)
 	}
-	if u, _ := s.GetUser(ctx, ana.ID); u.Picture != "v1" {
-		t.Errorf("ana's picture = %q", u.Picture)
+	if u, _ := s.GetUser(ctx, ana.ID); u.Picture != "v1" || u.AvatarID != "sub-ana" {
+		t.Errorf("ana's picture = %q, avatar id = %q", u.Picture, u.AvatarID)
 	}
 }

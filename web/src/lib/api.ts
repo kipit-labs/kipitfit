@@ -63,6 +63,8 @@ export type User = Account & {
   visibilityFrom: "kipitid" | "link" | "app";
   /** The version of their picture at kipitid (usePicture gives its address); missing without one. */
   picture?: string;
+  /** Their id at kipitid, which the generated avatar is drawn from; missing for an account that isn't kipitid's. */
+  avatarId?: string;
   /** null: the standard set of the unit. */
   plates: Plates | null;
   /** The notification kinds turned off; null for none. */
