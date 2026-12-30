@@ -25,3 +25,14 @@ export function RecordMark() {
     </span>
   );
 }
+
+/** The records an exercise's sets beat, on one quiet line: "e1RM · Weight". */
+export function RecordLine({ kinds }: { kinds: RecordKind[] }) {
+  const { t } = useTranslation();
+  return (
+    <p className="flex items-start gap-1.5 text-xs text-muted-foreground">
+      <RecordMark />
+      {kinds.map((k) => t(`records.short.${k}`)).join(" · ")}
+    </p>
+  );
+}

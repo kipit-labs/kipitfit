@@ -53,9 +53,12 @@ export function parseDuration(text: string): number | null | undefined {
   return parts.reduce((s, p) => s * 60 + p, 0);
 }
 
-/** When a workout started, e.g. "Fri, Nov 20, 2026, 6:00 PM", in the UI language. */
-export const formatWhen = (iso: string) =>
-  new Date(iso).toLocaleString(uiLanguage(), { weekday: "short", day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" });
+/** When a workout started, e.g. "Fri, Nov 20, 6:00 PM", in the UI language; with its year when it isn't this one. */
+export const formatWhen = (iso: string) => {
+  const d = new Date(iso);
+  const year = d.getFullYear() === new Date().getFullYear() ? undefined : "numeric";
+  return d.toLocaleString(uiLanguage(), { weekday: "short", day: "numeric", month: "short", year, hour: "numeric", minute: "2-digit" });
+};
 
 /** A recent moment, short enough for a list row: "Nov 29, 11:31 AM". */
 export const formatRecent = (iso: string) => new Date(iso).toLocaleString(uiLanguage(), { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });

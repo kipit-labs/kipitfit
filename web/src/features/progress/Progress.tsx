@@ -89,7 +89,7 @@ function ThisWeek({ stats, now, unit }: { stats: WorkoutStats[]; now: Date; unit
       </section>
     );
   return (
-    <Section title={t("progress.thisWeek")}>
+    <Section title={t("progress.thisWeek")} description={t("progress.vsLastWeek")}>
       <dl className="grid grid-cols-3 gap-2">
         {facts.map(([m, Icon, label]) => (
           <div key={m}>
@@ -98,7 +98,7 @@ function ThisWeek({ stats, now, unit }: { stats: WorkoutStats[]; now: Date; unit
               {label}
             </dt>
             <dd className="text-lg font-semibold tabular-nums">{metricText(m, current, unit)}</dd>
-            <dd className="text-xs text-muted-foreground tabular-nums">{t("progress.lastWeek", { value: metricText(m, last, unit) })}</dd>
+            <dd className="text-xs text-muted-foreground tabular-nums">{metricText(m, last, unit)}</dd>
           </div>
         ))}
       </dl>
@@ -118,7 +118,7 @@ function WeeksChart({ stats, now, unit }: { stats: WorkoutStats[]; now: Date; un
   }));
   return (
     <Section title={t("progress.weeks")}>
-      <Segmented size="sm" value={metric} onValueChange={(v) => v && setMetric(v as Metric)} className="w-full">
+      <Segmented value={metric} onValueChange={(v) => v && setMetric(v as Metric)} className="w-full">
         <SegmentedItem value="workouts" className="flex-1">
           {t("progress.workouts")}
         </SegmentedItem>
@@ -159,7 +159,7 @@ function WeeksChart({ stats, now, unit }: { stats: WorkoutStats[]; now: Date; un
               />
             }
           />
-          <Bar dataKey="value" fill="var(--color-value)" radius={4} />
+          <Bar dataKey="value" fill="var(--color-value)" radius={4} isAnimationActive={false} />
         </BarChart>
       </ChartContainer>
     </Section>
@@ -181,20 +181,23 @@ function Calendar({ stats, now }: { stats: WorkoutStats[]; now: Date }) {
   const weekdays = cells.slice(0, 7).map((d) => d.toLocaleDateString(lang, { weekday: "narrow" }));
   const trained = [...days.keys()].filter((k) => k.startsWith(dayKey(month).slice(0, 8))).length;
   return (
-    <Section
-      title={month.toLocaleDateString(lang, { month: "long", year: "numeric" })}
-      description={t("progress.trainingDays", { count: trained })}
-      actions={
+    <Section aria-labelledby="training-month">
+      <div className="flex items-center justify-between gap-2">
+        <div>
+          <h2 id="training-month" className="font-heading text-base font-medium">
+            {month.toLocaleDateString(lang, { month: "long", year: "numeric" })}
+          </h2>
+          <p className="text-sm text-muted-foreground">{t("progress.trainingDays", { count: trained })}</p>
+        </div>
         <div className="flex gap-1">
-          <Button variant="ghost" size="icon-sm" aria-label={t("progress.previousMonth")} disabled={back >= 12} onClick={() => setBack(back + 1)}>
+          <Button variant="ghost" size="icon-lg" aria-label={t("progress.previousMonth")} disabled={back >= 12} onClick={() => setBack(back + 1)}>
             <ChevronLeft />
           </Button>
-          <Button variant="ghost" size="icon-sm" aria-label={t("progress.nextMonth")} disabled={back === 0} onClick={() => setBack(back - 1)}>
+          <Button variant="ghost" size="icon-lg" aria-label={t("progress.nextMonth")} disabled={back === 0} onClick={() => setBack(back - 1)}>
             <ChevronRight />
           </Button>
         </div>
-      }
-    >
+      </div>
       <div className="grid grid-cols-7 gap-1 text-center text-sm">
         {weekdays.map((d, i) => (
           <span key={i} className="pb-1 text-xs text-muted-foreground" aria-hidden>
@@ -237,7 +240,7 @@ function Muscles({ stats, now }: { stats: WorkoutStats[]; now: Date }) {
   const most = rows[0]?.sets ?? 1;
   return (
     <Section title={t("progress.muscles")} description={t("progress.musclesDescription")}>
-      <Segmented size="sm" value={days} onValueChange={(v) => v && setDays(v)} className="w-full">
+      <Segmented value={days} onValueChange={(v) => v && setDays(v)} className="w-full">
         <SegmentedItem value="7" className="flex-1">
           {t("progress.days", { count: 7 })}
         </SegmentedItem>

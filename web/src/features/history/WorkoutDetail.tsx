@@ -22,7 +22,7 @@ import { formatWhen as when } from "@/lib/units";
 
 import { ExerciseThumb } from "@/features/exercises/ExerciseMedia";
 import { PageTitle } from "@/features/layout/Layout";
-import { RecordBadge, RecordMark } from "@/features/progress/RecordBadge";
+import { RecordBadge, RecordLine, RecordMark } from "@/features/progress/RecordBadge";
 import { useStartWorkout } from "@/features/workout/StartWorkout";
 import { Back, Facts } from "./History";
 
@@ -153,7 +153,6 @@ export function WorkoutDetail() {
       ) : (
         <>
           {notes}
-          {records}
           {exercises}
           {comments}
         </>
@@ -187,6 +186,7 @@ function Records({ workout: d, unit }: { workout: LoggedWorkout; unit: Unit }) {
 /** Each exercise and its sets; someone else's custom exercises aren't ours to open, nor any for a guest. */
 function Exercises({ workout: d, unit, signedIn }: { workout: LoggedWorkout; unit: Unit; signedIn: boolean }) {
   const { t } = useTranslation();
+  const lg = useLg();
   const letters = { normal: "", warmup: t("sets.letters.warmup"), drop: t("sets.letters.drop"), failure: t("sets.letters.failure") };
   return d.exercises.map((e, i) => {
     const labels = setLabels(
@@ -208,6 +208,8 @@ function Exercises({ workout: d, unit, signedIn }: { workout: LoggedWorkout; uni
             </Link>
           ))}
         {e.notes && <p className="text-sm text-muted-foreground">{e.notes}</p>}
+        {/* From lg they have a card of their own. */}
+        {!lg && d.records.some((r) => r.exercise === i) && <RecordLine kinds={d.records.filter((r) => r.exercise === i).map((r) => r.kind)} />}
         <ol className="space-y-1 text-sm tabular-nums">
           {e.sets.map((s, j) => (
             <li key={j} className="flex gap-3">
