@@ -24,8 +24,8 @@ func TestSyncAfterLeaving(t *testing.T) {
 	if err := p.UpsertUser(ctx, client.User{Subject: "sub-bo", Name: "Bo", Picture: "v1"}); err != nil {
 		t.Fatal(err)
 	}
-	if u, _ := s.GetUser(ctx, bo.ID); u.Picture != "v1" {
-		t.Fatalf("bo's picture = %q", u.Picture)
+	if u, _ := s.GetUser(ctx, bo.ID); u.Picture != "v1" || u.AvatarID != "sub-bo" {
+		t.Fatalf("bo's picture = %q, avatar id = %q", u.Picture, u.AvatarID)
 	}
 	asked := social.Friendship{RequesterID: ana.ID, AddresseeID: bo.ID, CreatedAt: now()}
 	if err := (SyncedFriendships{s}).CreateFriendship(ctx, asked); err != nil {
@@ -52,8 +52,8 @@ func TestSyncAfterLeaving(t *testing.T) {
 	if err := s.AcceptFriendship(ctx, ana.ID, bo.ID, time.Now()); err != nil {
 		t.Errorf("bo accepts ana here: %v", err)
 	}
-	if u, err := s.GetUser(ctx, bo.ID); err != nil || u.Picture != "" {
-		t.Errorf("bo's picture, kipitid's to serve: %q, %v", u.Picture, err)
+	if u, err := s.GetUser(ctx, bo.ID); err != nil || u.Picture != "" || u.AvatarID != "" {
+		t.Errorf("bo's picture and avatar id, kipitid's: %q, %q, %v", u.Picture, u.AvatarID, err)
 	}
 }
 

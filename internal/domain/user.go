@@ -40,6 +40,9 @@ type User struct {
 	VisibilityFrom    VisibilityFrom    `json:"visibilityFrom"`
 	// Picture is the version of their picture at kipitid, "" without one.
 	Picture string `json:"picture,omitempty"`
+	// AvatarID is their id at kipitid, which their generated avatar is drawn from, "" when they aren't kipitid's. Never
+	// another provider's subject: other people see it, and it may be an email.
+	AvatarID string `json:"avatarId,omitempty"`
 	// Plates are the bar and plates the user owns, nil for the standard set of their unit.
 	Plates *Plates `json:"plates"`
 	// PushMuted are the notification kinds the user turned off.

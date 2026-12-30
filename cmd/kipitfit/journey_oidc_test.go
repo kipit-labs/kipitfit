@@ -95,6 +95,11 @@ func TestJourneyOIDC(t *testing.T) {
 	if len(members) != 2 {
 		t.Errorf("members = %+v", members)
 	}
+	// Not kipitid: its subject, which may be an email, is shown to no one, after a restart either.
+	app.restarted(t, withOIDC(idp, false))
+	if r := phone.do("GET", "/api/me", nil, nil); strings.Contains(r.String(), "avatarId") {
+		t.Errorf("me = %s", r)
+	}
 
 	// Signing out ends the app's session, then the provider's.
 	var out struct{ Redirect string }

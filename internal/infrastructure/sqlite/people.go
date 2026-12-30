@@ -35,7 +35,7 @@ const cursorSetting = "kipitid_cursor"
 // and the sign-ins from the user's other ones must still start sessions. RevokeSessions keeps the sign-outs everywhere.
 func (p People) UpsertUser(ctx context.Context, u client.User) error {
 	row := userRow{ID: ids.New(), Name: u.Name, Language: u.Language, Unit: domain.Unit(u.Unit), Visibility: u.Visibility,
-		CreatedAt: now(), KipitidBanned: u.Banned, Picture: u.Picture}
+		CreatedAt: now(), KipitidBanned: u.Banned, Picture: u.Picture, AvatarID: u.Subject}
 	// Values kipitfit doesn't know (kipitid's newer ones) take a default rather than stall the sync every link waits on.
 	if row.Language != "en" && row.Language != "fr" {
 		row.Language = ""
@@ -61,12 +61,19 @@ func (p People) UpsertUser(ctx context.Context, u client.User) error {
 		} else if err != nil {
 			return mapErr(err)
 		}
-		if _, err := tx.NewUpdate().Model(&row).Column("name", "language", "unit", "kipitid_banned", "picture").
+		if _, err := tx.NewUpdate().Model(&row).Column("name", "language", "unit", "kipitid_banned", "picture", "avatar_id").
 			Where("id = ?", have.ID).Exec(ctx); err != nil {
 			return mapErr(err)
 		}
 		return follow(ctx, tx, have.ID, row.Visibility)
 	})
+}
+
+// FillAvatarIDs gives the people synced before avatar_id theirs: the sync only brings who changed. For kipitid's issuer only.
+func (p People) FillAvatarIDs(ctx context.Context) error {
+	_, err := p.s.db.NewRaw(`UPDATE users SET avatar_id = i.subject FROM identities AS i
+		WHERE i.user_id = users.id AND i.issuer = ? AND users.avatar_id = ''`, p.issuer).Exec(ctx)
+	return mapErr(err)
 }
 
 // of is the condition that column holds the user id of an issuer's subject: the issuer and subject are its arguments.

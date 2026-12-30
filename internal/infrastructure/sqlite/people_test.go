@@ -225,7 +225,7 @@ func TestLeaveUser(t *testing.T) {
 	}
 	got, err := s.GetUser(ctx, ana.ID)
 	if err != nil || got.Joined() || got.IsAdmin() || got.Plates != nil || got.Name != "Ana" || got.Unit != domain.UnitLb ||
-		got.Visibility != social.VisibilityPublic || got.Picture != "v1" {
+		got.Visibility != social.VisibilityPublic || got.Picture != "v1" || got.AvatarID != "sub-ana" {
 		t.Errorf("ana = %+v, %v", got, err)
 	}
 	for blocker, blocked := range map[string]string{ana.ID: di, mo.ID: ana.ID} {
@@ -375,5 +375,32 @@ func handOver(t *testing.T, s *Store, id, subject string) {
 	t.Helper()
 	if err := s.HandOver(context.Background(), accounts.ExternalIdentity{UserID: id, Issuer: idp, Subject: subject}); err != nil {
 		t.Fatal(err)
+	}
+}
+
+// The people synced before avatar_id get theirs on start: from kipitid's issuer only, another provider's subject may
+// be an email.
+func TestFillAvatarIDs(t *testing.T) {
+	ctx := context.Background()
+	s := newStore(t)
+	p := s.People(idp)
+	_ = p.UpsertUser(ctx, client.User{Subject: "sub-ana", Name: "Ana"})
+	ana, _ := p.UserID(ctx, "sub-ana")
+	bo, cy, di := linked(t, s, "bo@b.c", "Bo", "sub-bo"), account(t, s, "cy@b.c", "Cy"), account(t, s, "di@b.c", "Di")
+	for _, id := range []string{bo.ID, cy.ID} {
+		if _, err := s.LinkIdentity(ctx, accounts.ExternalIdentity{UserID: id, Issuer: "https://other.example", Subject: id + "@other.example"}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, err := s.db.ExecContext(ctx, "UPDATE users SET avatar_id = ''"); err != nil {
+		t.Fatal(err)
+	}
+	if err := p.FillAvatarIDs(ctx); err != nil {
+		t.Fatal(err)
+	}
+	for id, want := range map[string]string{ana: "sub-ana", bo.ID: "sub-bo", cy.ID: "", di.ID: ""} {
+		if u, err := s.GetUser(ctx, id); err != nil || u.AvatarID != want {
+			t.Errorf("%s: avatar id = %q, %v; want %q", u.Name, u.AvatarID, err, want)
+		}
 	}
 }

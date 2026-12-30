@@ -120,7 +120,8 @@ ways to sign in, devices, agents, deleting the account); Admin (members, invites
   other's workouts, kudos and comments; the person blocked finds someone private who isn't their friend, and nothing says
   why. Their new friend request waits, unseen and unannounced. Signed out, a public workout stays public.
   `TestReadsRespectBlocks` runs every read of other people through `socialtest.RunBlocked`, and fails on a route it doesn't list.
-- Pictures are kipitid's, shown wherever a person is, to the signed-in; without one, the avatar drawn from their id.
+- Pictures are kipitid's, shown wherever a person is, to the signed-in; without one, the avatar drawn
+  from their id at kipitid (`avatarId`), the same in every app, or from their id here when they aren't kipitid's.
 
 ### Account and data
 - The shared accounts module of kipitid and its pages (`@kipit-labs/accounts`): email + password, passkeys,
@@ -239,7 +240,7 @@ seconds. No floats in the database, so 92.5 kg is always 92 500 and conversion t
 
 | Table | Key columns | Notes |
 |---|---|---|
-| `users` | email, password_hash, name, unit (kg\|lb), visibility (in force), kipitid_visibility (the last synced, NULL before; the default for an account a sign-in at kipitid made ahead of its sync), visibility_from (kipitid\|link\|app: whose choice), link_visibility (the sync's person's, until the link is settled), language, plates (JSON `{barG, platesG}`, NULL for the unit's standard set), push_muted, suggest_off, link_owed, kipitid_banned, sessions_revoked_at, picture (its version at kipitid) | the accounts module's account + kipitfit's settings for units, plates and notifications |
+| `users` | email, password_hash, name, unit (kg\|lb), visibility (in force), kipitid_visibility (the last synced, NULL before; the default for an account a sign-in at kipitid made ahead of its sync), visibility_from (kipitid\|link\|app: whose choice), link_visibility (the sync's person's, until the link is settled), language, plates (JSON `{barG, platesG}`, NULL for the unit's standard set), push_muted, suggest_off, link_owed, kipitid_banned, sessions_revoked_at, picture (its version at kipitid), avatar_id (their id at kipitid, for the generated avatar) | the accounts module's account + kipitfit's settings for units, plates and notifications |
 | `user_groups`, `identities`, `sessions`, `invites`, `password_resets`, `signups`, `passkeys`, `recovery_codes`, `usernames`, `audit_events` | as the accounts module's `Repo` needs them (migration 00022) | `github.com/kipit-labs/kipitid/accounts`; its contract test (`accountstest.Run`, `RunKipitid`) runs on the store |
 | `exercises` | owner_id (NULL = library), slug, name, kind, category, equipment, primary_muscles / secondary_muscles / instructions (JSON), force, level, mechanic | library rows upserted by slug on start when the embedded dataset changes (`meta.exercise_library_version`), never deleted; custom rows per user, archived (`archived_at`) instead of deleted while a routine or workout uses them |
 | `exercise_steps` | user_id, exercise_id, step_g | how much a suggested weight moves by, when the user changed it; follows its exercise into a new pack |
