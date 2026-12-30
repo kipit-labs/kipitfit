@@ -1,6 +1,6 @@
 ---
 name: release
-description: Cut a kipitfit release — bump `VERSION` in a `chore(release): X.Y.Z` PR and merge it (the release workflow tags and publishes the image), then deploy it to the homelab. Use when the user says "release", "cut a release", "deploy", or invokes /release [version|major|minor|patch].
+description: Cut a kipitfit release — bump `VERSION` in a `chore(release): X.Y.Z` PR and merge it (the release workflow tags and publishes the image). Use when the user says "release", "cut a release", or invokes /release [version|major|minor|patch].
 argument-hint: "[patch|minor|major|X.Y.Z]"
 disable-model-invocation: true
 ---
@@ -44,21 +44,4 @@ tag. Tags are bare semver, no `v` prefix.
    --exit-status`; on failure stop and show `gh run view <id> --log-failed`). Check the image is pullable:
    `docker manifest inspect ghcr.io/kipit-labs/kipitfit:X.Y.Z`.
 
-6. **Deploy.** Prod runs on the homelab k3s cluster: ArgoCD auto-syncs `main` of `~/work/homelab/ops`, so
-   the push is the deploy. Pin the tag only now that the image exists:
-   ```sh
-   cd ~/work/homelab/ops
-   git status --porcelain            # must be empty, else stop
-   git checkout main && git pull --ff-only
-   docker buildx imagetools inspect ghcr.io/kipit-labs/kipitfit:X.Y.Z --format '{{.Manifest.Digest}}'
-   ```
-   In `clusters/homelab/infrastructure/kipitfit/deployment.yaml`, set the image to
-   `ghcr.io/kipit-labs/kipitfit:X.Y.Z@<digest>` (exact version and digest, never `latest`); `git diff` shows only that
-   line. Then `git commit -am "chore(kipitfit): bump image to X.Y.Z" && git push origin main`. ArgoCD can take a while
-   to notice: `ssh mat@morpheus 'sudo -n kubectl -n argocd annotate application kipitfit
-   argocd.argoproj.io/refresh=hard --overwrite'`. Check the rollout there:
-   `sudo -n kubectl -n kipitfit rollout status deploy/kipitfit`, then `curl -s -o /dev/null -w '%{http_code}'
-   https://<production host>/api/health` answers 204.
-   To roll back, pin the previous version's tag and digest the same way (the git log of that file has it).
-
-7. **Report**: version, GitHub release URL, image tag, ops commit and the rollout and health check results.
+6. **Report**: version, GitHub release URL and image tag.
