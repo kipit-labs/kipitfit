@@ -173,7 +173,9 @@ kipitfit yet" in friends lists). Friend requests, accepts, removals and blocks g
 answer `kipitid_failed` (503) when kipitid doesn't take them. The name, language and unit of an account
 kipitid made are kipitid's: Settings show the name and language and link to its account page to change them, and the admin pages link to its admin,
 and `PATCH /api/me` refuses them (`profile_at_provider`); plates, notifications and suggested weights stay here. People's pictures are kipitid's too: kipitfit shows them, fetched from kipitid for signed-in people only, and the
-avatar drawn from their id to everyone else, or without kipitid. The link opens
+avatar drawn from their id to everyone else, or without kipitid. kipitfit can wear kipitid's theme (0.12.0 or later): "Use this
+server's theme" on kipitfit, in Admin › Apps at kipitid, gives it the colours, corners, font and density set there, within
+5 minutes and at the next page load; off, or alone, it has its own. The link opens
 `<issuer>/account?from=<client ID>`, so kipitid's page links back to kipitfit. A ban or a sign-out everywhere at
 kipitid ends the sessions here, and a sign-in kipitid made before it (one waiting to link, say) starts none
 (`sign_in_revoked`); a session such a sign-in started anyway (dated by kipitid's sign-in) ends at its next use,
@@ -279,7 +281,7 @@ summary, `card.png`, URLs from `KIPITFIT_APP_URL`), so chat apps show a preview.
 | Method | Path | Auth | Does |
 |---|---|---|---|
 | GET | `/api/health` | none | 204 when up. |
-| GET | `/api/auth/state` | none | The accounts module's state (`setupRequired`, `registrationOpen`, `emailEnabled`, `passkeys`, `localOff`, `user?`, `adminAccess?`, `mfa?`…) with `oidc?`, the provider's issuer URL, and `account?`, its account page (`<issuer>/account?from=<client ID>`) when it is kipitid. |
+| GET | `/api/auth/state` | none | The accounts module's state (`setupRequired`, `registrationOpen`, `emailEnabled`, `passkeys`, `localOff`, `user?`, `adminAccess?`, `mfa?`…) with `oidc?`, the provider's issuer URL, `account?`, its account page (`<issuer>/account?from=<client ID>`) when it is kipitid, and `theme?`, the look kipitid's admin has the app take. |
 | | `/api/auth/…`, `/api/me/…`, `/api/invites/…`, `/api/admin/users…`, `/api/admin/invites…`, `/api/admin/groups`, `/api/admin/audit` | | The accounts module's routes (`accountshttp`, see its `routes.go`): setup, sign-in, sign-up and its email check, resets, recovery, second factors, passkeys, sessions, invites, members (an admin sees and ends a member's sessions, `/api/admin/users/{id}/sessions[/{sid}]`, and deletes an account, `DELETE /api/admin/users/{id}`, which for an account linked to kipitid means it leaves kipitfit), bans, the audit log. |
 | POST | `/api/auth/logout` | none | Ends the session: `204`, or `200` `{redirect}` for a session signed in at the provider, where the page sends the browser to sign out there too. |
 | GET | `/api/auth/oidc/start` | none | `?next=/page`: sends the browser to the provider to sign in; `&prompt=login` asks it to check who it is again. |

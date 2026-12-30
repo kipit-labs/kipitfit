@@ -1,4 +1,5 @@
 import type { Account, AuthState as AccountsState } from "@kipit-labs/accounts";
+import type { AppTheme } from "@kipit-labs/kipitidy/app-theme";
 
 import type { LoggedSet, WorkoutBody } from "@/features/live/model";
 import type { Recent } from "@/lib/suggest";
@@ -80,7 +81,7 @@ export type PushDevice = { name: string; endpoint: string; createdAt: string };
 
 /** The accounts module's state; oidc is the provider's issuer, when there is one; account its account page (kipitid's),
  * where the accounts it signs in edit their profile. */
-export type AuthState = AccountsState<User> & { oidc?: string; account?: string };
+export type AuthState = AccountsState<User> & { oidc?: string; account?: string; /** The look kipitid's admin has the app take, unset for its own. */ theme?: AppTheme };
 
 export type ExerciseKind =
   | "weight_reps"
