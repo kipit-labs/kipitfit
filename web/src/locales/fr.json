@@ -88,7 +88,8 @@
     "days_one": "{{count}} jour",
     "days_many": "{{count}} jours",
     "days_other": "{{count}} jours",
-    "noSets": "Aucune série sur cette période."
+    "noSets": "Aucune série sur cette période.",
+    "vsLastWeek": "Semaine passée en gris."
   },
   "me": {
     "unit": "Unité de poids",
@@ -512,7 +513,10 @@
     "workout": "Séance",
     "sortedAmong_one": "Triée parmi {{count}} séance, la plus récente",
     "sortedAmong_many": "Triée parmi les {{count}} séances les plus récentes",
-    "sortedAmong_other": "Triée parmi les {{count}} séances les plus récentes"
+    "sortedAmong_other": "Triée parmi les {{count}} séances les plus récentes",
+    "sets_one": "{{count}} série",
+    "sets_many": "{{count}} séries",
+    "sets_other": "{{count}} séries"
   },
   "friends": {
     "title": "Amis",

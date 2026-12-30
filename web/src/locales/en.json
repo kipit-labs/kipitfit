@@ -84,7 +84,8 @@
     "musclesDescription": "Working sets, by primary muscle.",
     "days_one": "{{count}} day",
     "days_other": "{{count}} days",
-    "noSets": "No sets in this period."
+    "noSets": "No sets in this period.",
+    "vsLastWeek": "Last week in grey."
   },
   "me": {
     "unit": "Weight unit",
@@ -501,7 +502,9 @@
     "menu": "Options for {{title}}",
     "workout": "Workout",
     "sortedAmong_one": "Sorted among the {{count}} most recent workout",
-    "sortedAmong_other": "Sorted among the {{count}} most recent workouts"
+    "sortedAmong_other": "Sorted among the {{count}} most recent workouts",
+    "sets_one": "{{count}} set",
+    "sets_other": "{{count}} sets"
   },
   "friends": {
     "title": "Friends",

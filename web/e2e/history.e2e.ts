@@ -59,7 +59,7 @@ test("the history sorts by its columns from lg, a list on phones", async ({ page
   await expect(sets).not.toHaveAttribute("aria-sort");
   // All the history is loaded: nothing to say about it.
   await expect(table.getByText(/^Sorted among/)).toHaveCount(0);
-  await expect(table.getByRole("row").filter({ hasText: "Long" })).toContainText("1:30:00");
+  await expect(table.getByRole("row").filter({ hasText: "Long" })).toContainText("1 h 30");
 
   await titles.filter({ hasText: "Short" }).click();
   await expect(page.getByRole("heading", { name: "Short", level: 1 })).toBeVisible();

@@ -15,12 +15,14 @@ import { errorMessage } from "@/lib/errors";
 import { exerciseName } from "@/lib/exercises";
 import { useLg } from "@/lib/media";
 import { nextSort, sortBy, type Sort } from "@/lib/sort";
-import { formatDuration, formatWeight, formatWhen as when } from "@/lib/units";
+import { durationText } from "@/lib/stats";
+import { formatWeight, formatWhen as when } from "@/lib/units";
+import { currentLanguage } from "@/i18n";
 
 import { SortHead } from "@/features/layout/SortHead";
 
 const secondsOf = (w: LoggedWorkout) => Math.round((Date.parse(w.endedAt) - Date.parse(w.startedAt)) / 1000);
-const durationOf = (w: LoggedWorkout) => formatDuration(secondsOf(w));
+const durationOf = (w: LoggedWorkout) => durationText(secondsOf(w));
 const setCount = (w: LoggedWorkout) => w.exercises.reduce((n, e) => n + e.sets.length, 0);
 
 export function Back({ to, label }: { to: string; label: string }) {
@@ -67,13 +69,20 @@ export function History() {
       ) : lg ? (
         <WorkoutTable workouts={workouts} unit={unit} more={list.hasNextPage} />
       ) : (
-        <ul className="space-y-2">
-          {workouts.map((w) => (
-            <li key={w.id}>
-              <WorkoutCard workout={w} unit={unit} />
-            </li>
+        <div className="space-y-6">
+          {byMonth(workouts).map(([month, ws]) => (
+            <section key={month} aria-label={month}>
+              <h2 className="mb-2 text-sm font-medium text-muted-foreground first-letter:uppercase">{month}</h2>
+              <ul className="space-y-2">
+                {ws.map((w) => (
+                  <li key={w.id}>
+                    <WorkoutCard workout={w} unit={unit} />
+                  </li>
+                ))}
+              </ul>
+            </section>
           ))}
-        </ul>
+        </div>
       )}
       {list.hasNextPage && (
         <Button variant="outline" className="mt-4 w-full" loading={list.isFetchingNextPage} onClick={() => list.fetchNextPage()}>
@@ -82,6 +91,16 @@ export function History() {
       )}
     </>
   );
+}
+
+/** The workouts under each month's name, in the order given. */
+function byMonth(workouts: LoggedWorkout[]): [string, LoggedWorkout[]][] {
+  const months = new Map<string, LoggedWorkout[]>();
+  for (const w of workouts) {
+    const month = new Date(w.startedAt).toLocaleDateString(currentLanguage(), { month: "long", year: "numeric" });
+    months.set(month, [...(months.get(month) ?? []), w]);
+  }
+  return [...months];
 }
 
 export function WorkoutCard({ workout: w, unit }: { workout: LoggedWorkout; unit: Unit }) {
@@ -100,14 +119,10 @@ export function WorkoutCard({ workout: w, unit }: { workout: LoggedWorkout; unit
           </span>
         )}
       </div>
-      <Facts workout={w} unit={unit} />
-      <ul className="mt-2 space-y-0.5 text-sm text-muted-foreground">
-        {w.exercises.map((e, i) => (
-          <li key={i} className="truncate">
-            {t("history.exerciseSets", { count: e.sets.length, name: exerciseName(e.exercise) })}
-          </li>
-        ))}
-      </ul>
+      <p className="mt-2 text-sm font-medium tabular-nums">
+        {[durationOf(w), `${formatWeight(w.volumeG, unit)} ${unit}`, t("history.sets", { count: setCount(w) })].join(" · ")}
+      </p>
+      <p className="line-clamp-2 text-sm text-muted-foreground">{w.exercises.map((e) => exerciseName(e.exercise)).join(", ")}</p>
     </Link>
   );
 }
