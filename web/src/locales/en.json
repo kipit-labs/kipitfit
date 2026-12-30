@@ -59,10 +59,10 @@
   },
   "workout": {
     "library": "Exercise library",
-    "libraryDescription": "Browse the exercises and create your own.",
     "startEmpty": "Start empty workout",
     "history": "History",
-    "historyDescription": "Your past workouts, to look back on or fix."
+    "resume": "Resume workout",
+    "libraryDescription": "Browse the exercises and create your own."
   },
   "progress": {
     "emptyTitle": "No progress to show",

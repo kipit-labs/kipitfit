@@ -175,3 +175,13 @@ test("programs speak French", async ({ page, account: _ }) => {
   await page.getByRole("button", { name: "Arrêter Base" }).click();
   await expect(page.getByRole("alertdialog", { name: "Arrêter Base ?" })).toContainText("Vos séances restent.");
 });
+
+test("a workout under way comes before today's", async ({ page, account: _ }) => {
+  await followed(page, 2);
+  await page.goto("/workout");
+  await expect(card(page, "Today's workout")).toBeVisible();
+  await startFromList(page);
+  await tab(page, "Workout").click();
+  await expect(page.getByRole("main").getByRole("link", { name: "Resume workout" })).toBeVisible();
+  await expect(card(page, "Today's workout")).toHaveCount(0);
+});

@@ -4,7 +4,6 @@ import {
   ArrowUp,
   ChevronDown,
   ClipboardList,
-  Calculator,
   CalendarRange,
   CloudAlert,
   CloudOff,
@@ -42,7 +41,7 @@ import { api, ApiError, type Folder, type Routine } from "@/lib/api";
 import { useMe } from "@/lib/auth";
 import { errorMessage } from "@/lib/errors";
 import { move, routinesQuery } from "@/lib/routines";
-import { discardFinish, retryFinish, useOutbox } from "@/features/live/store";
+import { discardFinish, retryFinish, useLive, useOutbox } from "@/features/live/store";
 
 import { TodayCard } from "@/features/programs/TodayCard";
 import { useProgram } from "@/features/programs/useProgram";
@@ -54,20 +53,33 @@ import { exerciseName } from "@/lib/exercises";
 type Data = { folders: Folder[]; routines: Routine[] };
 type Start = (routine?: Routine) => void;
 
-/** The Workout tab: start a workout, the routines in their folders, the history, the library, the tools. */
+/** The Workout tab: start a workout, the routines in their folders, the history, the library. */
 export function Workout() {
   const { t } = useTranslation();
   const [begin, startDialog] = useStartWorkout();
   const followed = useProgram();
+  const live = useLive(useMe().id);
+  const planned = !!useQuery(routinesQuery).data?.routines.length;
   return (
     <>
       <PageHeader title={t("nav.workout")} className="mb-6" />
       <Outbox />
-      <TodayCard begin={begin} />
-      <Button size="lg" variant={followed ? "outline" : "default"} className="w-full" onClick={() => begin()}>
-        <Play data-icon="inline-start" />
-        {t("workout.startEmpty")}
-      </Button>
+      {/* One thing to do at a time: a workout under way comes before the next one. */}
+      {!live && <TodayCard begin={begin} />}
+      {live ? (
+        <Button size="lg" className="w-full" asChild>
+          <Link to="/live">
+            <Play data-icon="inline-start" />
+            {t("workout.resume")}
+          </Link>
+        </Button>
+      ) : (
+        // With something planned, that is what to start.
+        <Button size="lg" variant={followed || planned ? "outline" : "default"} className="w-full" onClick={() => begin()}>
+          <Play data-icon="inline-start" />
+          {t("workout.startEmpty")}
+        </Button>
+      )}
       {startDialog}
 
       <div className="mt-8 mb-3 flex items-center justify-between gap-2">
@@ -78,17 +90,14 @@ export function Workout() {
 
       {/* From md the sidebar has them. */}
       <div className="mt-8 space-y-3 md:hidden">
-        <LinkCard asChild icon={CalendarRange} heading={t("programs.title")} description={t("programs.description")}>
+        <LinkCard asChild icon={CalendarRange} heading={t("programs.title")}>
           <Link to="/programs" />
         </LinkCard>
-        <LinkCard asChild icon={History} heading={t("workout.history")} description={t("workout.historyDescription")}>
+        <LinkCard asChild icon={History} heading={t("workout.history")}>
           <Link to="/history" />
         </LinkCard>
-        <LinkCard asChild icon={Library} heading={t("workout.library")} description={t("workout.libraryDescription")}>
+        <LinkCard asChild icon={Library} heading={t("workout.library")}>
           <Link to="/exercises" />
-        </LinkCard>
-        <LinkCard asChild icon={Calculator} heading={t("tools.title")} description={t("tools.description")}>
-          <Link to="/tools" />
         </LinkCard>
       </div>
     </>
