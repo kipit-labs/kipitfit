@@ -88,6 +88,26 @@ test("the profile link goes out through the phone's share sheet", async ({ page,
   await expect(page).toHaveTitle(`shared ${link}`);
 });
 
+// Rare and hard to undo: from the friend's page, behind a menu and a question.
+test("unfriending is on the friend's page, once confirmed", async ({ page, account: _, friend: bo }) => {
+  const id = async (p: typeof page) => (await (await p.request.get("/api/me")).json()).id as string;
+  expect((await bo.request.put(`/api/social/friends/${await id(page)}`)).ok()).toBe(true);
+  expect((await page.request.put(`/api/social/friends/${await id(bo)}`)).ok()).toBe(true);
+  await page.goto("/friends");
+  const friends = page.getByRole("list", { name: "1 friend" });
+  await expect(friends).toContainText("Bo");
+  await expect(friends.getByRole("button")).toHaveCount(0);
+  await friends.getByRole("link", { name: /Bo/ }).click();
+  await page.getByRole("button", { name: "Actions for Bo" }).click();
+  await page.getByRole("menuitem", { name: "Unfriend" }).click();
+  const confirm = page.getByRole("alertdialog", { name: "Unfriend Bo?" });
+  await expect(confirm).toContainText("You'll no longer see each other's friends-only workouts.");
+  await confirm.getByRole("button", { name: "Unfriend" }).click();
+  await expect(page.getByRole("button", { name: "Add friend" })).toBeVisible();
+  await page.goto("/friends");
+  await expect(page.getByText("No friends yet.")).toBeVisible();
+});
+
 test("blocking someone ends the friendship without telling them, until unblocked", async ({ page, account: _, friend: bo }) => {
   await tab(page, "Settings").click();
   await page.getByRole("radio", { name: "Everyone" }).click();
@@ -104,7 +124,8 @@ test("blocking someone ends the friendship without telling them, until unblocked
 
   // From his page.
   await page.getByRole("list", { name: "1 friend" }).getByRole("link", { name: /Bo/ }).click();
-  await page.getByRole("button", { name: "Block", exact: true }).click();
+  await page.getByRole("button", { name: "Actions for Bo" }).click();
+  await page.getByRole("menuitem", { name: "Block" }).click();
   await expect(page.getByRole("alertdialog")).toContainText("You no longer see each other's workouts");
   await page.getByRole("alertdialog").getByRole("button", { name: "Block", exact: true }).click();
   await expect(page.getByRole("button", { name: "Unblock" })).toBeVisible();
