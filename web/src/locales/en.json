@@ -27,7 +27,6 @@
     "account": "Account",
     "settings": "Settings",
     "admin": "Admin",
-    "more": "More",
     "main": "Main",
     "skip": "Skip to content"
   },
@@ -37,8 +36,9 @@
     "notifications": "Notifications",
     "security": "Security",
     "data": "Data",
-    "danger": "Danger",
-    "training": "Training"
+    "training": "Training",
+    "securityDescription": "How you sign in, your devices and agents, deleting your account.",
+    "account": "Account"
   },
   "admin": {
     "description": "Who may join, and who runs this kipitfit.",
@@ -60,7 +60,6 @@
   "workout": {
     "library": "Exercise library",
     "startEmpty": "Start empty workout",
-    "history": "History",
     "resume": "Resume workout",
     "libraryDescription": "Browse the exercises and create your own."
   },

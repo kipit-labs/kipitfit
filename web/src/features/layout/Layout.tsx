@@ -23,7 +23,6 @@ import { AppShell, type AppShellGroup } from "@kipit-labs/kipitidy/app-shell";
 import { DropdownMenuItem, DropdownMenuSeparator } from "@kipit-labs/kipitidy/dropdown-menu";
 import { usePageFocus } from "@kipit-labs/kipitidy/page-focus";
 import { usePageTitle } from "@kipit-labs/kipitidy/page-title";
-import { useSidebar } from "@kipit-labs/kipitidy/sidebar";
 import { SidebarBrand } from "@kipit-labs/kipitidy/sidebar-brand";
 import { SidebarUser } from "@kipit-labs/kipitidy/sidebar-user";
 import { useIsMobile } from "@kipit-labs/kipitidy/use-mobile";
@@ -43,7 +42,8 @@ import { LiveBar, LivePanel, RestClock } from "@/features/live/RestBar";
 /** A route's `handle`: how wide its page may grow from md (a Tailwind max-width class), else `max-w-6xl`. */
 export type PageHandle = { width?: string };
 
-/** Each nav entry with the paths that are its pages; a path matches itself and what is under it. */
+/** Each nav entry with the paths that are its pages; a path matches itself and what is under it. The entries that are no
+ * tab on phones are reached there from a page of their group's first tab. */
 const groups = [
   {
     label: "nav.train",
@@ -51,7 +51,7 @@ const groups = [
       { href: "/workout", icon: Dumbbell, label: "nav.workout", paths: ["/workout", "/live"] },
       { href: "/routines", icon: ClipboardList, label: "nav.routines", paths: ["/routines"], tab: false },
       { href: "/programs", icon: CalendarRange, label: "nav.programs", paths: ["/programs"], tab: false },
-      { href: "/history", icon: History, label: "nav.history", paths: ["/history", "/workouts"], tab: false },
+      { href: "/history", icon: History, label: "nav.history", paths: ["/history", "/workouts"] },
       { href: "/exercises", icon: Library, label: "nav.exercises", paths: ["/exercises"], tab: false },
     ],
   },
@@ -78,14 +78,14 @@ const groups = [
   },
 ];
 
-/** A workout, an exercise, a person: their page names the tab itself. */
-const named = /^\/(workouts|exercises|users)\/[^/]+$/;
+/** A workout, an exercise, a person, Security: their page names the tab itself. */
+const named = /^\/(workouts|exercises|users|settings)\/[^/]+$/;
 
 const under = (path: string, paths: string[]) => paths.some((p) => path === p || path.startsWith(p + "/"));
 
 /**
- * The signed-in app: an icon rail from md, a full sidebar from lg, a bottom tab bar on phones (Workout, Stats, Feed,
- * Settings, the rest under More). The running workout sits in the sidebar's footer from lg (the live page has its own
+ * The signed-in app: an icon rail from md, a full sidebar from lg, a bottom tab bar on phones (Workout, History, Stats,
+ * Feed, Settings). The running workout sits in the sidebar's footer from lg (the live page has its own
  * rail there), else in one bar at the bottom of the page, over the tabs.
  */
 export function Layout() {
@@ -121,21 +121,27 @@ export function Layout() {
     return () => removeEventListener("online", send);
   }, [me.id, qc, t]);
 
+  const group = groups.find((g) => g.items.some((i) => under(path, i.paths)));
+  const item = group?.items.find((i) => under(path, i.paths));
+  // On phones a tab stands for the entries reached from it too: Workout for the library.
+  const section = phone && item?.tab === false ? group?.items[0] : item;
+  // Where a waiting friend request is counted: Friends, on phones the tab it is reached from.
+  const social = phone ? "/feed" : "/friends";
   const nav: AppShellGroup[] = groups.map((g) => ({
     label: t(g.label),
     items: g.items
-      .filter((i) => i.href !== "/admin" || isAdmin(me))
-      .map(({ paths, label, ...i }) => ({
-        ...i,
-        label: t(label),
+      .filter((i) => (i.href !== "/admin" || isAdmin(me)) && !(phone && i.tab === false))
+      .map((i) => ({
+        href: i.href,
+        icon: i.icon,
+        tab: i.tab,
+        label: t(i.label),
         // The page itself is announced as such; a page under it (a workout under History) highlights it as its section.
         current: path === i.href,
-        // On phones a tab stands for its whole group, as the Workout tab did for the history and the library.
-        active: under(path, i.tab === false || !phone ? paths : g.items.flatMap((x) => x.paths)),
-        ...(i.href === "/friends" && requests > 0 && { badge: requests, badgeLabel: t("friends.requestCount", { count: requests }) }),
+        active: i.href === section?.href,
+        ...(i.href === social && requests > 0 && { badge: requests, badgeLabel: t("friends.requestCount", { count: requests }) }),
       })),
   }));
-  const item = groups.flatMap((g) => g.items).find((i) => under(path, i.paths));
   usePageTitle(named.test(path) ? undefined : item ? t(item.label) : "");
   usePageFocus(path);
   // A new page opens at its top; back and forward, the browser restores the position itself.
@@ -150,25 +156,29 @@ export function Layout() {
   return (
     <AppShell
       nav={nav}
-      moreLabel={t("nav.more")}
       navLabel={t("nav.main")}
       skipLabel={t("nav.skip")}
       collapse="md"
       // Link, not NavLink: the shell sets aria-current itself, from `current` and `active`.
       renderLink={(item, children) => <Link to={item.href}>{children}</Link>}
+      // None on phones, where either would bring a More tab: Settings has the version and signing out.
       header={
-        <SidebarBrand
-          logo={<img src="/icon.svg" alt="" className="rounded-[27%] dark:ring-1 dark:ring-white/25" />}
-          name="kipitfit"
-          version={__APP_VERSION__}
-        />
+        !phone && (
+          <SidebarBrand
+            logo={<img src="/icon.svg" alt="" className="rounded-[27%] dark:ring-1 dark:ring-white/25" />}
+            name="kipitfit"
+            version={__APP_VERSION__}
+          />
+        )
       }
       footer={
-        <>
-          {/* From lg only: the rail would clip it, and on phones it would land in More; the bar at the bottom shows it. */}
-          {panel && <LivePanel live={live} resume={resume} />}
-          <UserMenu />
-        </>
+        !phone && (
+          <>
+            {/* From lg only: the rail would clip it; the bar at the bottom shows it. */}
+            {panel && <LivePanel live={live} resume={resume} />}
+            <UserMenu />
+          </>
+        )
       }
     >
       {live?.rest && <RestClock rest={live.rest} />}
@@ -188,11 +198,10 @@ export function Layout() {
 function UserMenu() {
   const { t } = useTranslation();
   const me = useMe();
-  const { setOpenMobile } = useSidebar();
   const signOut = useSignOut(useErrorToast()());
   return (
     <SidebarUser person={me} src={usePicture()(me)} detail={me.email} label={t("nav.user", { name: me.name })}>
-      <DropdownMenuItem asChild onSelect={() => setOpenMobile(false)}>
+      <DropdownMenuItem asChild>
         <Link to="/settings">
           <UserRound aria-hidden />
           {t("nav.userAccount")}

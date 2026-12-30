@@ -51,15 +51,7 @@ export function History() {
   const workouts = list.data?.pages.flatMap((p) => p.workouts) ?? [];
   return (
     <>
-      <PageHeader
-        title={t("history.title")}
-        back={
-          <Link to="/workout" className="md:hidden">
-            {t("nav.workout")}
-          </Link>
-        }
-        className="mb-6"
-      />
+      <PageHeader title={t("history.title")} className="mb-6" />
       {list.isPending ? (
         <Loading className="py-12" />
       ) : list.isError ? (

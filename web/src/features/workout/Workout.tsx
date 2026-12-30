@@ -8,7 +8,6 @@ import {
   CloudAlert,
   CloudOff,
   FolderPlus,
-  History,
   Library,
   MoreVertical,
   Pencil,
@@ -53,7 +52,7 @@ import { exerciseName } from "@/lib/exercises";
 type Data = { folders: Folder[]; routines: Routine[] };
 type Start = (routine?: Routine) => void;
 
-/** The Workout tab: start a workout, the routines in their folders, the history, the library. */
+/** The Workout tab: start a workout, the routines in their folders, the programs, the library. */
 export function Workout() {
   const { t } = useTranslation();
   const [begin, startDialog] = useStartWorkout();
@@ -92,9 +91,6 @@ export function Workout() {
       <div className="mt-8 space-y-3 md:hidden">
         <LinkCard asChild icon={CalendarRange} heading={t("programs.title")}>
           <Link to="/programs" />
-        </LinkCard>
-        <LinkCard asChild icon={History} heading={t("workout.history")}>
-          <Link to="/history" />
         </LinkCard>
         <LinkCard asChild icon={Library} heading={t("workout.library")}>
           <Link to="/exercises" />

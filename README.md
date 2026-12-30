@@ -82,7 +82,7 @@ claude mcp add --transport http kipitfit https://fit.example.com/mcp
 ```
 
 Then run `/mcp` in Claude Code and pick kipitfit: your browser opens, you sign in if you aren't, and choose whether it
-may read, write, or both. Settings lists the agents connected and disconnects them; one not used for 30 days, or a new
+may read, write, or both. Settings → Security lists the agents connected and disconnects them; one not used for 30 days, or a new
 password, disconnects them too. An agent reaches only your own data, never your friends' workouts, and can't delete
 anything. The agent must describe itself by a client ID metadata document, as Claude Code does.
 

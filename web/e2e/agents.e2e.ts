@@ -58,7 +58,7 @@ test("an AI agent connects by signing in, for what it was allowed, until disconn
   expect(names).not.toContain("create_routine");
   expect(names).not.toContain("update_routine");
 
-  await page.goto("/settings");
+  await page.goto("/settings/security");
   await page.getByRole("button", { name: "Disconnect Test agent" }).click();
   await expect(page.getByRole("button", { name: "Disconnect Test agent" })).toBeHidden();
   expect((await tools()).status()).toBe(401);

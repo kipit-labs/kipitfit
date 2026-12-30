@@ -39,7 +39,7 @@ test("plan a routine, then train it live from start to finish", async ({ page, a
   await expect(page.getByText("Workout saved")).toBeVisible();
   await expect(routine).toContainText("Last done today");
 
-  await page.getByRole("link", { name: /^History/ }).click();
+  await tab(page, "History").click();
   await page.getByRole("link", { name: /^Leg day/ }).click();
   await expect(page.getByRole("heading", { name: "Leg day" })).toBeVisible();
   await expect(page.getByRole("listitem").filter({ hasText: "100 kg × 6" })).toBeVisible();
@@ -133,7 +133,7 @@ test("a discarded workout leaves nothing behind", async ({ page, account: _ }) =
   await confirm.getByRole("button", { name: /Discard/ }).click();
   await expect(page.getByRole("heading", { name: "Workout" })).toBeVisible();
   await expect(page.getByRole("link", { name: /Resume$/ })).toHaveCount(0);
-  await page.getByRole("link", { name: /^History/ }).click();
+  await tab(page, "History").click();
   await expect(page.getByText("No workouts yet")).toBeVisible();
 });
 
