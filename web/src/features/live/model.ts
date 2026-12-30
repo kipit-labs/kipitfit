@@ -131,6 +131,7 @@ export type Action =
   | { type: "swapExercise"; i: number; exercise: ExerciseSummary }
   | { type: "superset"; i: number }
   | { type: "exerciseNotes"; i: number; notes: string }
+  | { type: "exerciseRest"; i: number; restS: number | null }
   | { type: "addSet"; i: number }
   | { type: "removeSet"; i: number; j: number }
   | { type: "updateSet"; i: number; j: number; patch: Partial<LiveSet> }
@@ -175,6 +176,8 @@ export function reduce(live: Live, a: Action): Live {
       return { ...live, exercises: exs[a.i].superset ? leaveSuperset(exs, a.i) : supersetWithNext(exs, a.i) };
     case "exerciseNotes":
       return { ...live, exercises: at(a.i, (e) => ({ ...e, notes: a.notes })) };
+    case "exerciseRest":
+      return { ...live, exercises: at(a.i, (e) => ({ ...e, restS: a.restS })) };
     case "addSet":
       return { ...live, exercises: at(a.i, (e) => ({ ...e, sets: [...e.sets, blankSet()] })) };
     case "removeSet":
@@ -245,8 +248,14 @@ export function hint(live: Live, i: number, j: number): Partial<LoggedSet> {
   if (prev) return prev;
   const e = live.exercises[i];
   const t = sameRank(e.sets, j, e.targets);
-  if (!t) return {};
-  return { weightG: t.weightG, reps: t.repsMax ?? t.repsMin, durationS: t.durationS, distanceM: t.distanceM };
+  // What neither says, the set before it does: one more set is most often the same again.
+  const before = e.sets.slice(0, j).filter((s) => s.type === e.sets[j].type && [s.weightG, s.reps, s.durationS, s.distanceM].some((v) => v != null)).at(-1);
+  return {
+    weightG: t?.weightG ?? before?.weightG,
+    reps: t?.repsMax ?? t?.repsMin ?? before?.reps,
+    durationS: t?.durationS ?? before?.durationS,
+    distanceM: t?.distanceM ?? before?.distanceM,
+  };
 }
 
 /** s ticked done, its empty fields taken from the hint; null when a needed value is still missing. */

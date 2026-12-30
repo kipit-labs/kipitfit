@@ -134,6 +134,21 @@ describe("live workout", () => {
     expect(l.exercises[0].sets[1]).toMatchObject({ done: false, weightG: 85000 });
   });
 
+  it("offers the set before again when neither last time nor the routine says, of the same type only", () => {
+    const l = run(
+      start("id", "u", t0),
+      { type: "addExercises", exercises: [bench] },
+      { type: "updateSet", i: 0, j: 0, patch: { weightG: 100000, reps: 5 } },
+      { type: "addSet", i: 0 },
+      { type: "addSet", i: 0 },
+      { type: "updateSet", i: 0, j: 2, patch: { type: "warmup" } },
+    );
+    expect(hint(l, 0, 1)).toMatchObject({ weightG: 100000, reps: 5 });
+    expect(hint(l, 0, 2).weightG).toBeUndefined();
+    expect(run(l, { type: "toggleSet", i: 0, j: 1, now: t0 }).exercises[0].sets[1]).toMatchObject({ done: true, weightG: 100000, reps: 5 });
+    expect(run(l, { type: "toggleSet", i: 0, j: 2, now: t0 }).exercises[0].sets[2].done).toBe(false);
+  });
+
   it("matches last time's sets by type, not position: a warm-up never fills a working set", () => {
     const working = { type: "normal" as const, weightG: 80000, repsMin: 5, repsMax: 5 };
     const r: Routine = { ...routine, exercises: [{ ...routine.exercises[0], sets: [working, working] }] };

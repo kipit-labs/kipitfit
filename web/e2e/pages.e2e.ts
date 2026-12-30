@@ -62,7 +62,7 @@ test("every page and tab opens, with a routine trained and a friend's workout", 
   });
   expect(trained.ok()).toBe(true);
 
-  for (const path of ["/feed", "/workout", "/routines", "/programs", "/programs/new", "/exercises", "/history", "/progress", "/measurements", "/tools", "/settings", "/import", "/friends", `/users/${boId}`]) {
+  for (const path of ["/feed", "/workout", "/routines", "/programs", "/programs/new", "/exercises", "/history", "/progress", "/measurements", "/settings", "/import", "/friends", `/users/${boId}`]) {
     await page.goto(path);
     await renders(page, title(page));
   }

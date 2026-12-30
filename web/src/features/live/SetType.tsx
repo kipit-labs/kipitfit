@@ -35,7 +35,7 @@ export function SetTypeMenu({
     <DropdownMenu>
       <DropdownMenuTrigger
         aria-label={t("sets.typeOf", { set: label, type: t(`sets.types.${type}`) })}
-        className={cn("flex h-8 w-9 items-center justify-center rounded-md text-sm font-semibold tabular-nums", look[type])}
+        className={cn("flex h-11 w-full items-center justify-center rounded-md text-sm font-semibold tabular-nums md:h-8", look[type])}
       >
         {label}
       </DropdownMenuTrigger>

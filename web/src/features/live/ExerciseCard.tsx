@@ -1,22 +1,22 @@
-import { ArrowDown, ArrowUp, Calculator, Check, Gauge, Link2, Link2Off, MoreVertical, Plus, Replace, Trash2 } from "lucide-react";
-import { useState } from "react";
+import { ArrowDown, ArrowUp, Check, Gauge, Link2, Link2Off, MoreVertical, Plus, Replace, Trash2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { cn } from "cn";
 import { Button } from "@kipit-labs/kipitidy/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@kipit-labs/kipitidy/dropdown-menu";
-import { Input } from "@kipit-labs/kipitidy/input";
+import { ConfirmDialog } from "@kipit-labs/kipitidy/confirm-dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@kipit-labs/kipitidy/select";
 
 import type { Unit } from "@/lib/api";
 import { exerciseName } from "@/lib/exercises";
 import { useBodyweight } from "@/lib/measurements";
-import { defaultRestS } from "@/lib/routines";
 import { fieldsOf, setLabels, setText, weightSign } from "@/lib/sets";
 import { formatDuration, formatKm, formatWeight, parseDuration, parseKm, parseWeight } from "@/lib/units";
 import { ExerciseThumb } from "@/features/exercises/ExerciseMedia";
 import { RecordBadge } from "@/features/progress/RecordBadge";
-import { PlateSheet } from "@/features/tools/PlateSheet";
+import { useExerciseNotes } from "@/features/routines/ExerciseNotes";
+import { RestSelect } from "@/features/routines/RestSelect";
+import { PlateLine } from "@/features/plates/PlateLine";
 import { hint, nextRow, previousSet, recordsOf, type Live, type LiveExercise, type LiveSet } from "./model";
 import { dispatch, getLive } from "./store";
 import { CellInput } from "./CellInput";
@@ -43,6 +43,15 @@ function tickAndNext(i: number, j: number) {
   );
 }
 
+/** The tick of a set. With a value missing it can't be done: the first empty field takes the focus instead. */
+function tick(i: number, j: number, button: HTMLElement) {
+  const was = getLive()!.exercises[i].sets[j].done;
+  dispatch({ type: "toggleSet", i, j, now: Date.now() });
+  if (was || getLive()!.exercises[i].sets[j].done) return;
+  const fields = button.closest('[role="row"]')!.querySelectorAll<HTMLInputElement>("input:not([data-optional])");
+  [...fields].find((f) => !f.value && !f.placeholder)?.focus();
+}
+
 /** One exercise of the live workout: its menu, notes and set table. */
 export function ExerciseCard({
   live,
@@ -60,7 +69,6 @@ export function ExerciseCard({
   onSwap: () => void;
 }) {
   const { t } = useTranslation();
-  const [plates, setPlates] = useState(false);
   const e: LiveExercise = live.exercises[i];
   const kind = e.exercise.kind;
   const f = fieldsOf(kind);
@@ -87,9 +95,12 @@ export function ExerciseCard({
     },
   );
   const values = (f.weight ? 1 : 0) + (f.reps ? 1 : 0) + (f.duration ? 1 : 0) + (f.distance ? 1 : 0);
-  const cols = cn("grid items-center gap-1.5", values === 2 ? "grid-cols-[2.25rem_1fr_4rem_4rem_2.25rem]" : "grid-cols-[2.25rem_1fr_5rem_2.25rem]");
+  const cols = cn("grid items-center gap-1.5", values === 2 ? "grid-cols-[2.5rem_1fr_4rem_4rem_2.75rem]" : "grid-cols-[2.5rem_1fr_5rem_2.75rem]");
   const last = i === live.exercises.length - 1;
-  const restS = e.restS ?? defaultRestS;
+  const notes = useExerciseNotes(e.notes, (text) => dispatch({ type: "exerciseNotes", i, notes: text }));
+  // The next set to lift, else the last: the one to load the bar for.
+  const undone = e.sets.findIndex((s) => !s.done);
+  const next = undone < 0 ? e.sets.length - 1 : undone;
   const records = recordsOf(live, i, useBodyweight());
   const badges = (set: number) =>
     records.some((r) => r.set === set) && (
@@ -118,8 +129,8 @@ export function ExerciseCard({
         <div className="min-w-0 flex-1">
           {e.superset && !joinedAbove && <p className="text-xs font-semibold text-primary">{t("routines.superset", { letter: e.superset })}</p>}
           <p className="truncate font-medium">{exerciseName(e.exercise)}</p>
-          {!joinedBelow && (
-            <p className="text-xs text-muted-foreground">{restS ? t("live.restAfter", { time: formatDuration(restS) }) : t("live.noRest")}</p>
+          {!joinedBelow && !live.edit && (
+            <RestSelect name={exerciseName(e.exercise)} restS={e.restS} onChange={(restS) => dispatch({ type: "exerciseRest", i, restS })} />
           )}
         </div>
         <DropdownMenu modal={false}>
@@ -134,7 +145,8 @@ export function ExerciseCard({
               <MoreVertical />
             </Button>
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
+          <DropdownMenuContent align="end" {...notes.menu}>
+            {notes.item}
             <DropdownMenuItem disabled={i === 0} onSelect={() => dispatch({ type: "moveExercise", i, by: -1 })}>
               <ArrowUp />
               {t("routines.moveUp")}
@@ -151,36 +163,37 @@ export function ExerciseCard({
               <Replace />
               {t("routines.replaceExercise")}
             </DropdownMenuItem>
-            {e.exercise.equipment === "barbell" && (
-              <DropdownMenuItem onSelect={() => setPlates(true)}>
-                <Calculator />
-                {t("tools.plates")}
+            <DropdownMenuSeparator />
+            {e.sets.some((s) => s.done) ? (
+              <ConfirmDialog
+                trigger={
+                  // Keeps the menu from closing (and unmounting the dialog) on select.
+                  <DropdownMenuItem variant="destructive" onSelect={(ev) => ev.preventDefault()}>
+                    <Trash2 />
+                    {t("routines.removeExercise")}
+                  </DropdownMenuItem>
+                }
+                title={t("live.removeTitle", { name: exerciseName(e.exercise) })}
+                description={t("live.removeDescription")}
+                confirmLabel={t("live.removeConfirm")}
+                cancelLabel={t("common.cancel")}
+                destructive
+                onConfirm={() => dispatch({ type: "removeExercise", i })}
+              />
+            ) : (
+              <DropdownMenuItem variant="destructive" onSelect={() => dispatch({ type: "removeExercise", i })}>
+                <Trash2 />
+                {t("routines.removeExercise")}
               </DropdownMenuItem>
             )}
-            <DropdownMenuSeparator />
-            <DropdownMenuItem variant="destructive" onSelect={() => dispatch({ type: "removeExercise", i })}>
-              <Trash2 />
-              {t("routines.removeExercise")}
-            </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
-      <Input
-        className="mt-2 h-8 text-sm"
-        placeholder={t("routines.exerciseNotes")}
-        aria-label={t("routines.exerciseNotes")}
-        maxLength={1000}
-        value={e.notes}
-        onChange={(ev) => dispatch({ type: "exerciseNotes", i, notes: ev.target.value })}
-      />
+      {notes.field}
       <SuggestionLine live={live} i={i} />
-      <PlateSheet
-        open={plates}
-        onOpenChange={setPlates}
-        name={exerciseName(e.exercise)}
-        // The next set to lift, else the last.
-        weightG={(e.sets.find((s) => !s.done) ?? e.sets[e.sets.length - 1])?.weightG}
-      />
+      {e.exercise.equipment === "barbell" && f.weight && !live.edit && next >= 0 && (
+        <PlateLine name={exerciseName(e.exercise)} weightG={e.sets[next].weightG ?? hint(live, i, next).weightG} />
+      )}
       <div className="mt-3 space-y-1" role="table" aria-label={exerciseName(e.exercise)}>
         <div role="row" className={cn(cols, "text-center text-xs font-medium text-muted-foreground uppercase")}>
           <span role="columnheader">{t("sets.set")}</span>
@@ -215,6 +228,8 @@ export function ExerciseCard({
                 {f.weight && (
                   <CellInput
                     inputMode="decimal"
+                    // A pull-up needs no added weight.
+                    data-optional={kind !== "weight_reps" || undefined}
                     aria-label={t("sets.weightOf", { set: labels[j] })}
                     onKeyDown={enter(j, "weight")}
                     placeholder={h.weightG == null ? "" : formatWeight(h.weightG, unit, true)}
@@ -259,9 +274,10 @@ export function ExerciseCard({
                 <Button
                   variant={s.done ? "default" : "outline"}
                   size="icon-sm"
+                  className={cn("size-11 md:ml-auto md:size-8", !s.done && "text-muted-foreground/60")}
                   aria-pressed={s.done}
                   aria-label={t("live.tick", { set: labels[j] })}
-                  onClick={() => dispatch({ type: "toggleSet", i, j, now: Date.now() })}
+                  onClick={(ev) => tick(i, j, ev.currentTarget)}
                 >
                   <Check />
                 </Button>
@@ -290,7 +306,7 @@ export function ExerciseCard({
         })}
         {badges(-1)}
       </div>
-      <Button variant="secondary" size="sm" className="mt-2 w-full" disabled={e.sets.length >= 50} onClick={() => dispatch({ type: "addSet", i })}>
+      <Button variant="secondary" className="mt-2 w-full" disabled={e.sets.length >= 50} onClick={() => dispatch({ type: "addSet", i })}>
         <Plus data-icon="inline-start" />
         {t("sets.add")}
       </Button>

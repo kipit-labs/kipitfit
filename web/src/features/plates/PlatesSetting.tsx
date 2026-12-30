@@ -1,19 +1,28 @@
 import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Button } from "@kipit-labs/kipitidy/button";
 import { FloatingInput } from "@kipit-labs/kipitidy/floating-input";
 import { useSetMe } from "@kipit-labs/accounts";
 import { Section } from "@kipit-labs/kipitidy/section";
-import { cn } from "cn";
+import { Toggle } from "@kipit-labs/kipitidy/toggle";
 
 import { api, type Plates } from "@/lib/api";
 import { useMe } from "@/lib/auth";
 import { plateSizes, usePlates } from "@/lib/plates";
 import { formatWeight, parseWeight } from "@/lib/units";
 
-/** Which bar and plates the calculator may use. */
+/** The bar and plates you own, the only ones the calculator loads. */
 export function PlatesSetting() {
+  const { t } = useTranslation();
+  return (
+    <Section title={t("plates.mine")} description={t("plates.mineDescription")}>
+      <PlatesFields />
+    </Section>
+  );
+}
+
+/** The same fields in the calculator, for a gym that has others. */
+export function PlatesFields() {
   const { t } = useTranslation();
   const { unit } = useMe();
   const plates = usePlates();
@@ -34,25 +43,22 @@ export function PlatesSetting() {
     save.mutate({ ...plates, platesG: has ? plates.platesG.filter((p) => p !== g) : [...plates.platesG, g] });
   };
   return (
-    <Section title={t("tools.myPlates")} description={t("tools.myPlatesDescription")}>
+    <>
       <FloatingInput
-        label={`${t("tools.barWeight")} (${unit})`}
+        label={`${t("plates.barWeight")} (${unit})`}
         inputMode="decimal"
         value={bar}
         onChange={(e) => setBar(e.target.value)}
         onBlur={saveBar}
         onKeyDown={(e) => e.key === "Enter" && saveBar()}
       />
-      <div className="flex flex-wrap gap-1.5" role="group" aria-label={t("tools.sizes")}>
-        {plateSizes[unit].map((g) => {
-          const on = plates.platesG.includes(g);
-          return (
-            <Button key={g} size="sm" variant="outline" aria-pressed={on} className={cn("tabular-nums", on && "border-primary bg-primary/15")} onClick={() => toggle(g)}>
-              {formatWeight(g, unit)}
-            </Button>
-          );
-        })}
+      <div className="flex flex-wrap gap-2" role="group" aria-label={t("plates.sizes")}>
+        {plateSizes[unit].map((g) => (
+          <Toggle key={g} variant="outline" className="min-w-12 tabular-nums" pressed={plates.platesG.includes(g)} onPressedChange={() => toggle(g)}>
+            {formatWeight(g, unit)}
+          </Toggle>
+        ))}
       </div>
-    </Section>
+    </>
   );
 }

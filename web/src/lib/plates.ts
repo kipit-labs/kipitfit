@@ -1,6 +1,5 @@
 import type { Plates, Unit } from "./api";
 import { useMe } from "./auth";
-import { e1rm } from "./records";
 import { gramsPerLb } from "./units";
 
 const lb = (n: number) => Math.round(n * gramsPerLb);
@@ -60,9 +59,7 @@ export function ramp(workG: number, p: Plates): { weightG: number; reps: number 
   return out;
 }
 
-/** What weight × reps says you lift for 1 to 10 reps (Epley, the 1-rep row being the estimate); undefined past 12 reps. */
-export function repMaxes(weightG: number, reps: number): { reps: number; weightG: number }[] | undefined {
-  const max = e1rm(weightG, reps);
-  if (max === undefined) return undefined;
+/** What a one-rep max says you lift for 1 to 10 reps (Epley). */
+export function repMaxes(max: number): { reps: number; weightG: number }[] {
   return Array.from({ length: 10 }, (_, i) => ({ reps: i + 1, weightG: i === 0 ? max : Math.round((max * 30) / (31 + i)) }));
 }

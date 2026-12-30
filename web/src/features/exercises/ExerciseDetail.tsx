@@ -1,10 +1,11 @@
 import { useMutation, useQuery, useQueryClient, type UseQueryResult } from "@tanstack/react-query";
-import { ChevronLeft, Pencil, SearchX, Trash2 } from "lucide-react";
+import { ChevronDown, ChevronLeft, Pencil, SearchX, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useLocation, useNavigate, useParams } from "react-router";
 import { toast } from "sonner";
 import { Button } from "@kipit-labs/kipitidy/button";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@kipit-labs/kipitidy/collapsible";
 import { ConfirmDialog } from "@kipit-labs/kipitidy/confirm-dialog";
 import { EmptyState } from "@kipit-labs/kipitidy/empty-state";
 import { IconTile } from "@kipit-labs/kipitidy/icon-tile";
@@ -85,8 +86,14 @@ function Details({ exercise: e }: { exercise: Exercise }) {
     </Section>
   );
   const instructions = !!e.instructions?.length && (
-    <Section title={t("exercises.fields.instructions")}>
-      <ol className="space-y-3">
+    <Section>
+      <Collapsible defaultOpen={lg}>
+        <CollapsibleTrigger className="group flex w-full items-center justify-between rounded-md font-heading font-medium outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
+          {t("exercises.fields.instructions")}
+          <ChevronDown className="size-4 text-muted-foreground transition-transform group-data-[state=open]:rotate-180" aria-hidden />
+        </CollapsibleTrigger>
+        <CollapsibleContent>
+      <ol className="space-y-3 pt-4">
         {e.instructions.map((step, i) => (
           <li key={i} className="flex gap-3 text-sm">
             <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-medium">{i + 1}</span>
@@ -94,13 +101,16 @@ function Details({ exercise: e }: { exercise: Exercise }) {
           </li>
         ))}
       </ol>
+        </CollapsibleContent>
+      </Collapsible>
     </Section>
   );
+  const frames = <ExerciseFrames exercise={e} onFail={() => setNoFrames(true)} />;
   return (
     <div className="space-y-4">
-      <ExerciseFrames exercise={e} onFail={() => setNoFrames(true)} />
+      {lg && frames}
       <div className="flex items-start gap-3">
-        {noFrames && <IconTile icon={equipmentIcon(e.equipment)} className="mt-0.5" />}
+        {(noFrames || !lg) && <IconTile icon={equipmentIcon(e.equipment)} className="mt-0.5" />}
         <div className="min-w-0 flex-1">
           <PageTitle className="mb-1">{exerciseName(e)}</PageTitle>
           {e.custom && <span className={`${chip} bg-primary/10 text-primary`}>{t("exercises.custom")}</span>}
@@ -143,8 +153,9 @@ function Details({ exercise: e }: { exercise: Exercise }) {
           <TabsContent value="summary" className="space-y-4">
             {chart}
             {about}
-            <StepSetting exercise={e} />
+            {frames}
             {instructions}
+            <StepSetting exercise={e} />
           </TabsContent>
           <TabsContent value="records">
             <Pending query={progress}>{(p) => <Records kind={e.kind} progress={p} unit={unit} />}</Pending>

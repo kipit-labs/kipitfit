@@ -28,9 +28,10 @@ import { AppVisibility, VisibilityPicker } from "@kipit-labs/social";
 import { api, isAdmin, type User } from "@/lib/api";
 import { authQuery, useMe } from "@/lib/auth";
 
+import { PlatesSetting } from "@/features/plates/PlatesSetting";
 import { Notifications, Toggle } from "@/features/settings/Notifications";
 
-const sections = ["profile", "notifications", "security", "data", "danger"] as const;
+const sections = ["profile", "training", "notifications", "security", "data", "danger"] as const;
 
 /** The account's settings, in sections: listed on the side from md, one after the other on phones. */
 export function Settings() {
@@ -65,7 +66,6 @@ export function Settings() {
               {!auth?.atKipitid && <WeightUnit />}
               <WhoSees />
             </ProfileSection>
-            <SuggestedWeights />
             <InstallCard
               title={t("install.title")}
               description={t("install.description")}
@@ -73,6 +73,10 @@ export function Settings() {
               installLabel={t("install.install")}
               failedLabel={t("errors.generic")}
             />
+          </Group>
+          <Group id="training">
+            <SuggestedWeights />
+            <PlatesSetting />
           </Group>
           <Group id="notifications">
             <Notifications me={me} />
