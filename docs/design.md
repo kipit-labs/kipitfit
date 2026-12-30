@@ -12,7 +12,7 @@ embedded.
 | v1 extras | Hevy/Strong import, body measurements, supersets + set types, plate calc + 1RM |
 | Languages | English + French from day one |
 | UI | `@kipit-labs/kipitidy`; friends, kudos and comments from `@kipit-labs/social` |
-| Deploy | homelab k3s, ArgoCD |
+| Deploy | one container, `/data` on a volume |
 | Sign-up | invite-only, or open when the hoster enables registration (as kipitrek) |
 | Units | kg and lb |
 
@@ -224,14 +224,10 @@ web/                 React app, go:embed web/dist
   build plugin): pages network first, else the last `index.html`; hashed `/assets` from the cache; `GET /api` network
   first for up to 4 s, else its last answer (cleared on sign-in and sign-out; media and exports left out), else a
   `503 offline` the app translates. The screen stays on (Wake Lock) while a workout runs.
-- Image `ghcr.io/kipit-labs/kipitfit`, pinned in the homelab ops repo, synced by ArgoCD on k3s.
-- Exercise media in an S3-compatible bucket through `minio-go` (path-style URLs); the homelab's will be the
-  cluster-wide RustFS.
-- k3s, set up like expense-tracker (PocketBase SQLite): 1 replica, `Recreate`, `/data` on a `longhorn` ReadWriteOnce
-  PVC, secrets through proton-pass-sync.
-- Backups: the `kipitfit` namespace goes into Velero's `daily-backup` `includedNamespaces`, so Longhorn snapshots reach
-  R2 at 02:00 UTC and are kept 7 days. A snapshot of a running SQLite in WAL mode restores like after a power cut,
-  which SQLite handles. kipitfit adds no backup code of its own.
+- Image `ghcr.io/kipit-labs/kipitfit`, one replica: a new version stops the old container before it starts.
+- Exercise media in an S3-compatible bucket through `minio-go` (path-style URLs).
+- Backups are the hoster's: a snapshot of a running SQLite in WAL mode restores like after a power cut, which SQLite
+  handles. kipitfit adds no backup code of its own.
 
 ## Data model
 
@@ -408,9 +404,7 @@ One PR stack per phase.
 1. **kipitidy 0.2.0** — shared components moved into the kit and released. Done.
 2. **Skeleton from kipitiny** — config, ids, sqlitedb, store pattern, auth (sessions, fail limiter), api middleware
    and the embed. Invite-only accounts and admin invites. React shell with kipitidy, i18n en/fr with the missing-key
-   tests, login, tab bar. Docker image, CI, release workflow. *Done, minus passkeys and mail. 0.2.0 runs on the
-   homelab (ops repo: namespace, Deployment, Service, Ingress, longhorn PVC, ArgoCD Application, the namespace in the
-   Velero schedule).*
+   tests, login, tab bar. Docker image, CI, release workflow. *Done, minus passkeys and mail.*
 3. **Exercise library** — seed loader, search and filters, custom exercises, exercise page without stats. *Done.*
 4. **Routines and the live workout** — folders, routine editor, live workout store on the device, set types,
    supersets, rest timer in the foreground, finish and save. This is the core: it gets the most testing on a real
@@ -418,8 +412,7 @@ One PR stack per phase.
    itself needs signal to open, though a running workout and its finish don't.*
 
    **Then exercise media**, before P5 — media bucket and `/api/media`, `pack import` with the `repdb-free` adapter
-   (the pack replaces the library), pictures in the list, picker, live workout and exercise page. *Built; the homelab
-   bucket waits for the cluster RustFS.*
+   (the pack replaces the library), pictures in the list, picker, live workout and exercise page. *Built.*
 5. **History, records, progress** — workout history and edit, records with live detection, exercise charts, weekly
    stats, calendar, sets per muscle. *Done.*
 6. **Friends and feed** — friend requests, visibility, feed, kudos, comments, public workout link with OG card.
