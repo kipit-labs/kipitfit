@@ -60,10 +60,10 @@
   },
   "workout": {
     "library": "Bibliothèque d'exercices",
-    "libraryDescription": "Parcourez les exercices et créez les vôtres.",
     "startEmpty": "Démarrer une séance vide",
     "history": "Historique",
-    "historyDescription": "Vos séances passées, à revoir ou corriger."
+    "resume": "Reprendre la séance",
+    "libraryDescription": "Parcourez les exercices et créez les vôtres."
   },
   "progress": {
     "emptyTitle": "Aucun progrès à afficher",
