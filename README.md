@@ -9,6 +9,7 @@
 
 <p align="center">
   <a href="https://kipit-labs.github.io/kipitfit/">Website</a> ·
+  <a href="https://kipit-labs.github.io/kipitfit/demo/">Demo</a> ·
   <a href="#quick-start">Quick start</a> ·
   <a href="docs/design.md">Design</a>
 </p>
@@ -135,7 +136,9 @@ the app. The language is the `lang` cookie's, which the app writes too, else the
 `/sitemap.xml` use `KIPITFIT_APP_URL`. The service worker never keeps the home page: offline, the app opens. Its preview
 picture, `web/public/og.png`, is a 1200×630 screenshot of the English page: take it again when the hero changes. The
 [website](https://kipit-labs.github.io/kipitfit/) is the same page without the ways to sign in, published from `main`
-(`web/scripts/pages.mjs`).
+(`web/scripts/pages.mjs`). Its [demo](https://kipit-labs.github.io/kipitfit/demo/) is this same server built for
+WebAssembly (`make demo`), running in the visitor's tab on an in-memory database with made-up training
+(`web/src/demo`): nothing leaves the browser, and a reload starts it over. `make e2e-demo` checks it.
 
 **Accounts.** Sign-in, sign-up, invites, password resets, passkeys, authenticator apps with recovery codes, browsers
 signed in, members, bans and the audit log are the shared accounts module of kipitid

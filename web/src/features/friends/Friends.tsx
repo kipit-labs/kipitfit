@@ -46,7 +46,7 @@ export function Friends() {
 function MyLink() {
   const { t } = useTranslation();
   const me = useMe();
-  const url = `${location.origin}/users/${me.id}`;
+  const url = `${location.origin}${import.meta.env.BASE_URL}users/${me.id}`;
   return (
     <div className="space-y-2">
       <CopyField value={url} label={t("me.copy")} onCopy={() => toast.success(t("friends.copied"))} />

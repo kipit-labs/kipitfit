@@ -29,6 +29,7 @@ import { useIsMobile } from "@kipit-labs/kipitidy/use-mobile";
 import { useErrorToast, useSignOut } from "@kipit-labs/accounts";
 import { useConnections, usePicture } from "@kipit-labs/social";
 
+import { DemoBanner } from "@/demo/DemoBanner";
 import { isAdmin, type Program } from "@/lib/api";
 import { useMe } from "@/lib/auth";
 import { useLg } from "@/lib/media";
@@ -181,6 +182,7 @@ export function Layout() {
         )
       }
     >
+      {import.meta.env.MODE === "demo" && <DemoBanner />}
       {live?.rest && <RestClock rest={live.rest} />}
       <div className={cn("mx-auto w-full flex-1 px-4 pt-[max(1.5rem,env(safe-area-inset-top))] pb-8", width ?? "max-w-6xl")}>
         <Outlet />

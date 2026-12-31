@@ -2,14 +2,10 @@
 package web
 
 import (
-	"embed"
 	"io/fs"
 	"net/http"
 	"strings"
 )
-
-//go:embed all:dist
-var distFS embed.FS
 
 // Files is the built app: index.html, its assets and the home pages.
 func Files() fs.FS {

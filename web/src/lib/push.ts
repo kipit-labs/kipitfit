@@ -5,8 +5,8 @@ import { api } from "@/lib/api";
 
 // This browser's side of Web Push, as in kipitiny: the service worker shows what the server sends (public/sw.js).
 
-/** Push needs a secure context (HTTPS or localhost) and a browser with the Push API. */
-export const pushSupported = () => window.isSecureContext && "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+/** Push needs a secure context (HTTPS or localhost) and a browser with the Push API; the website's demo sends none. */
+export const pushSupported = () => import.meta.env.MODE !== "demo" && window.isSecureContext && "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
 
 /** iPhone and iPad have push only in the app added to the home screen. */
 export const pushNeedsInstall = () => isIOS() && !("PushManager" in window);
