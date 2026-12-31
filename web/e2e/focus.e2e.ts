@@ -7,7 +7,7 @@ const heading = (page: Page, name: string) => page.getByRole("main").getByRole("
 /** The page shown is name's: its heading has the focus and the tab says it. */
 async function opened(page: Page, name: string, title = name) {
   await expect(heading(page, name)).toBeFocused();
-  await expect(page).toHaveTitle(`${title} · kipitfit`);
+  await expect(page).toHaveTitle(`${title}`);
 }
 
 // A link swaps the page without a load: screen readers and the keyboard start at its heading, the tab says which it is.
@@ -30,7 +30,7 @@ test("a link moves the focus to the page's heading and names the tab", async ({ 
 
   await tab(page, "Settings").click();
   await page.getByRole("radio", { name: "Français" }).click();
-  await expect(page).toHaveTitle("Réglages · kipitfit");
+  await expect(page).toHaveTitle("Réglages");
   await navTo(page, "Amis", "Principal");
   await opened(page, "Amis");
 });
@@ -71,5 +71,5 @@ test("a workout and a person name their tabs; training, the field typed in keeps
 
   const { id } = await (await bo.request.get("/api/me")).json();
   await page.goto(`/users/${id}`);
-  await expect(page).toHaveTitle("Bo · kipitfit");
+  await expect(page).toHaveTitle("Bo");
 });
