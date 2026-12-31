@@ -52,6 +52,8 @@ async function start() {
   await Promise.race([control(), new Promise((_, reject) => setTimeout(() => reject(new Error(i18n.t("demo.stuck"))), 10_000))]);
   navigator.serviceWorker.addEventListener("message", (e: MessageEvent<Ask>) => server.postMessage(e.data, [e.ports[0], e.data.body]));
   navigator.serviceWorker.startMessages();
+  // No passkeys: one would stay on the visitor's device once its account is gone.
+  Reflect.deleteProperty(window, "PublicKeyCredential");
   // Another visit's: its account is gone.
   for (const key of ["kipitfit.live", "kipitfit.outbox"]) localStorage.removeItem(key);
   document.addEventListener("click", (e) => void download(e), true);
@@ -65,7 +67,7 @@ function sayLimits() {
   for (const lng of languages) {
     const t = i18n.getFixedT(lng);
     i18n.addResourceBundle(lng, "translation", { push: { unsupported: t("demo.push"), needsInstall: t("demo.push") }, friends: { addDescription: t("demo.link") } }, true, true);
-    i18n.addResourceBundle(lng, accountsNamespace, { agents: { none: t("demo.agents") } }, true, true);
+    i18n.addResourceBundle(lng, accountsNamespace, { agents: { none: t("demo.agents") }, passkeys: { unavailable: t("demo.noPasskey") } }, true, true);
   }
 }
 

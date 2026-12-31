@@ -688,6 +688,7 @@
     "failed": "The demo couldn't start: {{error}}",
     "unsupported": "this browser window doesn't allow service workers. Try outside private browsing.",
     "stuck": "this browser is stuck on an earlier visit. Quit it, open it again and come back.",
+    "noPasskey": "Not in the demo: a passkey would stay on your device once this account is gone.",
     "push": "The demo sends no notifications: it all runs in this tab. Install kipitfit to get them.",
     "link": "Your profile link, to send to a friend. In the demo it opens for no one else: Ana's friends live in this tab.",
     "agents": "No agent can reach the demo: it runs in this tab. On your own kipitfit, this is where they connect."
