@@ -710,6 +710,7 @@
     "failed": "La démo n'a pas pu démarrer : {{error}}",
     "unsupported": "cette fenêtre n'autorise pas les service workers. Essayez hors navigation privée.",
     "stuck": "ce navigateur est resté bloqué sur une visite précédente. Quittez-le, rouvrez-le et revenez.",
+    "noPasskey": "Pas dans la démo : une clé d'accès resterait sur votre appareil une fois ce compte disparu.",
     "push": "La démo n'envoie pas de notifications : tout tourne dans cet onglet. Installez kipitfit pour en recevoir.",
     "link": "Votre lien de profil, à envoyer à un ami. Dans la démo, il ne s'ouvre chez personne d'autre : les amis d'Ana vivent dans cet onglet.",
     "agents": "Aucun agent ne peut joindre la démo : elle tourne dans cet onglet. Sur votre propre kipitfit, c'est ici qu'ils se connectent."
