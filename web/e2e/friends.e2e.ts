@@ -1,4 +1,4 @@
-import { addExercise, expect, mainNav, navTo, PASSWORD, tab, test } from "./fixtures";
+import { addExercise, expect, mainNav, navTo, openAccount, PASSWORD, tab, test } from "./fixtures";
 
 test("friends see each other's workouts once a request is accepted", async ({ page, account: _, friend: bo, phone }) => {
   // Ana logs a workout; by default her friends see it.
@@ -42,7 +42,7 @@ test("friends see each other's workouts once a request is accepted", async ({ pa
   await expect(card).toContainText("Barbell Squat, 1 set");
   await card.click();
   await expect(bo.getByRole("heading", { name: "Ana's squats", level: 1 })).toBeVisible();
-  await expect(bo.getByRole("main").getByRole("link", { name: "Ana", exact: true })).toBeVisible();
+  await expect(bo.getByRole("main").getByRole("link", { name: "Ana", exact: true }).first()).toBeVisible(); // the way back, then who did it
   await expect(bo.getByRole("listitem").filter({ hasText: "100 kg × 5" })).toBeVisible();
   await expect(bo.getByRole("button", { name: "Edit" })).toHaveCount(0);
   await expect(bo.getByRole("button", { name: "Delete" })).toHaveCount(0);
@@ -109,7 +109,7 @@ test("unfriending is on the friend's page, once confirmed", async ({ page, accou
 });
 
 test("blocking someone ends the friendship without telling them, until unblocked", async ({ page, account: _, friend: bo }) => {
-  await tab(page, "Settings").click();
+  await openAccount(page);
   await page.getByRole("radio", { name: "Everyone" }).click();
   await expect(page.getByText("Anyone with a link to your profile or a workout sees it.")).toBeVisible();
   await navTo(page, "Friends");
@@ -151,7 +151,7 @@ test("blocking someone ends the friendship without telling them, until unblocked
 });
 
 test("a workout can be kept private, and the profile's choice is remembered", async ({ page, account: _ }) => {
-  await tab(page, "Settings").click();
+  await openAccount(page);
   await page.getByRole("radio", { name: "Everyone" }).click();
   await expect(page.getByText("Anyone with a link to your profile or a workout sees it.")).toBeVisible();
   await page.reload();
@@ -174,7 +174,7 @@ test("a workout can be kept private, and the profile's choice is remembered", as
 });
 
 test("anyone with the link sees a public workout, signed out", async ({ page, account, guest }) => {
-  await tab(page, "Settings").click();
+  await openAccount(page);
   await page.getByRole("radio", { name: "Everyone" }).click();
   await expect(page.getByText("Anyone with a link to your profile or a workout sees it.")).toBeVisible();
   await tab(page, "Workout").click();

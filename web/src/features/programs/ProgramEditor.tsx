@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowDown, ArrowUp, ChevronLeft, ClipboardList, Plus, SearchX, Trash2, X } from "lucide-react";
+import { ArrowDown, ArrowUp, ClipboardList, Plus, SearchX, Trash2, X } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useParams } from "react-router";
@@ -15,6 +15,8 @@ import { api, type Program, type Routine } from "@/lib/api";
 import { errorMessage } from "@/lib/errors";
 import { programsQuery } from "@/lib/programs";
 import { move, routinesQuery } from "@/lib/routines";
+
+import { Page } from "@/features/layout/Page";
 
 // As internal/domain/program.go.
 const maxWeeks = 52;
@@ -75,25 +77,28 @@ function Editor({ program, routines }: { program?: Program; routines: Routine[] 
     },
   });
   return (
-    <>
+    <Page
+      title={t(program ? "programs.edit" : "programs.new")}
+      actions={
+        <>
+          <Button type="button" variant="ghost" onClick={back}>
+            {t("common.cancel")}
+          </Button>
+          <Button type="submit" form="program" loading={save.isPending} disabled={days.length === 0}>
+            {t("common.save")}
+          </Button>
+        </>
+      }
+    >
       <form
+        id="program"
         onSubmit={(e) => {
           e.preventDefault();
           save.mutate();
         }}
       >
-        <div className="sticky top-0 z-10 -mx-4 mb-4 flex items-center justify-between gap-2 bg-background/95 px-4 py-2 backdrop-blur">
-          <Button type="button" variant="ghost" size="sm" className="-ml-2" onClick={back}>
-            <ChevronLeft data-icon="inline-start" />
-            {t("common.cancel")}
-          </Button>
-          <h1 className="truncate font-heading font-semibold">{t(program ? "programs.edit" : "programs.new")}</h1>
-          <Button type="submit" size="sm" loading={save.isPending} disabled={days.length === 0}>
-            {t("common.save")}
-          </Button>
-        </div>
         <div className="lg:grid lg:grid-cols-[18rem_minmax(0,1fr)] lg:items-start lg:gap-8">
-          <div className="space-y-3 lg:sticky lg:top-16">
+          <div className="space-y-3 lg:sticky lg:top-20">
             <FloatingInput label={t("programs.name")} required maxLength={100} autoComplete="off" value={name} onChange={(e) => setName(e.target.value)} />
             <FloatingInput label={t("programs.weeksLabel")} required type="number" inputMode="numeric" min={1} max={maxWeeks} value={weeks} onChange={(e) => setWeeks(e.target.value)} />
             <p className="text-sm text-muted-foreground">{t("programs.help")}</p>
@@ -155,6 +160,6 @@ function Editor({ program, routines }: { program?: Program; routines: Routine[] 
           onConfirm={() => remove.mutate()}
         />
       )}
-    </>
+    </Page>
   );
 }

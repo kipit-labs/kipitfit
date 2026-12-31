@@ -1,13 +1,12 @@
 import { useInfiniteQuery } from "@tanstack/react-query";
-import { ChevronLeft, Clock, History as HistoryIcon, SearchX, Trophy, Weight } from "lucide-react";
+import { Clock, History as HistoryIcon, SearchX, Trophy, Weight } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Link, useLocation, useNavigate } from "react-router";
+import { Link } from "react-router";
 import { Button } from "@kipit-labs/kipitidy/button";
 import { EmptyState } from "@kipit-labs/kipitidy/empty-state";
 import { Loading } from "@kipit-labs/kipitidy/loading";
 import { Meta, MetaItem } from "@kipit-labs/kipitidy/meta";
-import { PageHeader } from "@kipit-labs/kipitidy/page-header";
 import { Table, TableBody, TableCaption, TableCell, TableHeader, TableRow } from "@kipit-labs/kipitidy/table";
 
 import { api, type LoggedWorkout, type Unit } from "@/lib/api";
@@ -20,23 +19,12 @@ import { durationText } from "@/lib/stats";
 import { formatWeight, formatWhen as when } from "@/lib/units";
 import { currentLanguage } from "@/i18n";
 
+import { Page } from "@/features/layout/Page";
 import { SortHead } from "@/features/layout/SortHead";
 
 const secondsOf = (w: LoggedWorkout) => Math.round((Date.parse(w.endedAt) - Date.parse(w.startedAt)) / 1000);
 const durationOf = (w: LoggedWorkout) => durationText(secondsOf(w));
 const setCount = (w: LoggedWorkout) => w.exercises.reduce((n, e) => n + e.sets.length, 0);
-
-export function Back({ to, label }: { to: string; label: string }) {
-  const navigate = useNavigate();
-  // Back keeps where the list was; a direct visit has no history to go back to.
-  const first = useLocation().key === "default";
-  return (
-    <Button variant="ghost" size="sm" className="-ml-2 mb-2" onClick={() => (first ? navigate(to, { replace: true }) : navigate(-1))}>
-      <ChevronLeft data-icon="inline-start" />
-      {label}
-    </Button>
-  );
-}
 
 /** Past workouts, newest first, a page at a time: cards on phones, a table to sort from lg. */
 export function History() {
@@ -51,8 +39,7 @@ export function History() {
   });
   const workouts = list.data?.pages.flatMap((p) => p.workouts) ?? [];
   return (
-    <>
-      <PageHeader title={t("history.title")} className="mb-6" />
+    <Page title={t("history.title")}>
       {list.isPending ? (
         <Loading className="py-12" />
       ) : list.isError ? (
@@ -82,7 +69,7 @@ export function History() {
           {t("history.more")}
         </Button>
       )}
-    </>
+    </Page>
   );
 }
 

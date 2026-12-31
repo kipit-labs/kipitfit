@@ -1,4 +1,4 @@
-import { expect, navTo, tab, test } from "./fixtures";
+import { expect, navTo, openAccount, test } from "./fixtures";
 
 test("browse the library and create an exercise of your own", async ({ page, account: _, phone }) => {
   await navTo(page, "Exercises");
@@ -8,7 +8,7 @@ test("browse the library and create an exercise of your own", async ({ page, acc
   // The Summary tab on phones; from lg the details show beside the chart, no tabs.
   await expect(phone ? page.getByRole("tabpanel", { name: "Summary" }) : page.getByRole("main")).toContainText("Quadriceps");
   if (!phone) await expect(page.getByRole("tablist")).toHaveCount(0);
-  await page.getByRole("button", { name: "Exercises" }).click();
+  await page.getByRole("main").getByRole("link", { name: "Exercises", exact: true }).click();
 
   await page.getByRole("button", { name: "New exercise" }).click();
   const form = page.getByRole("dialog", { name: "New exercise" });
@@ -18,13 +18,13 @@ test("browse the library and create an exercise of your own", async ({ page, acc
   await expect(page.getByRole("heading", { name: "Landmine Press" })).toBeVisible();
   await expect(page.getByRole("main")).toContainText("Custom");
 
-  await page.getByRole("button", { name: "Exercises" }).click();
+  await page.getByRole("main").getByRole("link", { name: "Exercises", exact: true }).click();
   await page.getByRole("searchbox", { name: "Search exercises" }).fill("Landmine");
   await expect(page.getByRole("link", { name: /^Landmine Press/ })).toBeVisible();
 });
 
 test("in French, the library shows and finds French names", async ({ page, account: _ }) => {
-  await tab(page, "Settings").click();
+  await openAccount(page);
   await page.getByRole("radio", { name: "Français" }).click();
   await navTo(page, "Exercices", "Principal");
   const search = page.getByRole("searchbox", { name: "Rechercher un exercice" });

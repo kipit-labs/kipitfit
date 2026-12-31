@@ -14,34 +14,29 @@
     "signOut": "Se déconnecter",
     "feed": "Fil",
     "workout": "Séance",
-    "progress": "Progrès",
-    "train": "Entraînement",
     "routines": "Routines",
     "programs": "Programmes",
     "history": "Historique",
     "exercises": "Exercices",
     "stats": "Stats",
     "body": "Corps",
-    "social": "Social",
     "friends": "Amis",
-    "account": "Compte",
     "settings": "Réglages",
     "admin": "Admin",
     "main": "Principal",
-    "skip": "Aller au contenu"
+    "skip": "Aller au contenu",
+    "more": "Plus",
+    "sidebar": "Afficher ou masquer la barre latérale",
+    "plan": "Planifier",
+    "people": "Personnes",
+    "audit": "Journal d'audit"
   },
   "settings": {
-    "sections": "Sections",
-    "profile": "Profil",
-    "notifications": "Notifications",
-    "security": "Sécurité",
-    "data": "Données",
     "training": "Entraînement",
-    "securityDescription": "Votre connexion, vos appareils et agents, la suppression du compte.",
-    "account": "Compte"
+    "theme": "Thème",
+    "weights": "Poids"
   },
   "admin": {
-    "description": "Qui peut rejoindre, et qui gère ce kipitfit.",
     "atProvider": "Gérer les comptes sur {{provider}}",
     "atProviderDescription": "Invitations, administrateurs, bannissements et mots de passe des personnes qui s'y connectent. Bannir ou supprimer ici ne vaut que pour kipitfit."
   },
@@ -95,7 +90,6 @@
     "saveFailed": "Enregistrement impossible",
     "copy": "Copier le lien",
     "about": "À propos",
-    "signOut": "Se déconnecter",
     "visibility": "Qui voit vos séances",
     "sessions": {
       "device": "{{browser}} sur {{os}}",
@@ -346,7 +340,6 @@
     "removeConfirm": "Retirer"
   },
   "suggest": {
-    "title": "Poids suggérés",
     "description": "Dans une routine avec des fourchettes de répétitions, la séance dit quoi soulever : un palier de plus quand toutes les séries ont atteint le haut de leur fourchette, un de moins après deux séances de suite en dessous, sinon le même poids.",
     "on": "Suggérer le prochain poids",
     "try": "Essayez {{weight}}.",
@@ -612,7 +605,6 @@
   },
   "import": {
     "title": "Vos données",
-    "description": "Importez depuis Hevy ou Strong, ou téléchargez vos séances.",
     "file": "Fichier d'export",
     "intro": "Dans Hevy ou Strong, exportez vos données en CSV depuis les réglages, puis choisissez le fichier ici. Les séances importées restent privées.",
     "pick": "Choisir un fichier CSV",
@@ -666,7 +658,8 @@
       "kudos": "Kudos sur mes séances",
       "comment": "Commentaires sur mes séances",
       "friend": "Demandes d'ami"
-    }
+    },
+    "what": "Ce qui est envoyé"
   },
   "accounts": {
     "account": {

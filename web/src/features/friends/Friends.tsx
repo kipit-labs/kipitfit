@@ -1,12 +1,10 @@
 import { Share2 } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Link } from "react-router";
 import { toast } from "sonner";
 import { Button } from "@kipit-labs/kipitidy/button";
 import { CopyField } from "@kipit-labs/kipitidy/copy-button";
 import { FloatingInput } from "@kipit-labs/kipitidy/floating-input";
-import { PageHeader } from "@kipit-labs/kipitidy/page-header";
 import { PersonRow } from "@kipit-labs/kipitidy/person-row";
 import { Section } from "@kipit-labs/kipitidy/section";
 import { Skeleton } from "@kipit-labs/kipitidy/skeleton";
@@ -16,6 +14,8 @@ import { ApiError } from "@/lib/api";
 import { useMe } from "@/lib/auth";
 import { errorMessage } from "@/lib/errors";
 
+import { Page } from "@/features/layout/Page";
+
 // A user id is a ULID: in a pasted profile link or on its own.
 const idPattern = /[0-9A-HJKMNP-TV-Z]{26}/i;
 
@@ -23,22 +23,12 @@ const idPattern = /[0-9A-HJKMNP-TV-Z]{26}/i;
 export function Friends() {
   const { t } = useTranslation();
   return (
-    <>
-      <PageHeader
-        title={t("friends.title")}
-        // From md the sidebar has the way back.
-        back={
-          <Link to="/feed" className="md:hidden">
-            {t("nav.feed")}
-          </Link>
-        }
-        className="mb-6"
-      />
+    <Page title={t("friends.title")}>
       <div className="space-y-4">
         <ConnectionsList />
         <AddFriend />
       </div>
-    </>
+    </Page>
   );
 }
 

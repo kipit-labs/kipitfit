@@ -1,18 +1,22 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useId } from "react";
 import { useTranslation } from "react-i18next";
 import { useSetMe } from "@kipit-labs/accounts";
-import { Section } from "@kipit-labs/kipitidy/section";
-import { Switch } from "@kipit-labs/kipitidy/switch";
+import { SettingsGroup } from "@kipit-labs/kipitidy/settings-group";
 
-import { api, type PushKind, type User } from "@/lib/api";
+import { api, type PushKind } from "@/lib/api";
+import { useMe } from "@/lib/auth";
 import { currentPushSubscription, disablePush, enablePush, pushBlocked, pushNeedsInstall, pushSupported } from "@/lib/push";
+
+import { Page } from "@/features/layout/Page";
+
+import { Toggle } from "./Row";
 
 const kinds: PushKind[] = ["rest", "kudos", "comment", "friend"];
 
 /** Notifications on this device, and which kinds the account gets on all of them. */
-export function Notifications({ me }: { me: User }) {
+export function Notifications() {
   const { t } = useTranslation();
+  const me = useMe();
   const setMe = useSetMe();
   const muted = me.pushMuted ?? [];
   const mute = useMutation({
@@ -21,18 +25,24 @@ export function Notifications({ me }: { me: User }) {
     onSuccess: setMe,
   });
   return (
-    <Section title={t("push.title")} description={t("push.description")}>
-      <ThisDevice />
-      {kinds.map((k) => (
-        <Toggle
-          key={k}
-          label={t(`push.kind.${k}`)}
-          checked={!muted.includes(k)}
-          disabled={mute.isPending}
-          onChange={(on) => mute.mutate(on ? muted.filter((m) => m !== k) : [...muted, k])}
-        />
-      ))}
-    </Section>
+    <Page title={t("push.title")}>
+      <div className="space-y-8">
+        <SettingsGroup description={t("push.description")}>
+          <ThisDevice />
+        </SettingsGroup>
+        <SettingsGroup title={t("push.what")}>
+          {kinds.map((k) => (
+            <Toggle
+              key={k}
+              label={t(`push.kind.${k}`)}
+              checked={!muted.includes(k)}
+              disabled={mute.isPending}
+              onChange={(on) => mute.mutate(on ? muted.filter((m) => m !== k) : [...muted, k])}
+            />
+          ))}
+        </SettingsGroup>
+      </div>
+    </Page>
   );
 }
 
@@ -51,16 +61,4 @@ function ThisDevice() {
   if (!supported) return <p className="text-sm text-muted-foreground">{t(pushNeedsInstall() ? "push.needsInstall" : "push.unsupported")}</p>;
   if (pushBlocked() || toggle.data === false) return <p className="text-sm text-muted-foreground">{t("push.blocked")}</p>;
   return <Toggle label={t("push.thisDevice")} checked={on} disabled={!server.data || mine.isPending || toggle.isPending} onChange={(v) => toggle.mutate(v)} />;
-}
-
-export function Toggle({ label, checked, disabled, onChange }: { label: string; checked: boolean; disabled?: boolean; onChange: (on: boolean) => void }) {
-  const id = useId();
-  return (
-    <div className="flex items-center justify-between gap-4">
-      <label htmlFor={id} className="text-sm font-medium">
-        {label}
-      </label>
-      <Switch id={id} checked={checked} disabled={disabled} onCheckedChange={onChange} />
-    </div>
-  );
 }

@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 
 import { ulid } from "../src/features/live/ulid";
-import { expect, tab, test } from "./fixtures";
+import { expect, navTo, tab, test } from "./fixtures";
 
 /** A routine of two sets of 5 to 8 squats, done once a day for each list of sets, oldest first. */
 async function trained(page: Page, ...days: [weightG: number, reps: number][][]) {
@@ -86,7 +86,7 @@ test("the step is each exercise's, and suggestions turn off", async ({ page, acc
   await expect(page.getByText(/^Try 105 kg/)).toBeVisible();
   await discard(page);
 
-  await tab(page, "Settings").click();
+  await navTo(page, "Training");
   const on = page.getByRole("switch", { name: "Suggest the next weight" });
   await expect(on).toBeChecked();
   await on.click();

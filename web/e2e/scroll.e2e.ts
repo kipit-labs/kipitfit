@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 
-import { expect, navTo, tab, test } from "./fixtures";
+import { expect, navTo, openAccount, test } from "./fixtures";
 
 const y = (page: Page) => page.evaluate(() => Math.round(scrollY));
 const rows = (page: Page) => page.getByRole("main").getByRole("listitem").getByRole("link");
@@ -19,8 +19,8 @@ test("a new page opens at its top, back and forward return to where one was", as
   await navTo(page, "Exercises");
   const at = await scrollToRow(page, 120);
   expect(at).toBeGreaterThan(2000);
-  await tab(page, "Settings").click();
-  await expect(page.getByRole("heading", { name: "Settings", level: 1 })).toBeFocused();
+  await openAccount(page);
+  await expect(page.getByRole("heading", { name: "Account", level: 1 })).toBeFocused();
   expect(await y(page)).toBe(0);
   await page.evaluate(() => scrollTo(0, 300));
   await page.goBack();

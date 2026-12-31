@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 
-import { addExercise, expect, navTo, openSecurity, tab, test } from "./fixtures";
+import { addExercise, expect, navTo, openAccount, test } from "./fixtures";
 
 const heading = (page: Page, name: string) => page.getByRole("main").getByRole("heading", { level: 1, name, exact: true });
 
@@ -12,14 +12,14 @@ async function opened(page: Page, name: string, title = name) {
 
 // A link swaps the page without a load: screen readers and the keyboard start at its heading, the tab says which it is.
 test("a link moves the focus to the page's heading and names the tab", async ({ page, account: _, phone }) => {
-  await tab(page, "Settings").click();
-  await opened(page, "Settings");
+  await openAccount(page);
+  await opened(page, "Account");
   await navTo(page, "Friends"); // on phones from the feed
   await opened(page, "Friends");
   await page.goBack();
-  await opened(page, phone ? "Feed" : "Settings");
-  await openSecurity(page);
-  await opened(page, "Security");
+  await opened(page, phone ? "Feed" : "Account");
+  await navTo(page, "Training");
+  await opened(page, "Training");
 
   // An exercise names its own tab.
   await navTo(page, "Exercises");
@@ -28,16 +28,16 @@ test("a link moves the focus to the page's heading and names the tab", async ({ 
   await page.getByRole("link", { name: /^Barbell Squat Quadriceps/ }).click();
   await opened(page, "Barbell Squat");
 
-  await tab(page, "Settings").click();
+  await openAccount(page);
   await page.getByRole("radio", { name: "Français" }).click();
-  await expect(page).toHaveTitle("Réglages");
+  await expect(page).toHaveTitle("Compte");
   await navTo(page, "Amis", "Principal");
   await opened(page, "Amis");
 });
 
 test("signing out leaves the app's name alone in the tab", async ({ page, account: _ }) => {
-  await tab(page, "Settings").click();
-  await opened(page, "Settings");
+  await openAccount(page);
+  await opened(page, "Account");
   await page.getByRole("button", { name: "Sign out", exact: true }).click();
   await expect(page.getByRole("button", { name: "Sign in", exact: true })).toBeVisible();
   await expect(page).toHaveTitle("kipitfit");

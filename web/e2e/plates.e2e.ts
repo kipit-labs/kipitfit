@@ -1,4 +1,4 @@
-import { addExercise, expect, tab, test } from "./fixtures";
+import { addExercise, expect, navTo, tab, test } from "./fixtures";
 
 test("the bar is drawn loaded for the next set, with the plates you own", async ({ page, account: _ }) => {
   await tab(page, "Workout").click();
@@ -45,7 +45,7 @@ test("the bar is drawn loaded for the next set, with the plates you own", async 
   await expect(line).toHaveText("20 + 20 + 2.5 a side");
 
   // The settings have them too.
-  await tab(page, "Settings").click();
+  await navTo(page, "Training");
   const mine = page.getByRole("group", { name: "Plate sizes you have" });
   await expect(mine.getByRole("button", { name: "25", exact: true })).toHaveAttribute("aria-pressed", "false");
   await expect(mine.getByRole("button", { name: "20", exact: true })).toHaveAttribute("aria-pressed", "true");

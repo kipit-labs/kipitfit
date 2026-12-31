@@ -6,7 +6,6 @@ import { Button } from "@kipit-labs/kipitidy/button";
 import { ConfirmDialog } from "@kipit-labs/kipitidy/confirm-dialog";
 import { EmptyState } from "@kipit-labs/kipitidy/empty-state";
 import { Loading } from "@kipit-labs/kipitidy/loading";
-import { PageHeader } from "@kipit-labs/kipitidy/page-header";
 import { Section } from "@kipit-labs/kipitidy/section";
 
 import { api, type Program } from "@/lib/api";
@@ -14,6 +13,8 @@ import { errorMessage } from "@/lib/errors";
 import { programsQuery } from "@/lib/programs";
 import { routinesQuery } from "@/lib/routines";
 import { useProgram } from "./useProgram";
+
+import { Page } from "@/features/layout/Page";
 
 /** The programs: the one followed with where it stands, and the others to start. */
 export function Programs() {
@@ -28,18 +29,7 @@ export function Programs() {
     </Button>
   );
   return (
-    <>
-      <PageHeader
-        title={t("programs.title")}
-        // From md the sidebar has the way back.
-        back={
-          <Link to="/workout" className="md:hidden">
-            {t("nav.workout")}
-          </Link>
-        }
-        actions={add}
-        className="mb-6 flex-row items-end justify-between"
-      />
+    <Page title={t("programs.title")} actions={add}>
       {list.isPending ? (
         <Loading className="py-12" />
       ) : list.isError ? (
@@ -55,7 +45,7 @@ export function Programs() {
           ))}
         </ul>
       )}
-    </>
+    </Page>
   );
 }
 

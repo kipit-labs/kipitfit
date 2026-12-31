@@ -19,9 +19,10 @@ import { ExerciseDetail } from "./features/exercises/ExerciseDetail";
 import { Exercises } from "./features/exercises/Exercises";
 import { History } from "./features/history/History";
 import { WorkoutDetail } from "./features/history/WorkoutDetail";
-import { AdminAudit, AdminInvites, AdminLayout, AdminMembers } from "./features/admin/Admin";
-import { Security } from "./features/settings/Security";
-import { Settings } from "./features/settings/Settings";
+import { AdminAudit, AdminLayout, AdminMembers } from "./features/admin/Admin";
+import { Account } from "./features/settings/Account";
+import { Notifications } from "./features/settings/Notifications";
+import { Training } from "./features/settings/Training";
 import { Friends } from "./features/friends/Friends";
 import { Profile } from "./features/friends/Profile";
 import { Live } from "./features/live/Live";
@@ -33,7 +34,7 @@ import { ProgramEditor } from "./features/programs/ProgramEditor";
 import { Programs } from "./features/programs/Programs";
 import { RoutineEditor } from "./features/routines/RoutineEditor";
 import { Routines, Workout } from "./features/workout/Workout";
-import type { PageHandle } from "./features/layout/Layout";
+import type { PageHandle } from "./features/layout/Page";
 import { Theme } from "./features/layout/Theme";
 
 // From md, pages grow to max-w-6xl unless they say otherwise: forms and settings narrower, feeds and lists too. From
@@ -96,19 +97,21 @@ const router = createBrowserRouter([
       { path: "workouts/:id", element: <WorkoutDetail />, handle: wide },
       { path: "progress", element: <Progress />, handle: wide },
       { path: "measurements", element: <Measurements />, handle: wide },
-      { path: "settings", element: <Settings />, handle: { width: "max-w-4xl" } },
-      { path: "settings/security", element: <Security />, handle: form },
+      { path: "settings", element: <Account />, handle: form },
+      { path: "settings/training", element: <Training />, handle: form },
+      { path: "settings/notifications", element: <Notifications />, handle: form },
+      // Security was a page of its own, settings and admin one Me page.
+      { path: "settings/security", element: <Navigate to="/settings" replace /> },
+      { path: "me", element: <Navigate to="/settings" replace /> },
       {
         path: "admin",
         element: <AdminLayout />,
         children: [
           { index: true, element: <AdminMembers />, handle: wide },
-          { path: "invites", element: <AdminInvites />, handle: form },
+          { path: "invites", element: <Navigate to="/admin" replace /> },
           { path: "audit", element: <AdminAudit />, handle: wide },
         ],
       },
-      // Settings and admin were one Me page.
-      { path: "me", element: <Navigate to="/settings" replace /> },
       { path: "import", element: <Import />, handle: form },
       { path: "friends", element: <Friends />, handle: list },
       { path: "users/:id", element: <Profile />, handle: list },

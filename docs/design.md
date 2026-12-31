@@ -23,12 +23,13 @@ kipit-labs site's `projects.ts`; coral is kipitrek's, yellow kipitiny's). Other 
 colour carries meaning on the set table: **W** warm-up (left out of volume and records), **D** drop set, **F** to
 failure, **PR** personal record.
 
-Navigation (kipitidy's `AppShell`): a sidebar with Train (Workout, Routines, Programs, History, Exercises), Progress
-(Stats, Body), Social (Feed, Friends) and Account (Settings, Admin for admins), icons only from `md`, in full from
-`lg`; on phones a bottom tab bar with Workout, History, Stats, Feed and Settings, the other pages one tap away on the
-one they belong to (Programs and Exercises on Workout, Body on Stats, Friends on Feed, Admin on Settings). The nav is
-one landmark named "Main", after a "Skip to content" link; a pending friend request is counted on Friends (on phones,
-on Feed), for screen readers too.
+Navigation (kipitidy's `AppShell`): a sidebar with the everyday pages (Workout, History, Stats, Body, Feed, Friends),
+then groups that fold: Plan (Routines, Programs, Exercises), Settings (Training, Notifications, Your data) and, for
+admins, Admin (People, Audit log); the account page opens from the menu on your name at its foot. Icons only from
+`md`, in full from `lg`; on phones a bottom tab bar with Workout, History, Stats, Feed and More, which has the rest.
+Every page has a bar at its top with its name, the way back and its actions. The nav is one landmark named "Main",
+after a "Skip to content" link; a pending friend request is counted on Friends (on phones, on Feed), for screen
+readers too.
 The running workout (title, time, rest timer) sits in the sidebar's footer from `lg`, else in one bar at the bottom of
 the page, over the tabs on phones. Pages grow to `max-w-6xl` from `md`, forms and settings to `max-w-2xl`, feeds and
 lists to `max-w-3xl` (the route's `handle.width`); from `lg` pages with a second column grow with it.
@@ -41,9 +42,9 @@ History is a table sorted by any column; the feed has your week and your friends
 across; the routine editor keeps name, folder and notes in a sticky column beside the exercises; Body has its chart
 and a history table beside the form. On a keyboard, Enter on a set's last field ticks it and moves
 to the next row. Sheets are bottom sheets on phones, dialogs
-(or a side panel for the exercise picker) from `md`. Settings (once "Me") has Profile (connected to kipitid,
-read-only with a link to its account page), Training, Notifications, Account and Data, and a page of its own for Security (the
-ways to sign in, devices, agents, deleting the account); Admin (members, invites, the audit log) is its own page, for admins.
+(or a side panel for the exercise picker) from `md`. The account page has the profile (connected to
+kipitid, read-only with a link to its account page), the theme, who sees the workouts, the ways to sign in, devices,
+agents and deleting the account. Settings are three pages: Training, Notifications and Your data (import and export).
 
 - **Feed** — friends' finished workouts, newest first, paged like kipitrek's feed: title, time, volume, records, the
   first exercises with their set count, kudos and comments under each.
@@ -58,7 +59,7 @@ ways to sign in, devices, agents, deleting the account); Admin (members, invites
   with one rest after both.
 - **Plate calculator** — a barbell exercise of the live workout shows the bar drawn with the plates for its next set; a
   tap opens it large: the weight up or down by the smallest plates, what can't be loaded, and the warm-up ramp
-  (20×10 · 60×5 · 90×3 · 115×2), each set shown on the bar. Uses the plates you own, set there or in Settings.
+  (20×10 · 60×5 · 90×3 · 115×2), each set shown on the bar. Uses the plates you own, set there or in Settings → Training.
 - **Finish** — summary (time, volume, vs last), new records, title, notes, who can see it, and optionally write today's
   weights or set list back into the routine.
 - **Exercise** — history, records (best e1RM, heaviest weight, best set volume), rep records, and a chart switchable
@@ -157,7 +158,7 @@ account or admin.
   distroless image, e.g. `kubectl exec deploy/kipitfit -- /kipitfit pack import repdb-free`). It uploads the pictures
   to an S3-compatible bucket (RustFS, MinIO, R2…), skipping keys already there, so a re-run resumes; then, in one
   transaction, it makes the pack's exercises the library. Adapters: `repdb-free` (RepDB's free tier, downloaded from
-  repdb.co, 708 exercises, flat start/peak stills, credit "Exercise data by RepDB (repdb.co)" shown on Settings → About).
+  repdb.co, 708 exercises, flat start/peak stills, credit "Exercise data by RepDB (repdb.co)" shown on Account → About).
   Paid RepDB and ExerciseDB adapters come from their preview bundles; slugs are `<vendor>:<id>`, so moving from the
   free to the paid RepDB keeps every exercise's id.
 - **The pack replaces the library.** A pack's names, muscles and instructions describe its own pictures; matching
@@ -353,7 +354,7 @@ Workout and Routines pages ask for ahead and the live workout keeps from its sta
 - A step is twice the smallest plate you own on a barbell, 2.5 kg or 5 lb on the rest, or the one picked on the
   exercise's page. The weight lands on a whole number of steps, from the bar on a barbell, so it can be loaded; kg and
   lb are worked out in the account's unit. Never less than the empty bar.
-- Settings turn it off (`users.suggest_off`).
+- Settings → Training turns it off (`users.suggest_off`).
 
 ### Programs
 A program is routines in order, the same each week, for a number of weeks. Nothing in a routine or a workout changes.

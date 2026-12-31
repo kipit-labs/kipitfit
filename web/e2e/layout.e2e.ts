@@ -1,10 +1,10 @@
 import type { Page } from "@playwright/test";
 
-import { addExercise, expect, mainNav, tab, test } from "./fixtures";
+import { addExercise, expect, mainNav, test } from "./fixtures";
 
 // Nothing pushes a page wider than the screen: no sideways scrolling.
 test("pages fit the screen", async ({ page, account: _ }) => {
-  for (const path of ["/workout", "/routines", "/routines/new", "/exercises", "/history", "/progress", "/measurements", "/feed", "/friends", "/settings", "/settings/security"]) {
+  for (const path of ["/workout", "/routines", "/routines/new", "/exercises", "/history", "/progress", "/measurements", "/feed", "/friends", "/settings", "/settings/training", "/settings/notifications", "/import"]) {
     await page.goto(path);
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     const [scroll, inner] = await page.evaluate(() => [document.documentElement.scrollWidth, innerWidth]);
@@ -83,21 +83,23 @@ test("the running workout sits over the tabs on phones, in the sidebar from lg",
   await expect(resume).toHaveCount(0);
 });
 
-// The sidebar says which release runs and who is signed in, whose menu signs out; phones have both on Settings.
-test("the version and signing out are in the sidebar, on phones in Settings", async ({ page, account, phone }) => {
+// What is opened every day is in view, what sets the app up folded or, on phones, under More; so are the version and who
+// is signed in, whose menu signs out.
+test("the nav has the everyday pages in view, then the rest, the version and signing out", async ({ page, account, phone }) => {
   await page.goto("/workout");
-  const version = page.getByText(/^v\d+\.\d+\.\d+$/);
+  const links = mainNav(page).getByRole("link");
+  const setup = ["Routines", "Programs", "Exercises", "Training", "Notifications", "Your data"];
   if (phone) {
-    // Five tabs and nothing behind a menu.
-    await expect(mainNav(page).getByRole("link")).toHaveText(["Workout", "History", "Stats", "Feed", "Settings"]);
-    await expect(mainNav(page).getByRole("button")).toHaveCount(0);
-    await tab(page, "Settings").click();
-    await expect(version).toBeVisible();
-    await page.getByRole("button", { name: "Sign out", exact: true }).click();
-    await expect(page.getByRole("button", { name: "Sign in", exact: true })).toBeVisible();
-    return;
+    await expect(links).toHaveText(["Workout", "History", "Stats", "Feed"]);
+    await mainNav(page).getByRole("button", { name: "More" }).click();
+    await expect(page.getByRole("dialog").getByRole("link")).toHaveText(["Body", "Friends", ...setup]);
+  } else {
+    const everyday = ["Workout", "History", "Stats", "Body", "Feed", "Friends"];
+    await expect(links).toHaveText(everyday);
+    for (const group of ["Plan", "Settings"]) await mainNav(page).getByRole("button", { name: group }).click();
+    await expect(links).toHaveText([...everyday, ...setup]);
   }
-  await expect(version).toBeVisible();
+  await expect(page.getByText(/^v\d+\.\d+\.\d+$/)).toBeVisible();
   const user = page.getByRole("button", { name: /, account menu$/ });
   await expect(user).toContainText(account.email);
   await user.click();

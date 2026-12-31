@@ -3,7 +3,6 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { FloatingInput } from "@kipit-labs/kipitidy/floating-input";
 import { useSetMe } from "@kipit-labs/accounts";
-import { Section } from "@kipit-labs/kipitidy/section";
 import { Toggle } from "@kipit-labs/kipitidy/toggle";
 
 import { api, type Plates } from "@/lib/api";
@@ -11,17 +10,8 @@ import { useMe } from "@/lib/auth";
 import { plateSizes, usePlates } from "@/lib/plates";
 import { formatWeight, parseWeight } from "@/lib/units";
 
-/** The bar and plates you own, the only ones the calculator loads. */
-export function PlatesSetting() {
-  const { t } = useTranslation();
-  return (
-    <Section title={t("plates.mine")} description={t("plates.mineDescription")}>
-      <PlatesFields />
-    </Section>
-  );
-}
-
-/** The same fields in the calculator, for a gym that has others. */
+/** The bar and plates you own, the only ones the calculator loads: in the settings, and in the calculator for a gym that has
+ * others. */
 export function PlatesFields() {
   const { t } = useTranslation();
   const { unit } = useMe();

@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowDown, ArrowUp, ChevronLeft, Link2, Link2Off, MoreVertical, Plus, SearchX, Trash2, X } from "lucide-react";
+import { ArrowDown, ArrowUp, Link2, Link2Off, MoreVertical, Plus, SearchX, Trash2, X } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate, useParams, useSearchParams } from "react-router";
@@ -23,6 +23,7 @@ import { formatDuration, formatKm, formatReps, formatWeight, parseDuration, pars
 
 import { useExerciseNotes } from "./ExerciseNotes";
 import { RestSelect } from "./RestSelect";
+import { Page } from "@/features/layout/Page";
 import { CellInput } from "@/features/live/CellInput";
 import { ExercisePicker } from "@/features/exercises/ExercisePicker";
 import { SetTypeMenu } from "@/features/live/SetType";
@@ -91,26 +92,29 @@ function Editor({ routine, folders }: { routine?: Routine; folders: Folder[] }) 
   const change = (i: number, patch: Partial<Item>) => setExercises((l) => l.map((e, j) => (j === i ? { ...e, ...patch } : e)));
 
   return (
-    <>
+    <Page
+      title={t(routine ? "routines.edit" : "routines.new")}
+      actions={
+        <>
+          <Button type="button" variant="ghost" onClick={back}>
+            {t("common.cancel")}
+          </Button>
+          <Button type="submit" form="routine" loading={save.isPending}>
+            {t("common.save")}
+          </Button>
+        </>
+      }
+    >
       <form
+        id="routine"
         onSubmit={(e) => {
           e.preventDefault();
           save.mutate();
         }}
       >
-        <div className="sticky top-0 z-10 -mx-4 mb-4 flex items-center justify-between gap-2 bg-background/95 px-4 py-2 backdrop-blur">
-          <Button type="button" variant="ghost" size="sm" className="-ml-2" onClick={back}>
-            <ChevronLeft data-icon="inline-start" />
-            {t("common.cancel")}
-          </Button>
-          <h1 className="truncate font-heading font-semibold">{t(routine ? "routines.edit" : "routines.new")}</h1>
-          <Button type="submit" size="sm" loading={save.isPending}>
-            {t("common.save")}
-          </Button>
-        </div>
         {/* From lg the routine's own fields stay on the left while its exercises scroll by on the right. */}
         <div className="lg:grid lg:grid-cols-[18rem_minmax(0,1fr)] lg:items-start lg:gap-8">
-          <div className="space-y-3 lg:sticky lg:top-16">
+          <div className="space-y-3 lg:sticky lg:top-20">
             <FloatingInput
               label={t("routines.name")}
               required
@@ -187,7 +191,7 @@ function Editor({ routine, folders }: { routine?: Routine; folders: Folder[] }) 
           onConfirm={() => remove.mutate()}
         />
       )}
-    </>
+    </Page>
   );
 }
 
