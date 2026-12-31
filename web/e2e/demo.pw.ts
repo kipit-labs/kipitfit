@@ -54,6 +54,7 @@ test("friends' workouts are in the feed", async ({ page }) => {
 });
 
 test("an address of the app opens after a first visit, and the export downloads", async ({ page }) => {
+  test.slow(); // the demo starts three times
   await page.goto("?lang=en");
   await expect(page.getByRole("heading", { name: "Routines" })).toBeVisible({ timeout: 30_000 });
   await page.goto("import");
