@@ -1,11 +1,12 @@
 import { useInfiniteQuery } from "@tanstack/react-query";
-import { ChevronLeft, History as HistoryIcon, SearchX, Trophy } from "lucide-react";
+import { ChevronLeft, Clock, History as HistoryIcon, SearchX, Trophy, Weight } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useLocation, useNavigate } from "react-router";
 import { Button } from "@kipit-labs/kipitidy/button";
 import { EmptyState } from "@kipit-labs/kipitidy/empty-state";
 import { Loading } from "@kipit-labs/kipitidy/loading";
+import { Meta, MetaItem } from "@kipit-labs/kipitidy/meta";
 import { PageHeader } from "@kipit-labs/kipitidy/page-header";
 import { Table, TableBody, TableCaption, TableCell, TableHeader, TableRow } from "@kipit-labs/kipitidy/table";
 
@@ -111,9 +112,13 @@ export function WorkoutCard({ workout: w, unit }: { workout: LoggedWorkout; unit
           </span>
         )}
       </div>
-      <p className="mt-2 text-sm font-medium tabular-nums">
-        {[durationOf(w), `${formatWeight(w.volumeG, unit)} ${unit}`, t("history.sets", { count: setCount(w) })].join("\u2003")}
-      </p>
+      <Meta className="mt-2 text-sm font-medium text-foreground tabular-nums">
+        <MetaItem icon={Clock}>{durationOf(w)}</MetaItem>
+        <MetaItem icon={Weight}>
+          {formatWeight(w.volumeG, unit)} {unit}
+        </MetaItem>
+        <MetaItem>{t("history.sets", { count: setCount(w) })}</MetaItem>
+      </Meta>
       <p className="line-clamp-2 text-sm text-muted-foreground">{w.exercises.map((e) => exerciseName(e.exercise)).join(", ")}</p>
     </Link>
   );
