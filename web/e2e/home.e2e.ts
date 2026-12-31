@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 
 import { CONNECTED_APP } from "../playwright.config";
-import { expect, PASSWORD, tab, test } from "./fixtures";
+import { expect, openAccount, PASSWORD, tab, test } from "./fixtures";
 
 const headline = (page: Page) => page.getByRole("heading", { level: 1, name: "Load it, lift it, log it." });
 const account = (page: Page) => page.getByRole("navigation", { name: "Account" });
@@ -75,7 +75,7 @@ test("the home page never takes the offline app's place", async ({ page, context
   await page.goto("/workout");
   await expect.poll(() => page.evaluate(() => navigator.serviceWorker.controller !== null)).toBe(true);
   await expect.poll(() => shell(page)).toBe("app");
-  await tab(page, "Settings").click();
+  await openAccount(page);
   await page.getByRole("button", { name: "Sign out", exact: true }).click();
   await expect(page.getByRole("button", { name: "Sign in", exact: true })).toBeVisible();
   // The answer the app shows offline.

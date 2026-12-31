@@ -10,37 +10,34 @@ import { StatCard } from "@kipit-labs/kipitidy/stat-card";
 import { ProfileHeader, useProfile } from "@kipit-labs/social";
 
 import { api, type LoggedWorkout } from "@/lib/api";
-import { useMe, useSignedIn } from "@/lib/auth";
+import { useMe } from "@/lib/auth";
 import { errorMessage } from "@/lib/errors";
 
 import { FeedCard } from "@/features/feed/Feed";
-import { Back } from "@/features/history/History";
+import { BackLink, Page } from "@/features/layout/Page";
 
 /** A user's page: who they are to you, and the workouts they let you see. */
 export function Profile() {
   const { t } = useTranslation();
   const { id = "" } = useParams();
-  const signedIn = useSignedIn();
   const profile = useProfile(id);
   usePageTitle(profile.isError ? "" : profile.data?.user.name);
-  if (profile.isPending) return <Loading className="py-12" />;
-  if (profile.isError)
+  const parent = { label: t("friends.title"), link: <BackLink to="/friends" /> };
+  if (profile.isPending || profile.isError)
     return (
-      <>
-        {signedIn && <Back to="/friends" label={t("friends.title")} />}
-        <EmptyState icon={SearchX} title={errorMessage(profile.error)} />
-      </>
+      <Page title="" named parent={parent}>
+        {profile.isPending ? <Loading className="py-12" /> : <EmptyState icon={SearchX} title={errorMessage(profile.error)} />}
+      </Page>
     );
   const p = profile.data;
   return (
-    <>
-      {signedIn && <Back to="/friends" label={t("friends.title")} />}
+    <Page title={p.user.name} named parent={parent}>
       <div className="mb-6">
         {/* The page's title; it says why the workouts don't show when they don't. */}
         <ProfileHeader profile={p} headingLevel={1} />
       </div>
       <Workouts userId={p.user.id} />
-    </>
+    </Page>
   );
 }
 

@@ -7,7 +7,6 @@ import { Badge } from "@kipit-labs/kipitidy/badge";
 import { Button } from "@kipit-labs/kipitidy/button";
 import { EmptyState } from "@kipit-labs/kipitidy/empty-state";
 import { Loading } from "@kipit-labs/kipitidy/loading";
-import { PageHeader } from "@kipit-labs/kipitidy/page-header";
 import { PersonAvatar } from "@kipit-labs/kipitidy/person-avatar";
 import { Section } from "@kipit-labs/kipitidy/section";
 import { KudosButton, useConnections, usePicture } from "@kipit-labs/social";
@@ -19,6 +18,7 @@ import { useLg } from "@/lib/media";
 import { dayKey, metricText, statsFrom, weeks, type Metric } from "@/lib/stats";
 import { formatWhen } from "@/lib/units";
 
+import { Page } from "@/features/layout/Page";
 import { Facts } from "@/features/history/History";
 import { exerciseName } from "@/lib/exercises";
 
@@ -89,12 +89,11 @@ export function Feed() {
     </>
   );
   return (
-    <>
-      <PageHeader title={t("nav.feed")} actions={<FriendsLink />} className="mb-6 flex-row items-end justify-between" />
+    <Page title={t("nav.feed")} actions={<FriendsLink />}>
       {lg ? (
         <div className="grid grid-cols-[minmax(0,40rem)_18rem] items-start justify-between gap-8">
           <div className="min-w-0">{list}</div>
-          <aside aria-label={t("feed.aside")} className="sticky top-6 space-y-4">
+          <aside aria-label={t("feed.aside")} className="sticky top-20 space-y-4">
             <Week />
             <Friends />
           </aside>
@@ -102,7 +101,7 @@ export function Feed() {
       ) : (
         list
       )}
-    </>
+    </Page>
   );
 }
 

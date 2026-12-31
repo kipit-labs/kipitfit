@@ -12,6 +12,7 @@ import { exerciseName } from "@/lib/exercises";
 import { useLg } from "@/lib/media";
 import { useBodyweight } from "@/lib/measurements";
 import { formatDuration, formatWeight } from "@/lib/units";
+import { Body } from "@/features/layout/Page";
 import { doneSets, elapsedS, volumeOf, type Live as LiveState } from "@/features/live/model";
 import { unlockAudio } from "@/features/live/signal";
 import { dispatch, loadPrevious, setLive, useLive } from "@/features/live/store";
@@ -64,85 +65,87 @@ function Screen({ live, unit }: { live: LiveState; unit: Unit }) {
     </dl>
   );
   return (
-    <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_18rem] lg:items-start lg:gap-8">
-      <div className="min-w-0">
-        <div className={cn("mb-4", lg ? "pt-1" : "sticky top-0 z-10 -mx-4 border-b bg-background/95 px-4 py-2 backdrop-blur")}>
-          <div className="flex items-center gap-2">
-            <Button variant="ghost" size="icon-sm" className="-ml-2" aria-label={t("live.minimize")} onClick={leave}>
-              <ChevronDown />
-            </Button>
-            <h1 className={cn("min-w-0 flex-1 truncate font-heading font-semibold", lg && "text-2xl")}>{title}</h1>
-            {!lg && finish}
+    <Body className="pt-[max(1.5rem,env(safe-area-inset-top))]">
+      <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_18rem] lg:items-start lg:gap-8">
+        <div className="min-w-0">
+          <div className={cn("mb-4", lg ? "pt-1" : "sticky top-0 z-10 -mx-4 border-b bg-background/95 px-4 py-2 backdrop-blur")}>
+            <div className="flex items-center gap-2">
+              <Button variant="ghost" size="icon-sm" className="-ml-2" aria-label={t("live.minimize")} onClick={leave}>
+                <ChevronDown />
+              </Button>
+              <h1 className={cn("min-w-0 flex-1 truncate font-heading font-semibold", lg && "text-2xl")}>{title}</h1>
+              {!lg && finish}
+            </div>
+            {!lg && <div className="mt-1">{stats}</div>}
           </div>
-          {!lg && <div className="mt-1">{stats}</div>}
-        </div>
 
-        {exs.length === 0 && <p className="py-8 text-center text-sm text-muted-foreground">{t("live.empty")}</p>}
-        <ol>
-          {exs.map((e, i) => (
-            <ExerciseCard
-              key={e.key}
-              live={live}
-              i={i}
-              unit={unit}
-              joinedAbove={!!e.superset && exs[i - 1]?.superset === e.superset}
-              joinedBelow={!!e.superset && exs[i + 1]?.superset === e.superset}
-              onSwap={() => setSwapping(i)}
-            />
-          ))}
-        </ol>
-        <Button variant="outline" size="lg" className="mt-4 w-full" onClick={() => setAdding(true)}>
-          <Plus data-icon="inline-start" />
-          {t("routines.addExercises")}
-        </Button>
-        <ConfirmDialog
-          trigger={
-            <Button variant="ghost" className="mt-4 w-full text-destructive">
-              <Trash2 data-icon="inline-start" />
-              {t(live.edit ? "live.discardEdit" : "live.discard")}
-            </Button>
-          }
-          title={t(live.edit ? "live.discardEditTitle" : "live.discardTitle")}
-          description={t(live.edit ? "live.discardEditDescription" : "live.discardDescription")}
-          confirmLabel={t("live.discardConfirm")}
-          cancelLabel={t("common.cancel")}
-          destructive
-          onConfirm={() => {
-            setLive(null);
-            leave();
+          {exs.length === 0 && <p className="py-8 text-center text-sm text-muted-foreground">{t("live.empty")}</p>}
+          <ol>
+            {exs.map((e, i) => (
+              <ExerciseCard
+                key={e.key}
+                live={live}
+                i={i}
+                unit={unit}
+                joinedAbove={!!e.superset && exs[i - 1]?.superset === e.superset}
+                joinedBelow={!!e.superset && exs[i + 1]?.superset === e.superset}
+                onSwap={() => setSwapping(i)}
+              />
+            ))}
+          </ol>
+          <Button variant="outline" size="lg" className="mt-4 w-full" onClick={() => setAdding(true)}>
+            <Plus data-icon="inline-start" />
+            {t("routines.addExercises")}
+          </Button>
+          <ConfirmDialog
+            trigger={
+              <Button variant="ghost" className="mt-4 w-full text-destructive">
+                <Trash2 data-icon="inline-start" />
+                {t(live.edit ? "live.discardEdit" : "live.discard")}
+              </Button>
+            }
+            title={t(live.edit ? "live.discardEditTitle" : "live.discardTitle")}
+            description={t(live.edit ? "live.discardEditDescription" : "live.discardDescription")}
+            confirmLabel={t("live.discardConfirm")}
+            cancelLabel={t("common.cancel")}
+            destructive
+            onConfirm={() => {
+              setLive(null);
+              leave();
+            }}
+          />
+        </div>
+        {lg && (
+          <aside aria-label={t("live.summary")} className="sticky top-6 space-y-4">
+            <div className="space-y-4 rounded-xl border bg-card p-4">
+              {stats}
+              {live.rest && <RestPanel rest={live.rest} />}
+              {finish}
+            </div>
+            {exs.length > 0 && <JumpTo live={live} />}
+          </aside>
+        )}
+
+        <ExercisePicker
+          open={adding}
+          onOpenChange={setAdding}
+          onPick={(exercises) => {
+            dispatch({ type: "addExercises", exercises });
+            void loadPrevious(exercises.map((e) => e.id));
           }}
         />
+        <ExercisePicker
+          single
+          open={swapping !== null}
+          onOpenChange={(o) => !o && setSwapping(null)}
+          onPick={([exercise]) => {
+            dispatch({ type: "swapExercise", i: swapping!, exercise });
+            void loadPrevious([exercise.id]);
+          }}
+        />
+        <FinishSheet open={finishing} onOpenChange={setFinishing} live={live} title={title} unit={unit} />
       </div>
-      {lg && (
-        <aside aria-label={t("live.summary")} className="sticky top-6 space-y-4">
-          <div className="space-y-4 rounded-xl border bg-card p-4">
-            {stats}
-            {live.rest && <RestPanel rest={live.rest} />}
-            {finish}
-          </div>
-          {exs.length > 0 && <JumpTo live={live} />}
-        </aside>
-      )}
-
-      <ExercisePicker
-        open={adding}
-        onOpenChange={setAdding}
-        onPick={(exercises) => {
-          dispatch({ type: "addExercises", exercises });
-          void loadPrevious(exercises.map((e) => e.id));
-        }}
-      />
-      <ExercisePicker
-        single
-        open={swapping !== null}
-        onOpenChange={(o) => !o && setSwapping(null)}
-        onPick={([exercise]) => {
-          dispatch({ type: "swapExercise", i: swapping!, exercise });
-          void loadPrevious([exercise.id]);
-        }}
-      />
-      <FinishSheet open={finishing} onOpenChange={setFinishing} live={live} title={title} unit={unit} />
-    </div>
+    </Body>
   );
 }
 

@@ -10,7 +10,6 @@ import { ChartContainer, ChartTooltip, ChartTooltipContent } from "@kipit-labs/k
 import { EmptyState } from "@kipit-labs/kipitidy/empty-state";
 import { LinkCard } from "@kipit-labs/kipitidy/link-card";
 import { Loading } from "@kipit-labs/kipitidy/loading";
-import { PageHeader } from "@kipit-labs/kipitidy/page-header";
 import { Section } from "@kipit-labs/kipitidy/section";
 import { Segmented, SegmentedItem } from "@kipit-labs/kipitidy/segmented";
 import { StatCard } from "@kipit-labs/kipitidy/stat-card";
@@ -23,6 +22,8 @@ import { byDay, dayKey, dayOf, metricText, muscleSets, statsFrom, weekOf, weeks,
 import { formatNumber, weightIn } from "@/lib/units";
 import { currentLanguage } from "@/i18n";
 
+import { Page } from "@/features/layout/Page";
+
 
 /** The Progress tab: this week against the last, twelve weeks in a chart, the calendar, sets per muscle. */
 export function Progress() {
@@ -32,8 +33,7 @@ export function Progress() {
   const [now] = useState(() => new Date());
   const stats = useQuery({ queryKey: ["progress", "stats", dayKey(now)], queryFn: () => api.stats(statsFrom(now)) });
   return (
-    <>
-      <PageHeader title={t("nav.stats")} className="mb-6" />
+    <Page title={t("nav.stats")}>
       {/* From md the sidebar has it. */}
       <LinkCard asChild icon={Ruler} heading={t("body.title")} description={t("body.description")} className="mb-4 md:hidden">
         <Link to="/measurements" />
@@ -55,7 +55,7 @@ export function Progress() {
           </div>
         </div>
       )}
-    </>
+    </Page>
   );
 }
 

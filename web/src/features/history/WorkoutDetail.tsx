@@ -22,9 +22,10 @@ import { formatWhen as when } from "@/lib/units";
 
 import { ExerciseThumb } from "@/features/exercises/ExerciseMedia";
 import { PageTitle } from "@/features/layout/Layout";
+import { BackLink, Page } from "@/features/layout/Page";
 import { RecordBadge, RecordLine, RecordMark } from "@/features/progress/RecordBadge";
 import { useStartWorkout } from "@/features/workout/StartWorkout";
-import { Back, Facts } from "./History";
+import { Facts } from "./History";
 
 /** One past workout: its sets and records, to edit or delete. From lg, the records and comments beside the sets. */
 export function WorkoutDetail() {
@@ -62,13 +63,11 @@ export function WorkoutDetail() {
       navigate(`/routines/${r.id}`);
     },
   });
-  if (w.isPending) return <Loading className="py-12" />;
-  if (w.isError)
+  if (w.isPending || w.isError)
     return (
-      <>
-        {signedIn && <Back to="/history" label={t("history.title")} />}
-        <EmptyState icon={SearchX} title={errorMessage(w.error)} />
-      </>
+      <Page title="" named parent={{ label: t("history.title"), link: <BackLink to="/history" /> }}>
+        {w.isPending ? <Loading className="py-12" /> : <EmptyState icon={SearchX} title={errorMessage(w.error)} />}
+      </Page>
     );
   const d = w.data;
   // Someone else's workout is read-only.
@@ -78,86 +77,91 @@ export function WorkoutDetail() {
   const exercises = <Exercises workout={d} unit={unit} signedIn={signedIn} />;
   const comments = <CommentsPanel path={`/api/workouts/${d.id}`} ownerId={owner?.id ?? myId} />;
   return (
-    <div className="space-y-4">
-      <div>
-        {owner ? <Back to={`/users/${owner.id}`} label={owner.name} /> : <Back to="/history" label={t("history.title")} />}
-        <PageTitle className="mb-1">{d.title}</PageTitle>
-        <p className="text-sm text-muted-foreground">
-          {owner && (
-            <>
-              <Link to={`/users/${owner.id}`} className="font-medium text-foreground underline-offset-4 hover:underline">
-                {owner.name}
-              </Link>
-              {"\u2003"}
-            </>
-          )}
-          {when(d.startedAt)}
-        </p>
-        <Facts workout={d} unit={unit} />
-        <div className="-ml-2 mt-2">
-          <KudosButton path={`/api/workouts/${d.id}`} kudos={d.kudos} kudoed={d.kudoed} />
+    <Page
+      title={d.title}
+      named
+      parent={owner ? { label: owner.name, link: <BackLink to={`/users/${owner.id}`} /> } : { label: t("history.title"), link: <BackLink to="/history" /> }}
+    >
+      <div className="space-y-4">
+        <div>
+          <PageTitle className="mb-1">{d.title}</PageTitle>
+          <p className="text-sm text-muted-foreground">
+            {owner && (
+              <>
+                <Link to={`/users/${owner.id}`} className="font-medium text-foreground underline-offset-4 hover:underline">
+                  {owner.name}
+                </Link>
+                {"\u2003"}
+              </>
+            )}
+            {when(d.startedAt)}
+          </p>
+          <Facts workout={d} unit={unit} />
+          <div className="-ml-2 mt-2">
+            <KudosButton path={`/api/workouts/${d.id}`} kudos={d.kudos} kudoed={d.kudoed} />
+          </div>
         </div>
-      </div>
-      {signedIn && (
-        <div className="flex gap-2">
-          {!owner && (
-            <Button variant="outline" className="flex-1 lg:flex-none" onClick={() => begin(undefined, d)}>
-              <Pencil data-icon="inline-start" />
-              {t("history.edit")}
+        {signedIn && (
+          <div className="flex gap-2">
+            {!owner && (
+              <Button variant="outline" className="flex-1 lg:flex-none" onClick={() => begin(undefined, d)}>
+                <Pencil data-icon="inline-start" />
+                {t("history.edit")}
+              </Button>
+            )}
+            <Button variant="outline" className="flex-1 lg:flex-none" loading={copy.isPending} onClick={() => copy.mutate()}>
+              <ClipboardCopy data-icon="inline-start" />
+              {t("history.saveAsRoutine")}
             </Button>
-          )}
-          <Button variant="outline" className="flex-1 lg:flex-none" loading={copy.isPending} onClick={() => copy.mutate()}>
-            <ClipboardCopy data-icon="inline-start" />
-            {t("history.saveAsRoutine")}
-          </Button>
-          {!owner && (
-            <DropdownMenu modal={false}>
-              <DropdownMenuTrigger asChild>
-                <Button variant="outline" size="icon" aria-label={t("history.menu", { title: d.title })} loading={remove.isPending}>
-                  <MoreHorizontal />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                <ConfirmDialog
-                  trigger={
-                    // Keeps the menu from closing (and unmounting the dialog) on select.
-                    <DropdownMenuItem variant="destructive" onSelect={(e) => e.preventDefault()}>
-                      <Trash2 />
-                      {t("history.delete")}
-                    </DropdownMenuItem>
-                  }
-                  title={t("history.deleteTitle", { title: d.title })}
-                  description={t("history.deleteDescription")}
-                  confirmLabel={t("history.deleteConfirm")}
-                  cancelLabel={t("common.cancel")}
-                  destructive
-                  onConfirm={() => remove.mutate()}
-                />
-              </DropdownMenuContent>
-            </DropdownMenu>
-          )}
-        </div>
-      )}
-      {startDialog}
-      {lg ? (
-        <div className="grid grid-cols-[minmax(0,1fr)_20rem] items-start gap-6">
-          <div className="min-w-0 space-y-4">
+            {!owner && (
+              <DropdownMenu modal={false}>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="outline" size="icon" aria-label={t("history.menu", { title: d.title })} loading={remove.isPending}>
+                    <MoreHorizontal />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  <ConfirmDialog
+                    trigger={
+                      // Keeps the menu from closing (and unmounting the dialog) on select.
+                      <DropdownMenuItem variant="destructive" onSelect={(e) => e.preventDefault()}>
+                        <Trash2 />
+                        {t("history.delete")}
+                      </DropdownMenuItem>
+                    }
+                    title={t("history.deleteTitle", { title: d.title })}
+                    description={t("history.deleteDescription")}
+                    confirmLabel={t("history.deleteConfirm")}
+                    cancelLabel={t("common.cancel")}
+                    destructive
+                    onConfirm={() => remove.mutate()}
+                  />
+                </DropdownMenuContent>
+              </DropdownMenu>
+            )}
+          </div>
+        )}
+        {startDialog}
+        {lg ? (
+          <div className="grid grid-cols-[minmax(0,1fr)_20rem] items-start gap-6">
+            <div className="min-w-0 space-y-4">
+              {notes}
+              {exercises}
+            </div>
+            <div className="space-y-4">
+              {records}
+              {comments}
+            </div>
+          </div>
+        ) : (
+          <>
             {notes}
             {exercises}
-          </div>
-          <div className="space-y-4">
-            {records}
             {comments}
-          </div>
-        </div>
-      ) : (
-        <>
-          {notes}
-          {exercises}
-          {comments}
-        </>
-      )}
-    </div>
+          </>
+        )}
+      </div>
+    </Page>
   );
 }
 

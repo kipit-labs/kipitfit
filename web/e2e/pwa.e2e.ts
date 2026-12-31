@@ -1,4 +1,4 @@
-import { addExercise, expect, tab, test } from "./fixtures";
+import { addExercise, expect, navTo, openAccount, test } from "./fixtures";
 
 // Gyms have bad signal: once opened, the installed app opens again without one, with the routines it last saw, and a
 // workout trained offline is saved when the signal comes back.
@@ -61,7 +61,7 @@ test("signing out forgets the kept data", async ({ page, account: _ }) => {
   await expect.poll(() => page.evaluate(() => navigator.serviceWorker.controller !== null)).toBe(true);
   const kept = () => page.evaluate(async () => (await (await caches.open("api")).keys()).length);
   await expect.poll(kept).toBeGreaterThan(0);
-  await tab(page, "Settings").click();
+  await openAccount(page);
   await page.getByRole("button", { name: "Sign out", exact: true }).click();
   await expect(page.getByRole("button", { name: "Sign in", exact: true })).toBeVisible();
   await expect.poll(kept).toBeLessThanOrEqual(1); // the signed-out state the sign-in page just asked for
@@ -70,8 +70,8 @@ test("signing out forgets the kept data", async ({ page, account: _ }) => {
 });
 
 // Installed, the app opens full screen from the home screen, and on iPhone only then gets push notifications.
-test("Settings invite to install the app", async ({ page, account: _, phone }) => {
-  await tab(page, "Settings").click();
+test("the account page invites to install the app", async ({ page, account: _, phone }) => {
+  await openAccount(page);
   const card = page.getByRole("region", { name: "Install the app" });
   if (phone) {
     // iPhone Safari has no install prompt: the card says how.
@@ -92,11 +92,11 @@ test("Settings invite to install the app", async ({ page, account: _, phone }) =
 });
 
 // Which kinds of notifications the account gets is kept on the account, whatever the device.
-test("Settings turn notification kinds off and on", async ({ page, account: _, phone }) => {
+test("the settings turn notification kinds off and on", async ({ page, account: _, phone }) => {
   // Headless Chromium denies notifications whatever it's granted: as a browser that hasn't asked yet.
   await page.addInitScript(() => "Notification" in window && Object.defineProperty(Notification, "permission", { get: () => "default" }));
   await page.reload();
-  await tab(page, "Settings").click();
+  await navTo(page, "Notifications");
   const kudos = page.getByRole("switch", { name: "Kudos on my workouts" });
   await expect(kudos).toBeChecked();
   await kudos.click();

@@ -27,6 +27,7 @@ import { socialFetcher } from "@/lib/api";
 import { authQuery, movedLink, signedOutPaths } from "@/lib/auth";
 
 import { Layout } from "./features/layout/Layout";
+import { AccountsLayout } from "./features/layout/Page";
 import { PublicLayout } from "./features/layout/PublicLayout";
 
 /** Pages a shared link opens without an account: a public workout, a public profile. */
@@ -93,6 +94,7 @@ export function App() {
       paths={{ signIn: "/login", audit: (email) => `/admin/audit?${new URLSearchParams(email ? { email } : {})}` }}
       agentScopes={{ read: t("agents.read"), write: t("agents.write") }}
       onLanguage={onLanguage}
+      page={AccountsLayout}
     >
       <Screen />
       <NewRecoveryCodes />

@@ -33,13 +33,13 @@ import {
 import { EmptyState } from "@kipit-labs/kipitidy/empty-state";
 import { LinkCard } from "@kipit-labs/kipitidy/link-card";
 import { Loading } from "@kipit-labs/kipitidy/loading";
-import { PageHeader } from "@kipit-labs/kipitidy/page-header";
 import { Spinner } from "@kipit-labs/kipitidy/spinner";
 
 import { api, ApiError, type Folder, type Routine } from "@/lib/api";
 import { useMe } from "@/lib/auth";
 import { errorMessage } from "@/lib/errors";
 import { move, routinesQuery } from "@/lib/routines";
+import { Page } from "@/features/layout/Page";
 import { discardFinish, retryFinish, useLive, useOutbox } from "@/features/live/store";
 
 import { TodayCard } from "@/features/programs/TodayCard";
@@ -60,8 +60,7 @@ export function Workout() {
   const live = useLive(useMe().id);
   const planned = !!useQuery(routinesQuery).data?.routines.length;
   return (
-    <>
-      <PageHeader title={t("nav.workout")} className="mb-6" />
+    <Page title={t("nav.workout")}>
       <Outbox />
       {/* One thing to do at a time: a workout under way comes before the next one. */}
       {!live && <TodayCard begin={begin} />}
@@ -96,7 +95,7 @@ export function Workout() {
           <Link to="/exercises" />
         </LinkCard>
       </div>
-    </>
+    </Page>
   );
 }
 
@@ -105,11 +104,10 @@ export function Routines() {
   const { t } = useTranslation();
   const [begin, startDialog] = useStartWorkout();
   return (
-    <>
-      <PageHeader title={t("routines.title")} actions={<RoutineActions />} className="mb-6 flex-row items-end justify-between" />
+    <Page title={t("routines.title")} actions={<RoutineActions />}>
       {startDialog}
       <RoutineList begin={begin} />
-    </>
+    </Page>
   );
 }
 

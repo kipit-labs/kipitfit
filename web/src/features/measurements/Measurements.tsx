@@ -3,7 +3,6 @@ import { Ruler, SearchX, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { enUS, fr } from "react-day-picker/locale";
-import { Link } from "react-router";
 import { CartesianGrid, Line, LineChart, XAxis, YAxis } from "recharts";
 import { Button } from "@kipit-labs/kipitidy/button";
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from "@kipit-labs/kipitidy/chart";
@@ -13,7 +12,6 @@ import { DateField } from "@kipit-labs/kipitidy/date-field";
 import { FloatingInput } from "@kipit-labs/kipitidy/floating-input";
 import { FloatingSelect } from "@kipit-labs/kipitidy/floating-select";
 import { Loading } from "@kipit-labs/kipitidy/loading";
-import { PageHeader } from "@kipit-labs/kipitidy/page-header";
 import { Section } from "@kipit-labs/kipitidy/section";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@kipit-labs/kipitidy/table";
 
@@ -24,6 +22,8 @@ import { useLg } from "@/lib/media";
 import { formatMeasure, measureIn, measureKinds, measurementsQuery, measureUnit, parseMeasure } from "@/lib/measurements";
 import { formatNumber } from "@/lib/units";
 import { currentLanguage } from "@/i18n";
+
+import { Page } from "@/features/layout/Page";
 
 const shortDate = (iso: string | number) => new Date(iso).toLocaleDateString(currentLanguage(), { day: "numeric", month: "short" });
 const longDate = (iso: string | number) => new Date(iso).toLocaleDateString(currentLanguage(), { dateStyle: "medium" });
@@ -44,20 +44,11 @@ export function Measurements() {
   const list = useQuery(measurementsQuery);
   const values = list.data?.filter((m) => m.kind === kind) ?? [];
   return (
-    <>
-      <PageHeader
-        title={t("body.title")}
-        back={
-          <Link to="/progress" className="md:hidden">
-            {t("nav.stats")}
-          </Link>
-        }
-        className="mb-6"
-      />
+    <Page title={t("body.title")}>
       {/* From lg the chart and the history take the page, what to log sits on the right. */}
       {/* On phones one column: what, how it goes, then the form and the history (`contents` lets `order` mix the two). */}
       <div className="flex flex-col gap-4 lg:grid lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start lg:gap-6">
-        <div className="contents lg:sticky lg:top-6 lg:order-2 lg:block lg:space-y-4">
+        <div className="contents lg:sticky lg:top-20 lg:order-2 lg:block lg:space-y-4">
           <FloatingSelect
             label={t("body.kind")}
             value={kind}
@@ -93,7 +84,7 @@ export function Measurements() {
           )}
         </div>
       </div>
-    </>
+    </Page>
   );
 }
 

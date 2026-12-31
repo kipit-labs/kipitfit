@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 
 import { CONNECTED_APP, KIPITID_PORT } from "../playwright.config";
-import { expect, navTo, openSecurity, tab, test } from "./fixtures";
+import { expect, navTo, openAccount, tab, test } from "./fixtures";
 
 // The app connected to kipitid (e2e/oidc.mjs with its sync): people sign in there, friends and profiles are its.
 test.use({ baseURL: CONNECTED_APP, serviceWorkers: "block" });
@@ -51,21 +51,23 @@ test("friends made through kipitid, with someone not on kipitfit yet", async ({ 
   await bo.reload();
   await expect(bo.getByRole("list", { name: "1 friend" })).toContainText("Ana");
 
-  // Her profile is kipitid's: Settings show it, link to its account page to change it, and keep kipitfit's own.
-  await tab(page, "Settings").click();
+  // Her profile is kipitid's: the account page shows it and links to its own to change it; the settings are kipitfit's.
+  await openAccount(page);
   const profile = page.getByRole("region", { name: "Profile", exact: true });
   await expect(profile.getByRole("group", { name: "Name" })).toContainText("Ana");
   await expect(profile.getByText(/^localhost:\d+ keeps your name, language and weight unit, for all your apps: change them there\.$/)).toBeVisible();
   await expect(profile.getByRole("link", { name: /^Open your localhost/ })).toHaveAttribute("href", `${kipitid}/account?from=kipitfit`);
   await expect(profile.getByRole("textbox")).toHaveCount(0);
+  await expect(page.getByText(/Your name, language and friends stay there too/)).toBeVisible();
+  await navTo(page, "Training");
+  await expect(page.getByRole("switch", { name: "Suggest the next weight" })).toBeVisible();
   await expect(page.getByRole("radio", { name: "lb" })).toHaveCount(0);
+  await navTo(page, "Notifications");
   const kudos = page.getByRole("switch", { name: "Kudos on my workouts" });
   await kudos.click();
   await expect(kudos).not.toBeChecked();
   await page.reload();
   await expect(kudos).not.toBeChecked();
-  await openSecurity(page);
-  await expect(page.getByText(/Your name, language and friends stay there too/)).toBeVisible();
 });
 
 test("shows kipitid's pictures, and blocks someone there", async ({ page, guest: bo, request }) => {
@@ -132,7 +134,7 @@ test("goes straight to kipitid and back to the page, but not right after signing
   await expect(page.getByRole("link", { name: provider })).toBeVisible();
 
   // kipitid still has Bo's session: going there at once would make the account again.
-  await signIn(guest, "Bo", "/settings/security");
+  await signIn(guest, "Bo", "/settings");
   // As 30 seconds later: only leaving may keep the page from going there.
   await guest.evaluate(() => sessionStorage.clear());
   await guest.getByRole("button", { name: "Leave kipitfit", exact: true }).click();
@@ -163,7 +165,6 @@ test("someone banned at kipitid shows as banned, for kipitid alone to lift", asy
   const row = page.getByRole("row").or(page.getByRole("listitem")).filter({ hasText: email });
   await expect(async () => {
     await page.goto("/admin");
-    await page.getByRole("radio", { name: "Banned" }).click();
     await page.getByPlaceholder("Search by name or email").fill(email);
     await expect(row).toContainText(/Banned at localhost:\d+/, { timeout: 1000 });
   }).toPass();

@@ -14,34 +14,29 @@
     "signOut": "Sign out",
     "feed": "Feed",
     "workout": "Workout",
-    "progress": "Progress",
-    "train": "Train",
     "routines": "Routines",
     "programs": "Programs",
     "history": "History",
     "exercises": "Exercises",
     "stats": "Stats",
     "body": "Body",
-    "social": "Social",
     "friends": "Friends",
-    "account": "Account",
     "settings": "Settings",
     "admin": "Admin",
     "main": "Main",
-    "skip": "Skip to content"
+    "skip": "Skip to content",
+    "more": "More",
+    "sidebar": "Show or hide the sidebar",
+    "plan": "Plan",
+    "people": "People",
+    "audit": "Audit log"
   },
   "settings": {
-    "sections": "Sections",
-    "profile": "Profile",
-    "notifications": "Notifications",
-    "security": "Security",
-    "data": "Data",
     "training": "Training",
-    "securityDescription": "How you sign in, your devices and agents, deleting your account.",
-    "account": "Account"
+    "theme": "Theme",
+    "weights": "Weights"
   },
   "admin": {
-    "description": "Who may join, and who runs this kipitfit.",
     "atProvider": "Manage accounts at {{provider}}",
     "atProviderDescription": "Invites, admins, bans and passwords of the people who sign in there. A ban or a deletion here is for kipitfit only."
   },
@@ -91,7 +86,6 @@
     "saveFailed": "Couldn't save",
     "copy": "Copy link",
     "about": "About",
-    "signOut": "Sign out",
     "visibility": "Who sees your workouts",
     "sessions": {
       "device": "{{browser}} on {{os}}",
@@ -338,7 +332,6 @@
     "removeConfirm": "Remove"
   },
   "suggest": {
-    "title": "Suggested weights",
     "description": "In a routine with rep ranges, the workout says what to lift next: one step more once every set reached the top of its range, one step less after two sessions in a row under it, else the same.",
     "on": "Suggest the next weight",
     "try": "Try {{weight}}.",
@@ -596,7 +589,6 @@
   },
   "import": {
     "title": "Your data",
-    "description": "Import from Hevy or Strong, or download your workouts.",
     "file": "Export file",
     "intro": "In Hevy or Strong, export your data as CSV from the settings, then pick the file here. Imported workouts stay private.",
     "pick": "Pick a CSV file",
@@ -645,7 +637,8 @@
       "kudos": "Kudos on my workouts",
       "comment": "Comments on my workouts",
       "friend": "Friend requests"
-    }
+    },
+    "what": "What to send"
   },
   "accounts": {
     "account": {

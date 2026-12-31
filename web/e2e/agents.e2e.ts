@@ -1,14 +1,14 @@
 import { createHash } from "node:crypto";
 
 import { OIDC_PORT } from "../playwright.config";
-import { expect, PASSWORD, tab, test } from "./fixtures";
+import { expect, openAccount, PASSWORD, test } from "./fixtures";
 
 const agent = `http://localhost:${OIDC_PORT}`;
 const verifier = "a-verifier-of-at-least-forty-three-characters-0123";
 
 // An AI agent sends its person to the app, signed out: they sign in, let it only read, and later disconnect it.
 test("an AI agent connects by signing in, for what it was allowed, until disconnected", async ({ page, account, baseURL, request }) => {
-  await tab(page, "Settings").click();
+  await openAccount(page);
   await page.getByRole("button", { name: "Sign out", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Sign in", exact: true })).toBeVisible();
 
@@ -58,7 +58,7 @@ test("an AI agent connects by signing in, for what it was allowed, until disconn
   expect(names).not.toContain("create_routine");
   expect(names).not.toContain("update_routine");
 
-  await page.goto("/settings/security");
+  await page.goto("/settings");
   await page.getByRole("button", { name: "Disconnect Test agent" }).click();
   await expect(page.getByRole("button", { name: "Disconnect Test agent" })).toBeHidden();
   expect((await tools()).status()).toBe(401);

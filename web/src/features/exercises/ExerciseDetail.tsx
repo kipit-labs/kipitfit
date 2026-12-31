@@ -1,8 +1,8 @@
 import { useMutation, useQuery, useQueryClient, type UseQueryResult } from "@tanstack/react-query";
-import { ChevronDown, ChevronLeft, Pencil, SearchX, Trash2 } from "lucide-react";
+import { ChevronDown, Pencil, SearchX, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useLocation, useNavigate, useParams } from "react-router";
+import { useNavigate, useParams } from "react-router";
 import { toast } from "sonner";
 import { Button } from "@kipit-labs/kipitidy/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@kipit-labs/kipitidy/collapsible";
@@ -25,15 +25,13 @@ import { ExerciseFrames } from "./ExerciseMedia";
 import { History, HistoryTable, ProgressChart, Records } from "./ExerciseProgress";
 import { chip } from "./Exercises";
 import { StepSetting } from "./StepSetting";
+import { BackLink, Page } from "@/features/layout/Page";
 import { PageTitle } from "@/features/layout/Layout";
 
 export function ExerciseDetail() {
   const { t } = useTranslation();
   const { id = "" } = useParams();
   const qc = useQueryClient();
-  const navigate = useNavigate();
-  // Back keeps the list's search; a direct visit has no history to go back to.
-  const first = useLocation().key === "default";
   const ex = useQuery({
     queryKey: ["exercises", id],
     queryFn: () => api.exercise(id),
@@ -42,11 +40,7 @@ export function ExerciseDetail() {
   });
   usePageTitle(ex.isError ? "" : ex.data && exerciseName(ex.data));
   return (
-    <>
-      <Button variant="ghost" size="sm" className="-ml-2 mb-2" onClick={() => (first ? navigate("/exercises", { replace: true }) : navigate(-1))}>
-        <ChevronLeft data-icon="inline-start" />
-        {t("exercises.back")}
-      </Button>
+    <Page title={ex.data && !ex.isError ? exerciseName(ex.data) : ""} named parent={{ label: t("exercises.back"), link: <BackLink to="/exercises" /> }}>
       {ex.isPending ? (
         <Loading className="py-12" />
       ) : ex.isError ? (
@@ -54,7 +48,7 @@ export function ExerciseDetail() {
       ) : (
         <Details key={ex.data.id} exercise={ex.data} />
       )}
-    </>
+    </Page>
   );
 }
 

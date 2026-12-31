@@ -8,7 +8,6 @@ import { Button } from "@kipit-labs/kipitidy/button";
 import { EmptyState } from "@kipit-labs/kipitidy/empty-state";
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from "@kipit-labs/kipitidy/input-group";
 import { Loading } from "@kipit-labs/kipitidy/loading";
-import { PageHeader } from "@kipit-labs/kipitidy/page-header";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@kipit-labs/kipitidy/select";
 
 import type { ExerciseSummary } from "@/lib/api";
@@ -17,6 +16,8 @@ import { categories, equipment, exerciseName, exercisesQuery, filterExercises, t
 
 import { ExerciseForm } from "./ExerciseForm";
 import { ExerciseThumb } from "./ExerciseMedia";
+
+import { Page } from "@/features/layout/Page";
 
 // Rows rendered at a time; more come as the end of the list scrolls into view.
 const page = 40;
@@ -58,29 +59,21 @@ export function Exercises() {
   const filtered = !!(filters.muscle || filters.equipment || filters.category);
 
   return (
-    <>
-      <PageHeader
-        title={t("exercises.title")}
-        // From md the sidebar has the way back.
-        back={
-          <Link to="/workout" className="md:hidden">
-            {t("nav.workout")}
-          </Link>
-        }
-        actions={
-          <ExerciseForm
-            trigger={
-              <Button size="sm">
-                <Plus data-icon="inline-start" />
-                {t("exercises.new")}
-              </Button>
-            }
-            onSaved={(e) => navigate(`/exercises/${e.id}`)}
-          />
-        }
-        className="mb-6 flex-row items-end justify-between"
-      />
-      <div className="sticky top-0 z-10 -mx-4 space-y-2 bg-background/95 px-4 pt-1 pb-3 backdrop-blur">
+    <Page
+      title={t("exercises.title")}
+      actions={
+        <ExerciseForm
+          trigger={
+            <Button size="sm">
+              <Plus data-icon="inline-start" />
+              {t("exercises.new")}
+            </Button>
+          }
+          onSaved={(e) => navigate(`/exercises/${e.id}`)}
+        />
+      }
+    >
+      <div className="sticky top-[calc(3.5rem+1px+env(safe-area-inset-top))] z-10 -mx-4 -mt-1 space-y-2 bg-background/95 px-4 pt-1 pb-3 backdrop-blur">
         <SearchField value={filters.q} onChange={(q) => set("q", q)} />
         <div className="grid grid-cols-3 gap-2">
           <Filter value={filters.muscle} onChange={(v) => set("muscle", v)} label={t("exercises.fields.muscle")} allLabel={t("exercises.allMuscles")}>
@@ -125,7 +118,7 @@ export function Exercises() {
           {(e) => <Row key={e.id} exercise={e} />}
         </Paged>
       )}
-    </>
+    </Page>
   );
 }
 

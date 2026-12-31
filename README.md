@@ -83,7 +83,7 @@ claude mcp add --transport http kipitfit https://fit.example.com/mcp
 ```
 
 Then run `/mcp` in Claude Code and pick kipitfit: your browser opens, you sign in if you aren't, and choose whether it
-may read, write, or both. Settings → Security lists the agents connected and disconnects them; one not used for 30 days, or a new
+may read, write, or both. The account page lists the agents connected and disconnects them; one not used for 30 days, or a new
 password, disconnects them too. An agent reaches only your own data, never your friends' workouts, and can't delete
 anything. The agent must describe itself by a client ID metadata document, as Claude Code does.
 
@@ -174,7 +174,7 @@ kipitfit keeps a copy of its world: it pulls kipitid's changes at start, every 5
 writer of the friendships and blocks. Every person of the world is a user here, with no email until they sign in ("not on
 kipitfit yet" in friends lists). Friend requests, accepts, removals and blocks go to kipitid (0.10.0 or later), and
 answer `kipitid_failed` (503) when kipitid doesn't take them. The name, language and unit of an account
-kipitid made are kipitid's: Settings show the name and language and link to its account page to change them, and the admin pages link to its admin,
+kipitid made are kipitid's: the account page shows the name and language and links to kipitid to change them, and the People page links to its admin,
 and `PATCH /api/me` refuses them (`profile_at_provider`); plates, notifications and suggested weights stay here. People's pictures are kipitid's too: kipitfit shows them, fetched from kipitid for signed-in people only, and the
 avatar drawn from their id to everyone else, or without kipitid. kipitfit can wear kipitid's theme (0.12.0 or later): "Use this
 server's theme" on kipitfit, in Admin › Apps at kipitid, gives it the colours, corners, font and density set there, within
@@ -199,7 +199,7 @@ kipitfit can't reach the issuer at start to tell whether it is kipitid (kipitid 
 not ready yet), it waits for it, logging each wait, and doesn't start if it still can't after 2 minutes; nor does a
 database kipitid's sync wrote, with no issuer or one that isn't kipitid, until it leaves kipitid.
 
-**Who sees the workouts, connected to kipitid.** What the person set at kipitid, for every app, unless Settings here say
+**Who sees the workouts, connected to kipitid.** What the person set at kipitid, for every app, unless the account page here says
 otherwise: "Same as kipitid", or a choice of kipitfit's own, which kipitid isn't told and never changes. An account
 that is linked keeps showing its workouts as before: when kipitid's visibility isn't the same, the stricter of the two
 holds, then and at each later change there, until the person picks one here or "Same as kipitid". A workout's own
@@ -246,7 +246,7 @@ In a container, run it in the app's own: `docker compose exec kipitfit /kipitfit
 `kubectl exec deploy/kipitfit -- /kipitfit pack import repdb-free`). It prints the ZIP's SHA-256; running it again
 skips the pictures already uploaded. Routines and workouts keep their history: each moves to the pack exercise with the
 same name and kind, the old library is archived. Respect the pack's licence: RepDB's free tier asks for the credit
-"Exercise data by RepDB (repdb.co)", which kipitfit shows on **Settings → About**.
+"Exercise data by RepDB (repdb.co)", which kipitfit shows on **Account → About**.
 
 ## Architecture
 

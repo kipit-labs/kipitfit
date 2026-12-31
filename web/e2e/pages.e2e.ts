@@ -62,7 +62,7 @@ test("every page and tab opens, with a routine trained and a friend's workout", 
   });
   expect(trained.ok()).toBe(true);
 
-  for (const path of ["/feed", "/workout", "/routines", "/programs", "/programs/new", "/exercises", "/history", "/progress", "/measurements", "/settings", "/settings/security", "/import", "/friends", `/users/${boId}`]) {
+  for (const path of ["/feed", "/workout", "/routines", "/programs", "/programs/new", "/exercises", "/history", "/progress", "/measurements", "/settings", "/settings/training", "/settings/notifications", "/import", "/friends", `/users/${boId}`]) {
     await page.goto(path);
     await renders(page, title(page));
   }
@@ -70,9 +70,12 @@ test("every page and tab opens, with a routine trained and a friend's workout", 
   await expect(page.getByRole("link", { name: /^Bo .*Bo's squats/ })).toBeVisible();
   // From lg, beside the feed: your week and your friends.
   if (!phone) await expect(page.getByRole("complementary", { name: "Your week and friends" }).getByRole("link", { name: "All friends" })).toBeVisible();
-  // Me was split into Settings and Admin: its old links still lead somewhere.
-  await page.goto("/me");
-  await renders(page, page.getByRole("heading", { name: "Settings", level: 1 }));
+  // Old addresses still lead somewhere.
+  for (const old of ["/me", "/settings/security"]) {
+    await page.goto(old);
+    await expect(page).toHaveURL(/\/settings$/);
+  }
+  await renders(page, page.getByRole("heading", { name: "Account", level: 1 }));
 
   await page.goto("/workout");
   await page.getByRole("link", { name: /^Leg day/ }).click();
@@ -123,9 +126,12 @@ test("the signed-out pages and the admin's pages open", async ({ page, admin, ba
   await renders(page, page.getByRole("heading", { name: "Two-step sign-in" }));
 
   await admin.goto("/");
-  await navTo(admin, "Admin");
+  await navTo(admin, "People");
   await renders(admin, admin.getByRole("heading", { name: "People", level: 1 }));
-  await admin.getByRole("link", { name: "Invite someone" }).click();
   // The invites the admin made.
   await renders(admin, admin.getByRole("list", { name: "Pending invites" }).getByText(email));
+  await navTo(admin, "Audit log");
+  await renders(admin, admin.getByRole("heading", { name: "Audit log", level: 1 }));
+  await admin.goto("/admin/invites");
+  await renders(admin, admin.getByRole("heading", { name: "People", level: 1 }));
 });

@@ -133,34 +133,51 @@ const phoneSize = (page: Page) => page.viewportSize()!.width < 768;
 export const mainNav = (page: Page, navLabel = "Main") => page.getByRole("navigation", { name: navLabel, exact: true });
 
 /** A tab: on phones the bottom tab bar's, from md the sidebar's entry of that name. */
-export function tab(page: Page, name: "Feed" | "Workout" | "History" | "Stats" | "Settings") {
+export function tab(page: Page, name: "Feed" | "Workout" | "History" | "Stats") {
   return mainNav(page).getByRole("link", { name, exact: true });
 }
 
-/** Where phones reach the pages that are no tab: the tab, then the link on its page. */
+/** Where phones reach the pages that are no tab, besides More: the tab, then the link on its page. */
 const phoneWays: Record<string, [tab: string, link: string]> = {
   Exercises: ["Workout", "Exercise library"],
   Programs: ["Workout", "Programs"],
   Body: ["Stats", "Body"],
   Friends: ["Feed", "Friends"],
-  Admin: ["Settings", "Admin"],
   Exercices: ["Séance", "Bibliothèque d'exercices"],
   Amis: ["Fil", "Amis"],
 };
 
-/** Goes to any entry of the app's nav: from md in the sidebar, on phones in the tab bar or from a tab's page. */
+/** Goes to any entry of the app's nav: from md in the sidebar, on phones in the tab bar, from a tab's page or in More. */
 export async function navTo(page: Page, name: string, navLabel = "Main") {
-  const way = phoneSize(page) ? phoneWays[name] : undefined;
-  await mainNav(page, navLabel).getByRole("link", { name: way?.[0] ?? name, exact: true }).click();
-  // A card's link reads its description too, the friends' its waiting requests.
-  if (way) await page.getByRole("main").getByRole("link", { name: new RegExp(`^${way[1]}`) }).click();
+  const nav = mainNav(page, navLabel);
+  // The nav first: isVisible doesn't wait, and a page still loading has none yet.
+  await expect(nav.getByRole("link").first()).toBeVisible();
+  const link = nav.getByRole("link", { name, exact: true });
+  if (await link.isVisible()) return link.click();
+  if (!phoneSize(page)) {
+    // The setup pages' groups are folded.
+    const folded = nav.getByRole("button", { expanded: false });
+    while (await folded.count()) await folded.first().click();
+    return link.click();
+  }
+  const way = phoneWays[name];
+  if (way) {
+    await nav.getByRole("link", { name: way[0], exact: true }).click();
+    // A card's link reads its description too, the friends' its waiting requests.
+    return page.getByRole("main").getByRole("link", { name: new RegExp(`^${way[1]}`) }).click();
+  }
+  await nav.getByRole("button", { name: "More" }).click();
+  await page.getByRole("dialog").getByRole("link", { name, exact: true }).click();
+  await expect(page.getByRole("dialog")).toBeHidden();
 }
 
-/** Goes to Settings › Security. */
-export async function openSecurity(page: Page) {
-  await tab(page, "Settings").click();
-  await page.getByRole("main").getByRole("link", { name: /^Security/ }).click();
-  await expect(page.getByRole("heading", { name: "Security", level: 1 })).toBeVisible();
+/** Opens the account page from the menu under the person's name, on phones at the bottom of More. */
+export async function openAccount(page: Page) {
+  await expect(tab(page, "Workout")).toBeVisible();
+  if (phoneSize(page)) await mainNav(page).getByRole("button", { name: "More" }).click();
+  await page.getByRole("button", { name: /, account menu$/ }).click();
+  await page.getByRole("menuitem", { name: "Account" }).click();
+  await expect(page.getByRole("heading", { name: "Account", level: 1 })).toBeVisible();
 }
 
 /** Adds one exercise through the picker, the routine editor's or the live workout's. */

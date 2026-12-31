@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 
-import { expect, tab, test } from "./fixtures";
+import { expect, navTo, test } from "./fixtures";
 
 // A synthetic Hevy export: two workouts, one exercise the library has under another name, one it doesn't have.
 const hevy = [
@@ -14,8 +14,7 @@ const hevy = [
 const file = { name: "hevy.csv", mimeType: "text/csv", buffer: Buffer.from(hevy) };
 
 test("a Hevy history is imported, its exercises matched, not twice, and exported", async ({ page, account: _ }) => {
-  await tab(page, "Settings").click();
-  await page.getByRole("link", { name: /^Your data/ }).click();
+  await navTo(page, "Your data");
   await expect(page.getByRole("heading", { name: "Your data", level: 1 })).toBeVisible();
 
   await page.getByLabel("Export file").setInputFiles({ name: "notes.csv", mimeType: "text/csv", buffer: Buffer.from("a,b\n1,2\n") });

@@ -11,7 +11,7 @@ import { perSide, ramp, usePlates } from "@/lib/plates";
 import { formatWeight, parseWeight } from "@/lib/units";
 
 import { Barbell } from "./Barbell";
-import { PlatesFields } from "./PlatesSetting";
+import { PlatesFields } from "./PlatesFields";
 
 /** The bar loaded for a weight; the warm-up sets up to it, each shown on the bar when tapped. */
 export function PlateCalculator({ initialG }: { initialG?: number | null }) {
