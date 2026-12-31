@@ -105,7 +105,7 @@ export function Records({ kind, progress, unit }: { kind: ExerciseKind; progress
           <div key={r.kind} className={cn("rounded-xl border bg-card p-3", progress.records.length % 2 && "first:col-span-2")}>
             <p className="text-xs text-muted-foreground">{t(`records.kinds.${r.kind}`)}</p>
             <p className="mt-1 text-lg font-semibold tabular-nums">{formatRecord(r.kind, r.value, unit)}</p>
-            <p className="text-xs text-muted-foreground">{[detail(r, kind, unit), longDate(r.startedAt)].filter(Boolean).join(" · ")}</p>
+            <p className="text-xs text-muted-foreground">{[detail(r, kind, unit), longDate(r.startedAt)].filter(Boolean).join("\u2003")}</p>
           </div>
         ))}
       </div>

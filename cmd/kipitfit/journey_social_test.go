@@ -181,7 +181,7 @@ func TestJourneyPublicLink(t *testing.T) {
 		`<meta property="og:title" content="Heavy &lt;legs&gt;" />`,
 		`<meta property="og:url" content="http://kipitfit.test/workouts/` + public + `" />`,
 		`<meta property="og:image" content="http://kipitfit.test/api/workouts/` + public + `/card.png" />`,
-		`Ana · Fri, Nov 20, 2026 · 1:05:00 · 1,000 kg · 2 sets`,
+		`Ana, Fri, Nov 20, 2026 (1:05:00, 1,000 kg, 2 sets)`,
 	} {
 		if !strings.Contains(html, tag) {
 			t.Errorf("page lacks %s:\n%s", tag, html)

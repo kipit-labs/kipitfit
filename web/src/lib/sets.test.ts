@@ -16,6 +16,6 @@ describe("sets", () => {
     expect(setText({ weightG: 100000, reps: 5 }, "weight_reps", "kg", true)).toBe("100 kg × 5");
     expect(setText({ weightG: 20000, reps: 8 }, "weighted_bodyweight", "kg", true)).toBe("+20 kg × 8");
     expect(setText({ reps: 12 }, "reps_only", "lb", true)).toBe("× 12");
-    expect(setText({ distanceM: 5000, durationS: 1500 }, "distance_duration", "kg")).toBe("5 km · 25:00");
+    expect(setText({ distanceM: 5000, durationS: 1500 }, "distance_duration", "kg")).toBe("5 km\u200325:00");
   });
 });

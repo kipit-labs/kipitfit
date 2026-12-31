@@ -24,8 +24,8 @@ test("a Hevy history is imported, its exercises matched, not twice, and exported
   await page.getByLabel("Export file").setInputFiles(file);
   await expect(page.getByText("2 workouts from Hevy")).toBeVisible();
   const bench = page.getByRole("listitem", { name: "Bench Press (Barbell)" });
-  await expect(bench).toContainText("As Barbell Bench Press - Medium Grip · 2 sets");
-  await expect(page.getByRole("listitem", { name: "Zercher Carry" })).toContainText("New exercise · Distance and duration · 1 set");
+  await expect(bench).toContainText("As Barbell Bench Press - Medium Grip 2 sets");
+  await expect(page.getByRole("listitem", { name: "Zercher Carry" })).toContainText("New exercise (Distance and duration) 1 set");
 
   // The squat goes in as a front squat instead.
   const squat = page.getByRole("listitem", { name: "Squat (Barbell)" });
@@ -34,14 +34,14 @@ test("a Hevy history is imported, its exercises matched, not twice, and exported
   await page.getByRole("menuitem", { name: "Pick an exercise" }).click();
   const picker = page.getByRole("dialog", { name: "Replace exercise" });
   await picker.getByRole("searchbox", { name: "Search exercises" }).fill("Front Barbell Squat");
-  await picker.getByRole("button", { name: /^Front Barbell Squat Quadriceps ·/ }).click();
+  await picker.getByRole("button", { name: /^Front Barbell Squat Quadriceps / }).click();
   await expect(picker).toBeHidden();
   await expect(squat).toContainText("As Front Barbell Squat");
 
   // The bench becomes an exercise of its own.
   await bench.getByRole("button", { name: "Change what Bench Press (Barbell) is imported as" }).click();
   await page.getByRole("menuitem", { name: "Import as a new exercise" }).click();
-  await expect(bench).toContainText("New exercise · Weight and reps · 2 sets");
+  await expect(bench).toContainText("New exercise (Weight and reps) 2 sets");
 
   await page.getByRole("button", { name: "Import 2 workouts" }).click();
   await expect(page.getByText("2 workouts imported")).toBeVisible();

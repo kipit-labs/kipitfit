@@ -88,7 +88,7 @@ export function WorkoutDetail() {
               <Link to={`/users/${owner.id}`} className="font-medium text-foreground underline-offset-4 hover:underline">
                 {owner.name}
               </Link>
-              {" · "}
+              {"\u2003"}
             </>
           )}
           {when(d.startedAt)}

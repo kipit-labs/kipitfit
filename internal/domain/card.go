@@ -4,10 +4,10 @@ package domain
 // language and unit.
 type WorkoutCard struct {
 	Title string
-	// Byline is who and when: "Ana · Fri, Nov 20, 2026".
+	// Byline is who and when: "Ana, Fri, Nov 20, 2026".
 	Byline string
 	// Summary is the byline and main figures on one line, for the link's
-	// description: "Ana · Fri, Nov 20, 2026 · 1:05:00 · 1,000 kg · 2 sets".
+	// description: "Ana, Fri, Nov 20, 2026 (1:05:00, 1,000 kg, 2 sets)".
 	Summary string
 	Facts   []Fact
 	// Exercises are the first exercises with their set count, then how many more.
