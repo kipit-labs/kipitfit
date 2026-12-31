@@ -45,3 +45,11 @@
   --color-set-drop: var(--set-drop);
   --color-set-failure: var(--set-failure);
 }
+
+/* Phones: a toast slides in over the page's header, so taps go through it to the buttons there. No toast has a button
+   of its own. */
+@media (width < 48rem) {
+  [data-sonner-toast] {
+    pointer-events: none;
+  }
+}

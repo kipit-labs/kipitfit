@@ -40,6 +40,23 @@ test("toasts leave the tab bar uncovered", async ({ page, account: _, phone }) =
   expect(t.y + t.height <= nav.y || t.y >= nav.y + nav.height, `toast ${JSON.stringify(t)} over the tabs ${JSON.stringify(nav)}`).toBe(true);
 });
 
+// It slides in over the page's header: a tap on a button there must reach the button.
+test("taps go through a toast on phones", async ({ page, account: _, phone }) => {
+  test.skip(!phone, "from md a toast can be hovered to keep it, or swiped away");
+  await resting(page);
+  await page.getByRole("button", { name: "Finish" }).click();
+  await page.getByRole("dialog", { name: "Finish workout" }).getByRole("button", { name: "Save workout" }).click();
+  const toast = page.getByRole("region", { name: /^Notifications/ }).getByRole("listitem").filter({ hasText: "Workout saved" });
+  await expect(toast).toBeVisible();
+  // Its lower edge: on the screen from the start of the slide.
+  const hit = await toast.evaluate((el) => {
+    const { x, width, bottom } = el.getBoundingClientRect();
+    const under = document.elementFromPoint(x + width / 2, bottom - 4);
+    return { onScreen: !!under, toast: el.contains(under) };
+  });
+  expect(hit).toEqual({ onScreen: true, toast: false });
+});
+
 // Away from the live workout, its way back and the rest timer: one bar right over the tabs on phones, the sidebar's
 // footer from lg, never over the page.
 test("the running workout sits over the tabs on phones, in the sidebar from lg", async ({ page, account: _, phone }) => {
