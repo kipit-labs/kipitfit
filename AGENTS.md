@@ -46,6 +46,9 @@ Design doc: `docs/design.md` — read before architectural changes. Roadmap in "
   Packs are imported per deployment (`kipitfit pack import`); tests build tiny synthetic packs.
 - Pictures live in an S3-compatible bucket and are served only through `/api/media` (`packs/` keys, images/videos);
   the CSP stays `'self'`. Media off (no `KIPITFIT_S3_ENDPOINT`) must keep working with equipment icons.
+- The website's demo is this server built for WebAssembly (`cmd/kipitfit/demo_js.go`, `web/src/demo`): everything
+  `wire()` reaches must build with `GOOS=js GOARCH=wasm` (`make demo`). Never fake a route for it: its made-up training
+  goes in through the API (`web/src/demo/seed.ts`).
 
 ## Testing
 The tests are the safety net that lets agents change code: a change is done when `make cover`, `make e2e` and
@@ -80,7 +83,7 @@ The tests are the safety net that lets agents change code: a change is done when
   retried away (`retries: 0`).
 
 ## Commands
-`make dev-api` / `make dev-web` / `make test` / `make cover` / `make e2e` / `make lint` / `make build` / `make docker`.
+`make dev-api` / `make dev-web` / `make demo` / `make e2e-demo` / `make test` / `make cover` / `make e2e` / `make lint` / `make build` / `make docker`.
 `make e2e` runs Playwright in its Docker image (no browser to install); `ARGS=` passes options, e.g.
 `ARGS="--project=iphone workout"`.
 `go:embed` needs `web/dist`; make targets stub it via `ui-stub`. Run oxlint with `--threads 1` if it runs out of

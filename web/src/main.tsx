@@ -115,7 +115,7 @@ const router = createBrowserRouter([
       { path: "*", element: <Navigate to="/" replace /> },
     ],
   },
-]);
+], { basename: import.meta.env.BASE_URL.replace(/\/$/, "") || undefined }); // the demo's is a folder
 
 // The browser's install prompt can come before the Settings card mounts.
 listenForInstall();
@@ -139,5 +139,5 @@ createRoot(document.getElementById("root")!).render(
 
 // The service worker keeps the app and its last data for when there's no signal (public/sw.js). Not in `pnpm dev`,
 // where it would serve stale modules.
-// Offline, its update check fails: the installed one goes on.
-if (import.meta.env.PROD && "serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
+// Offline, its update check fails: the installed one goes on. The demo has its own.
+if (import.meta.env.PROD && import.meta.env.MODE !== "demo" && "serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});

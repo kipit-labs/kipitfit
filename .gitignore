@@ -7,4 +7,7 @@ web/dist/
 .DS_Store
 *.tsbuildinfo
 cover.out
+web/dist-ssr/
+web/pages/
+web/src/demo/gen/
 web/.vitest/json/output.json

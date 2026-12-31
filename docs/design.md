@@ -211,7 +211,8 @@ web/                 React app, go:embed web/dist
 
 ### Stack
 - Go 1.26, `net/http` ServeMux patterns, `log/slog`.
-- SQLite via `modernc.org/sqlite` (no CGO), bun queries, goose migrations.
+- SQLite via `modernc.org/sqlite` (no CGO), bun queries, goose migrations. The website's demo, the server built for the browser, takes
+  `github.com/ncruces/go-sqlite3` instead (`driver_js.go`): modernc's doesn't build there.
 - Accounts from kipitid's shared accounts module (bcrypt passwords, hashed session tokens, limiters, passkeys with
   `go-webauthn`, TOTP sealed with AES-GCM under `KIPITFIT_SECRET_KEY`), as in every kipit app.
 - Web Push from kipitiny: RFC 8291 encryption and a VAPID token signed with the stdlib, the key pair made on first use
