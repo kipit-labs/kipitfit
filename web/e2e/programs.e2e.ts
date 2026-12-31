@@ -74,7 +74,7 @@ test("a program is built, followed, and says today's workout", async ({ page, ac
   await page.getByRole("button", { name: "Move workout 2 up" }).click();
   await expect(page.getByRole("combobox", { name: "Workout 1" })).toHaveText("Day B");
   await page.getByRole("button", { name: "Save" }).click();
-  await expect(page.getByText("1 week · Day B, Day A")).toBeVisible();
+  await expect(page.getByText("1 week Day B, Day A")).toBeVisible();
   await page.getByRole("button", { name: "Start Base" }).click();
   await expect(page.getByRole("progressbar", { name: "0 of 2 workouts done" })).toBeVisible();
 

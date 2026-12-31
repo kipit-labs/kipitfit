@@ -37,7 +37,7 @@ export function TodayCard({ begin }: { begin: (routine: Routine) => void }) {
       title={title}
       description={
         <>
-          {name} · {t("programs.at", { week: next.week + 1, weeks: program.weeks, day: next.index + 1, days: program.days.length })}
+          {name}&emsp;{t("programs.at", { week: next.week + 1, weeks: program.weeks, day: next.index + 1, days: program.days.length })}
         </>
       }
       className="mb-4"

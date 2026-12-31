@@ -29,7 +29,7 @@ func (a *API) WorkoutPage(index []byte) http.Handler {
 		}
 		url := a.cfg.AppURL + "/workouts/" + id
 		var meta bytes.Buffer
-		fmt.Fprintf(&meta, "<title>%s · kipitfit</title>\n", html.EscapeString(c.Title))
+		fmt.Fprintf(&meta, "<title>%s</title>\n", html.EscapeString(c.Title))
 		for _, m := range [][2]string{
 			{"og:type", "article"}, {"og:site_name", "kipitfit"}, {"og:title", c.Title},
 			{"og:description", c.Summary}, {"og:url", url},

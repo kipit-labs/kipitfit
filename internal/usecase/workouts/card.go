@@ -70,7 +70,7 @@ func (s *Service) Card(ctx context.Context, me domain.User, id string) (domain.W
 			if owner.Language == "fr" && e.Exercise.NameFr != "" {
 				name = e.Exercise.NameFr
 			}
-			exercises = append(exercises, name+" · "+plural(words.set, words.setsN, len(e.Sets)))
+			exercises = append(exercises, name+", "+plural(words.set, words.setsN, len(e.Sets)))
 		}
 	}
 	if more := len(w.Exercises) - cardExercises; more > 0 {
@@ -90,8 +90,8 @@ func (s *Service) Card(ctx context.Context, me domain.User, id string) (domain.W
 	}
 	// shortcut: the date is UTC, as the server doesn't know the owner's time zone; store one on the account if a late
 	// workout shows the wrong day.
-	byline := name + " · " + words.date(w.StartedAt.UTC(), words.weekdays, words.months)
-	summary := strings.Join([]string{byline, facts[0].Value, facts[1].Value, plural(words.set, words.setsN, sets)}, " · ")
+	byline := name + ", " + words.date(w.StartedAt.UTC(), words.weekdays, words.months)
+	summary := byline + " (" + strings.Join([]string{facts[0].Value, facts[1].Value, plural(words.set, words.setsN, sets)}, ", ") + ")"
 	return domain.WorkoutCard{Title: w.Title, Byline: byline, Summary: summary, Facts: facts, Exercises: exercises}, nil
 }
 

@@ -149,7 +149,7 @@ function Review({
                   <p className="truncate font-medium">{m.name}</p>
                   <p className="truncate text-sm text-muted-foreground">
                     {pick ? t("import.as", { name: exerciseName(pick) }) : t("import.new", { kind: t(`exercises.kinds.${m.kind}`) })}
-                    {" · "}
+                    {"\u2003"}
                     {t("import.sets", { count: m.sets })}
                   </p>
                 </div>

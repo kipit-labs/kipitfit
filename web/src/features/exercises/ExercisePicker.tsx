@@ -100,7 +100,7 @@ function Picker({ single, onPick }: { single?: boolean; onPick: (exercises: Exer
                     <span className="min-w-0 flex-1">
                       <span className="block truncate font-medium">{exerciseName(e)}</span>
                       <span className="block truncate text-xs text-muted-foreground">
-                        {[...e.primaryMuscles.map((m) => t(`exercises.muscles.${m}`)), t(`exercises.equipment.${e.equipment}`)].join(" · ")}
+                        {[...e.primaryMuscles.map((m) => t(`exercises.muscles.${m}`)), t(`exercises.equipment.${e.equipment}`)].join("\u2003")}
                       </span>
                     </span>
                     {!single && (

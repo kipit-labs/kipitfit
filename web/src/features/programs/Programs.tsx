@@ -78,7 +78,7 @@ function ProgramCard({ program: p, following }: { program: Program; following: b
   return (
     <Section
       title={p.name}
-      description={`${t("programs.weeks", { count: p.weeks })} · ${p.days.map((d) => routines?.find((r) => r.id === d.routineId)?.name ?? "…").join(", ") || t("programs.noDays")}`}
+      description={`${t("programs.weeks", { count: p.weeks })}\u2003${p.days.map((d) => routines?.find((r) => r.id === d.routineId)?.name ?? "…").join(", ") || t("programs.noDays")}`}
     >
       {at?.next && <Standing done={at.next === "done" ? p.weeks * p.days.length : at.next.week * p.days.length + at.next.index} total={p.weeks * p.days.length} />}
       <div className="flex flex-wrap gap-2">

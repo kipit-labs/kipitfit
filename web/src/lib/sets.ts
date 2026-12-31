@@ -23,7 +23,7 @@ export function fieldsOf(kind: ExerciseKind) {
 export const weightSign = (kind: ExerciseKind) =>
   kind === "weighted_bodyweight" ? "+" : kind === "assisted_bodyweight" ? "−" : "";
 
-/** A logged set in a line: "100 × 5" ("100 kg × 5" withUnit), "+20 × 8", "5 km · 25:00", "1:30". */
+/** A logged set in a line: "100 × 5" ("100 kg × 5" withUnit), "+20 × 8", "5 km  25:00", "1:30". */
 export function setText(
   p: { weightG?: number | null; reps?: number | null; durationS?: number | null; distanceM?: number | null },
   kind: ExerciseKind,
@@ -31,7 +31,7 @@ export function setText(
   withUnit = false,
 ): string {
   const f = fieldsOf(kind);
-  if (f.distance) return [p.distanceM != null && `${formatKm(p.distanceM)} km`, p.durationS != null && formatDuration(p.durationS)].filter(Boolean).join(" · ");
+  if (f.distance) return [p.distanceM != null && `${formatKm(p.distanceM)} km`, p.durationS != null && formatDuration(p.durationS)].filter(Boolean).join("\u2003");
   if (f.duration) return p.durationS == null ? "—" : formatDuration(p.durationS);
   const w = f.weight && p.weightG != null ? weightSign(kind) + formatWeight(p.weightG, unit) + (withUnit ? ` ${unit}` : "") : "";
   return `${w}${w ? " " : ""}× ${p.reps ?? "—"}`;

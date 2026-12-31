@@ -168,7 +168,7 @@ export async function addExercise(page: Page, name: string, muscle: string) {
   await page.getByRole("button", { name: "Add exercises" }).click();
   const picker = page.getByRole("dialog", { name: "Add exercises" });
   await picker.getByRole("searchbox", { name: "Search exercises" }).fill(name);
-  await picker.getByRole("button", { name: new RegExp(`^${name} ${muscle} ·`) }).click();
+  await picker.getByRole("button", { name: new RegExp(`^${name} ${muscle} `) }).click();
   await picker.getByRole("button", { name: "Add 1 exercise" }).click();
   await expect(picker).toBeHidden();
 }

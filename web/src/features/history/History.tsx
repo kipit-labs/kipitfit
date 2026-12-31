@@ -112,7 +112,7 @@ export function WorkoutCard({ workout: w, unit }: { workout: LoggedWorkout; unit
         )}
       </div>
       <p className="mt-2 text-sm font-medium tabular-nums">
-        {[durationOf(w), `${formatWeight(w.volumeG, unit)} ${unit}`, t("history.sets", { count: setCount(w) })].join(" · ")}
+        {[durationOf(w), `${formatWeight(w.volumeG, unit)} ${unit}`, t("history.sets", { count: setCount(w) })].join("\u2003")}
       </p>
       <p className="line-clamp-2 text-sm text-muted-foreground">{w.exercises.map((e) => exerciseName(e.exercise)).join(", ")}</p>
     </Link>
